@@ -1,10 +1,11 @@
-import { ApartmentOutlined, BgColorsOutlined, EnterOutlined, LoadingOutlined, SearchOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons';
+import { ApartmentOutlined, BgColorsOutlined, EnterOutlined, LoadingOutlined, MessageOutlined, SearchOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons';
 import { useNavigate } from '@tanstack/react-router';
-import { Modal } from 'antd';
+import { App, Modal } from 'antd';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { OrgUnitKind, SearchResult } from '@kollege/shared';
 import { useMe } from '@/api/auth';
 import { useOrgUnitMap } from '@/api/orgUnits';
+import { findPersonTalk } from '@/api/growth';
 import { useSearch } from '@/api/search';
 import { useThemeMode } from '@/components/providers/theme-context';
 import { KindIcon } from '@/components/ui/KindIcon';
@@ -19,6 +20,8 @@ interface Item {
   subtitle?: string | null;
   icon: ReactNode;
   run: () => void;
+  /** secondary action (Shift+Enter or the inline button) */
+  secondary?: { label: string; run: () => void };
 }
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -31,6 +34,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const { data: me } = useMe();
   const units = useOrgUnitMap();
   const listRef = useRef<HTMLDivElement | null>(null);
+  const { message } = App.useApp();
 
   const close = () => {
     onClose();
@@ -46,6 +50,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     const actions: Item[] = [
       { id: 'a:people', group: 'Quick actions', title: 'Go to People', subtitle: 'Global directory', icon: <TeamOutlined />, run: go(() => void navigate({ to: '/people' })) },
       { id: 'a:org', group: 'Quick actions', title: 'Go to Org units', subtitle: 'Graph and list', icon: <ApartmentOutlined />, run: go(() => void navigate({ to: '/org-units' })) },
+      { id: 'a:growth', group: 'Quick actions', title: 'Go to growth talks', subtitle: 'My talks, team coverage', icon: <MessageOutlined />, run: go(() => void navigate({ to: '/growth-talks' })) },
       ...(me?.personId
         ? [{ id: 'a:me', group: 'Quick actions' as const, title: 'Go to my profile', subtitle: me.name, icon: <UserOutlined />, run: go(() => void navigate({ to: '/people/$personId', params: { personId: me.personId! } })) }]
         : []),
@@ -63,6 +68,20 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         subtitle: r.subtitle,
         icon: <PersonAvatar name={r.title} seed={r.id} size={26} />,
         run: go(() => void navigate({ to: '/people/$personId', params: { personId: r.id } })),
+        secondary: {
+          label: 'Growth talks',
+          run: go(() => {
+            void findPersonTalk(r.id)
+              .then((talkId) => {
+                if (talkId) void navigate({ to: '/growth-talks/$talkId', params: { talkId } });
+                else {
+                  void message.info(`No growth talks of ${r.title} are visible to you`);
+                  void navigate({ to: '/people/$personId', params: { personId: r.id } });
+                }
+              })
+              .catch((e: Error) => void message.error(e.message));
+          }),
+        },
       }));
     const orgs = results
       .filter((r) => r.kind === 'org_unit')
@@ -101,7 +120,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       setActive((a) => Math.max(0, a - 1));
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      items[active]?.run();
+      const it = items[active];
+      if (e.shiftKey && it?.secondary) it.secondary.run();
+      else it?.run();
     } else if (e.key === 'Escape') {
       e.preventDefault();
       close();
@@ -170,6 +191,18 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   <span className="k-palette-item-title">{it.title}</span>
                   {it.subtitle && <span className="k-palette-item-sub">{it.subtitle}</span>}
                 </span>
+                {it.secondary && it.idx === active && (
+                  <button
+                    type="button"
+                    className="k-palette-secondary"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      it.secondary!.run();
+                    }}
+                  >
+                    <MessageOutlined /> {it.secondary.label} <kbd className="k-kbd">⇧↵</kbd>
+                  </button>
+                )}
                 {it.idx === active && <EnterOutlined className="k-palette-enter" />}
               </div>
             ))}
@@ -183,6 +216,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         </span>
         <span>
           <kbd className="k-kbd">↵</kbd> open
+        </span>
+        <span>
+          <kbd className="k-kbd">⇧↵</kbd> person’s growth talks
         </span>
         <span>
           <kbd className="k-kbd">Esc</kbd> close

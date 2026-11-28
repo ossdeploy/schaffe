@@ -335,6 +335,11 @@ Ant Design 6, light + dark theme toggle, echarts for all charts. Routes:
 - Dev without backend: `KOLLEGE_DEV_DIRECT=1` (`pnpm --filter @kollege/frontend dev:direct`) proxies `/api/rest` to
   PostgREST with a `kollege_hr` token from `pnpm local:jwt` and stubs the auth endpoints.
 - Screenshots: `pnpm --filter @kollege/frontend screenshots` (Playwright, dev server must run) → `docs/screenshots/`.
+- Growth talks UI (milestone 2): `/growth-talks` (`?tab=my|team|org`) and `/growth-talks/$talkId`; editability derived from
+  `my_relation`; per-section autosave via `rpc/set_growth_talk_section` (debounced, never overwrites the other party);
+  content read-only once the talk is no longer `scheduled`; "My team" = coverage rows with a non-null `depth`; org stats
+  chart = stacked outcome bars + avg mood in a separate linked grid (no dual y-axis); profile history filters `growth_*`
+  tables; screenshots sign in per shot (employee@ / manager@ / hr.admin@). Details: `packages/frontend/README.md`.
 
 ## 10. Milestone 2 — Growth talks
 

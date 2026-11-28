@@ -38,7 +38,8 @@ What it does (dev server only, `dev/direct.ts`, never in a build):
 index.html                  theme bootstrap (no flash), mounts src/main.tsx
 vite.config.ts              port 6744, proxy, dev-direct switch, manual chunks (antd / echarts)
 dev/direct.ts               KOLLEGE_DEV_DIRECT=1 proxy + auth stubs
-scripts/screenshots.mjs     Playwright screenshots (BASE_URL, OUT_DIR, LOGIN_EMAIL, PERSON_EMAIL, UNIT_CODE, ONLY)
+scripts/screenshots.mjs     Playwright screenshots (BASE_URL, OUT_DIR, LOGIN_EMAIL, PERSON_EMAIL, UNIT_CODE, ONLY,
+                            EMPLOYEE_EMAIL / MANAGER_EMAIL / HR_EMAIL for the growth talk shots) — read-only
 src/
   main.tsx                  QueryProvider → ThemeProvider → ErrorBoundary → RouterProvider
   router.tsx                code-based TanStack Router (like the ossdeploy_com reference)
@@ -46,17 +47,21 @@ src/
     login/page.tsx
     people/page.tsx, people/[personId]/page.tsx
     org-units/page.tsx, org-units/[orgUnitId]/page.tsx
+    growth-talks/page.tsx (+ MyTalksTab, TeamTab, OrgTab), growth-talks/[talkId]/page.tsx
     Page404.tsx, globals.css
   api/                      all HTTP + TanStack Query hooks
     client.ts               apiFetch (X-Requested-With, 401 → /login?returnTo), rest<T>(), restAll(), restCount()
     keys.ts                 query keys per resource
-    auth.ts people.ts orgUnits.ts memberships.ts reporting.ts attributes.ts changeLog.ts headcount.ts search.ts
+    auth.ts people.ts orgUnits.ts memberships.ts reporting.ts attributes.ts changeLog.ts headcount.ts search.ts growth.ts
   components/
     layout/                 Shell (sider + drawer on mobile), Sidebar, Header, UserMenu, Logo, nav
     providers/              ThemeProvider (antd tokens light/dark, persisted), QueryProvider
     auth/RequireAuth.tsx    guard for every route except /login
     search/CommandPalette   Ctrl/⌘+K palette
-    charts/                 EChart (wrapper), HeadcountChart, LayeredGraph (DAG renderer)
+    charts/                 EChart (wrapper), HeadcountChart, LayeredGraph (DAG renderer), GrowthStatsChart,
+                            CoverageByDivisionChart, MoodTrendChart
+    growth/                 SectionField (autosave cell), ActionItems, PrivateNotes, MoodPicker, SeriesDialog,
+                            RescheduleDialog, CompleteTalkModal, GrowthProfileCard, PersonSelect, GrowthTags
     org/OrgGraph.tsx        org unit DAG + legend/kind toggles
     history/ChangeHistory   change_log → human-readable timeline
     people/PeopleFilters    filter bar (URL-synced)
@@ -91,6 +96,26 @@ Filter values with user input go through `pgQuote()` / `inList()`.
 | `/people/$personId` | header, details, attributes (current + history), reporting (chain breadcrumb, solid vs dotted cards, neighbourhood graph, reports lists), memberships (current/past), change history |
 | `/org-units` | `?tab=` graph (default) / `list` / `tree`; `?hide=chapter,guild` hides kinds; `?q=` highlights/filters |
 | `/org-units/$orgUnitId` | header, parents (primary/secondary), children, sub-graph of all descendants, members (direct or whole subtree), headcount chart, change history |
+| `/growth-talks` | `?tab=` `my` (default) / `team` (only if `growth_talk_coverage` returns rows with a `depth`) / `org` (HR only); team: `scope=all`, `f=overdue\|soon\|none`, `q`; org: `unit`, `months=24` |
+| `/growth-talks/$talkId` | talk workspace: header (person ↔ host, prev/next in series, Complete, reschedule/cancel/series), agenda (person prep / host prep / shared notes per template section, autosave), mood, action items, private notes, series |
+
+## Growth talks (UI notes)
+
+- **Editability** is derived from `my_relation` (`lib/growth.ts`, mirrors the DB column check): person → own prep, shared
+  notes, mood, ack; host → host prep, shared notes, Complete; manager / HR → scheduling only (banner + lock icons).
+  Content cells are editable while the talk is `scheduled`; afterwards they are the record (read-only).
+- **Autosave** (`components/growth/SectionField.tsx`): each cell saves through `rpc/set_growth_talk_section` (one section
+  key at a time, so the other party's text is never overwritten), debounced 900 ms, on blur, Ctrl+S, and on unmount.
+  The response map is merged into the cached talk. The talk refetches every 30 s; a cell adopts server text only while it
+  is neither focused nor dirty. Pending saves block `beforeunload`; the header shows "Saving… / All changes saved".
+- Hidden prep (`null` from the view) renders as a hatched cell "Visible to you from <prep_shared_at>"; the author's own
+  cells show "only you until <date>".
+- Carried-over action items: per talk they appear once (with a "Carried over · <date>" tag linking to the source talk);
+  in "My open action items" chains are de-duplicated (`dedupeCarried`).
+- Series POST/PATCH responses carry a stale `next_talk_id` → the series is re-read after every write.
+- Sidebar badge: my scheduled talks (person or host) with `scheduled_at` ≤ now + 7 days (includes overdue).
+- Ctrl+K: "Go to growth talks"; on a person result, Shift+Enter (or the inline button) opens their next / latest talk.
+- The profile change history filters out `growth_*` tables (HR sees those rows via `subject_person_id`).
 
 ## DAG layout (`src/lib/dag-layout.ts`)
 

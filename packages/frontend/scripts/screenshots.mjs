@@ -1,6 +1,8 @@
 // Takes the README/docs screenshots with Playwright against a running dev server.
 //   pnpm --filter @kollege/frontend screenshots            (BASE_URL defaults to http://localhost:6744)
 // Env: BASE_URL, OUT_DIR (default ../../docs/screenshots), LOGIN_EMAIL (default hr.admin@nordlicht.example), ONLY (comma list)
+// Growth talk shots sign in as their own demo user (EMPLOYEE_EMAIL / MANAGER_EMAIL / HR_EMAIL; LOGIN_EMAIL is used for the rest).
+// Read-only: the script never writes data.
 import { chromium } from '@playwright/test';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,14 +50,26 @@ await settle();
 if (want('login')) await shot('login');
 
 // sign in (mock) — works for the real backend; in KOLLEGE_DEV_DIRECT mode the session is stubbed
-const card = page.locator('.k-demo-user', { hasText: EMAIL });
-if (await card.count()) {
-  await card.first().click();
-  await page.waitForURL(/\/people/, { timeout: 15000 }).catch(() => {});
-} else {
-  await page.goto(`${BASE}/people`);
+let signedInAs = null;
+async function login(email) {
+  if (signedInAs === email) return;
+  if (signedInAs) {
+    await page.evaluate(() => fetch('/api/auth/logout', { method: 'POST', headers: { 'X-Requested-With': 'kollege' } }).catch(() => {}));
+    await ctx.clearCookies();
+  }
+  await page.goto(`${BASE}/login`);
+  await settle(600);
+  const card = page.locator('.k-demo-user', { hasText: email });
+  if (await card.count()) {
+    await card.first().click();
+    await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 15000 }).catch(() => {});
+  } else {
+    await page.goto(`${BASE}/people`);
+  }
+  signedInAs = email;
+  await settle(1200);
 }
-await settle(1200);
+await login(EMAIL);
 
 // 2. directory
 if (want('people')) {
@@ -146,6 +160,55 @@ if (want('mobile')) {
   await page.goto(`${BASE}/people`);
   await settle(1200);
   await shot('people-mobile');
+}
+
+// 9. growth talks — each as its own demo user
+await page.setViewportSize({ width: 1440, height: 900 });
+const EMPLOYEE = process.env.EMPLOYEE_EMAIL ?? 'employee@nordlicht.example';
+const MANAGER = process.env.MANAGER_EMAIL ?? 'manager@nordlicht.example';
+const HR = process.env.HR_EMAIL ?? 'hr.admin@nordlicht.example';
+async function nextTalkOf(email) {
+  return page.evaluate(async (e) => {
+    const h = { headers: { 'X-Requested-With': 'kollege' } };
+    const p = await (await fetch(`/api/rest/people?select=id&email=eq.${encodeURIComponent(e)}`, h)).json();
+    const t = await (
+      await fetch(`/api/rest/growth_talks?select=id&person_id=eq.${p[0]?.id}&status=eq.scheduled&order=scheduled_at.asc&limit=1`, h)
+    ).json();
+    return t[0]?.id;
+  }, email);
+}
+if (want('growth-talks-my') || want('growth-talk') || want('growth-talk-dark')) {
+  await login(EMPLOYEE);
+  if (want('growth-talks-my')) {
+    await page.goto(`${BASE}/growth-talks`);
+    await settle(1400);
+    await shot('growth-talks-my', { fullPage: true });
+  }
+  const talkId = await nextTalkOf(EMPLOYEE);
+  if (talkId && want('growth-talk')) {
+    await page.goto(`${BASE}/growth-talks/${talkId}`);
+    await settle(1500);
+    await shot('growth-talk', { fullPage: true });
+  }
+  if (talkId && want('growth-talk-dark')) {
+    await page.evaluate(() => localStorage.setItem('kollege.theme', 'dark'));
+    await page.goto(`${BASE}/growth-talks/${talkId}`);
+    await settle(1500);
+    await shot('growth-talk-dark');
+    await page.evaluate(() => localStorage.setItem('kollege.theme', 'light'));
+  }
+}
+if (want('growth-talks-team')) {
+  await login(MANAGER);
+  await page.goto(`${BASE}/growth-talks?tab=team`);
+  await settle(1400);
+  await shot('growth-talks-team', { fullPage: true });
+}
+if (want('growth-talks-org')) {
+  await login(HR);
+  await page.goto(`${BASE}/growth-talks?tab=org`);
+  await settle(1800);
+  await shot('growth-talks-org', { fullPage: true });
 }
 
 await browser.close();

@@ -47,5 +47,23 @@ export const qk = {
   headcount: {
     timeline: (months: number, orgUnitId: string | null) => ['headcount', months, orgUnitId] as const,
   },
+  growth: {
+    all: ['growth'] as const,
+    badge: (personId: string) => ['growth', 'badge', personId] as const,
+    myTalks: (personId: string) => ['growth', 'my-talks', personId] as const,
+    hosted: (personId: string) => ['growth', 'hosted', personId] as const,
+    myItems: (personId: string) => ['growth', 'my-items', personId] as const,
+    talk: (id: string) => ['growth', 'talk', id] as const,
+    seriesTalks: (seriesId: string) => ['growth', 'series-talks', seriesId] as const,
+    series: (id: string) => ['growth', 'series', id] as const,
+    personSeries: (personId: string) => ['growth', 'person-series', personId] as const,
+    personTalks: (personId: string) => ['growth', 'person-talks', personId] as const,
+    items: (talkId: string) => ['growth', 'items', talkId] as const,
+    itemSources: (ids: string[]) => ['growth', 'item-sources', ids] as const,
+    notes: (talkId: string) => ['growth', 'notes', talkId] as const,
+    templates: ['growth', 'templates'] as const,
+    coverage: (orgUnitId: string | null) => ['growth', 'coverage', orgUnitId] as const,
+    stats: (months: number, orgUnitId: string | null) => ['growth', 'stats', months, orgUnitId] as const,
+  },
   search: (q: string) => ['search', q] as const,
 };

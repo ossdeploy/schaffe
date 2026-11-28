@@ -21,5 +21,9 @@ function useChangeLog(key: readonly unknown[], filter: Record<string, string>) {
   });
 }
 
-export const usePersonHistory = (personId: string) => useChangeLog(qk.changeLog.person(personId), { subject_person_id: `eq.${personId}` });
+/** Growth talk rows (HR sees them via subject_person_id) stay out of the directory history. */
+const GROWTH_TABLES = 'not.in.(growth_talk_templates,growth_talk_series,growth_talks,growth_talk_action_items,growth_talk_private_notes)';
+
+export const usePersonHistory = (personId: string) =>
+  useChangeLog(qk.changeLog.person(personId), { subject_person_id: `eq.${personId}`, table_name: GROWTH_TABLES });
 export const useOrgUnitHistory = (unitId: string) => useChangeLog(qk.changeLog.orgUnit(unitId), { subject_org_unit_id: `eq.${unitId}` });

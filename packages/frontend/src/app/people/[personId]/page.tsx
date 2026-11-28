@@ -16,6 +16,7 @@ import { usePersonMemberships } from '@/api/memberships';
 import { usePerson } from '@/api/people';
 import { useManagementChain, useManagers, useReports } from '@/api/reporting';
 import { LayeredGraph, type GraphEdge, type GraphNode } from '@/components/charts/LayeredGraph';
+import { GrowthProfileCard } from '@/components/growth/GrowthProfileCard';
 import { ChangeHistory } from '@/components/history/ChangeHistory';
 import { OrgUnitLink, PersonLink } from '@/components/ui/links';
 import { PersonAvatar } from '@/components/ui/PersonAvatar';
@@ -167,6 +168,7 @@ function Profile({ p }: { p: Person }) {
                 ]}
               />
             </Card>
+            <GrowthProfileCard personId={p.id} />
             <Card className="k-card" title="Attributes">
               <Attributes rows={attrs.data} loading={attrs.isPending} error={attrs.error} />
             </Card>

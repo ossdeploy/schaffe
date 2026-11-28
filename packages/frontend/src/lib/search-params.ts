@@ -99,3 +99,35 @@ export function validateLoginSearch(raw: Record<string, unknown>): LoginSearch {
   if (e) out.error = e;
   return out;
 }
+
+export type GrowthTab = 'my' | 'team' | 'org';
+export type GrowthTeamFilter = 'all' | 'overdue' | 'none' | 'soon';
+
+/** `/growth-talks` search params. */
+export interface GrowthSearch {
+  tab?: GrowthTab;
+  /** team tab: include indirect reports */
+  scope?: 'all';
+  /** team tab: quick filter */
+  f?: Exclude<GrowthTeamFilter, 'all'>;
+  q?: string;
+  /** organisation tab: org unit filter */
+  unit?: string;
+  /** organisation tab: months in the chart (default 12) */
+  months?: 24;
+}
+
+export function validateGrowthSearch(raw: Record<string, unknown>): GrowthSearch {
+  const out: GrowthSearch = {};
+  const tab = str(raw.tab);
+  if (tab === 'team' || tab === 'org') out.tab = tab;
+  if (str(raw.scope) === 'all') out.scope = 'all';
+  const f = str(raw.f);
+  if (f === 'overdue' || f === 'none' || f === 'soon') out.f = f;
+  const q = str(raw.q);
+  if (q) out.q = q;
+  const unit = str(raw.unit);
+  if (unit && /^[0-9a-f-]{36}$/i.test(unit)) out.unit = unit;
+  if (Number(raw.months) === 24) out.months = 24;
+  return out;
+}

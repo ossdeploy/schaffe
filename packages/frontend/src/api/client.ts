@@ -83,6 +83,8 @@ export interface RestOptions {
   signal?: AbortSignal;
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
+  /** extra `Prefer` directive, e.g. `return=representation` for POST/PATCH */
+  prefer?: string;
 }
 
 export interface RestResult<T> {
@@ -106,14 +108,16 @@ export function restUrl(path: string, params?: RestOptions['params']): string {
 /** Typed PostgREST call: `rest<Person[]>('people', { params: { limit: 50 }, count: true })`. */
 export async function rest<T>(path: string, opts: RestOptions = {}): Promise<RestResult<T>> {
   const headers: Record<string, string> = {};
-  if (opts.count) headers.Prefer = 'count=exact';
+  const prefer = [opts.count ? 'count=exact' : '', opts.prefer ?? ''].filter(Boolean).join(', ');
+  if (prefer) headers.Prefer = prefer;
   const res = await apiFetch(restUrl(path, opts.params), {
     method: opts.method ?? 'GET',
     headers,
     signal: opts.signal,
     body: opts.body,
   });
-  const data = (res.status === 204 ? undefined : await res.json()) as T;
+  const text = res.status === 204 ? '' : await res.text();
+  const data = (text ? JSON.parse(text) : undefined) as T;
   return { data, total: opts.count ? parseContentRange(res.headers.get('Content-Range')) : null };
 }
 

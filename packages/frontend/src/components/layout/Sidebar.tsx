@@ -1,6 +1,8 @@
 import { DoubleLeftOutlined, DoubleRightOutlined } from '@ant-design/icons';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
-import { Menu, Tag, Tooltip } from 'antd';
+import { Badge, Menu, Tag, Tooltip } from 'antd';
+import { useMe } from '@/api/auth';
+import { useGrowthBadge } from '@/api/growth';
 import type { MenuProps } from 'antd';
 import { Logo } from './Logo';
 import { NAV_ITEMS } from './nav';
@@ -16,10 +18,29 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: Props) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const selected = NAV_ITEMS.find((i) => i.to && pathname.startsWith(i.to))?.key;
 
-  const main = NAV_ITEMS.filter((i) => !i.soon);
+  const { data: me } = useMe();
+  const badge = useGrowthBadge(me?.personId).data ?? 0;
+  const badgeTip = `${badge} growth talk${badge === 1 ? '' : 's'} overdue or within 7 days`;
+
+  const label = (i: (typeof NAV_ITEMS)[number]) =>
+    i.key === '/growth-talks' && badge > 0 ? (
+      <span className="k-nav-soon" title={badgeTip}>
+        {i.label}
+        <Badge count={badge} size="small" className="k-nav-badge" aria-label={badgeTip} />
+      </span>
+    ) : (
+      i.label
+    );
+  const groupItems = (g: 'Directory' | 'Development') =>
+    NAV_ITEMS.filter((i) => i.group === g).map((i) => ({
+      key: i.key,
+      icon: collapsed && i.key === '/growth-talks' && badge > 0 ? <Badge dot offset={[2, 2]}>{i.icon}</Badge> : i.icon,
+      label: label(i),
+    }));
   const soon = NAV_ITEMS.filter((i) => i.soon);
   const items: MenuProps['items'] = [
-    { type: 'group', label: collapsed ? null : 'Directory', children: main.map((i) => ({ key: i.key, icon: i.icon, label: i.label })) },
+    { type: 'group', label: collapsed ? null : 'Directory', children: groupItems('Directory') },
+    { type: 'group', label: collapsed ? null : 'Development', children: groupItems('Development') },
     {
       type: 'group',
       label: collapsed ? null : 'Coming soon',

@@ -5,15 +5,16 @@ export interface NavItem {
   key: string;
   label: string;
   icon: ReactNode;
-  to?: '/people' | '/org-units';
+  to?: '/people' | '/org-units' | '/growth-talks';
+  group: 'Directory' | 'Development' | 'Coming soon';
   soon?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { key: '/people', label: 'People', icon: <TeamOutlined />, to: '/people' },
-  { key: '/org-units', label: 'Org units', icon: <ApartmentOutlined />, to: '/org-units' },
-  { key: 'growth', label: 'Growth talks', icon: <MessageOutlined />, soon: true },
-  { key: 'positions', label: 'Open positions', icon: <SolutionOutlined />, soon: true },
-  { key: 'goals', label: 'Goals & OKRs', icon: <AimOutlined />, soon: true },
-  { key: 'changes', label: 'Change log', icon: <HistoryOutlined />, soon: true },
+  { key: '/people', label: 'People', icon: <TeamOutlined />, to: '/people', group: 'Directory' },
+  { key: '/org-units', label: 'Org units', icon: <ApartmentOutlined />, to: '/org-units', group: 'Directory' },
+  { key: '/growth-talks', label: 'Growth talks', icon: <MessageOutlined />, to: '/growth-talks', group: 'Development' },
+  { key: 'goals', label: 'Goals & OKRs', icon: <AimOutlined />, group: 'Coming soon', soon: true },
+  { key: 'positions', label: 'Open positions', icon: <SolutionOutlined />, group: 'Coming soon', soon: true },
+  { key: 'changes', label: 'Change log', icon: <HistoryOutlined />, group: 'Coming soon', soon: true },
 ];
