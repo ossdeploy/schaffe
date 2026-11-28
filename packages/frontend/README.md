@@ -1,0 +1,109 @@
+# @kollege/frontend
+
+Kollege web app — Vite 7 + React 19 + TypeScript (strict) + TanStack Query/Router + Ant Design 6 + echarts.
+Spec: `docs/00_implementation_plan.md` §9 (backend contract §7, data contract §5).
+
+```bash
+pnpm --filter @kollege/frontend dev         # http://localhost:6744, proxies /api + /mcp → http://127.0.0.1:6743
+pnpm --filter @kollege/frontend typecheck
+pnpm --filter @kollege/frontend lint
+pnpm --filter @kollege/frontend build       # → dist/
+pnpm --filter @kollege/frontend screenshots # Playwright → docs/screenshots/ (needs a running dev server)
+```
+
+## Dev without the backend: `KOLLEGE_DEV_DIRECT=1`
+
+When the BFF (`packages/backend`, port 6743) is not running, the SPA can talk to PostgREST directly:
+
+```bash
+pnpm mock                                           # once: postgres + postgrest + mock data
+pnpm --filter @kollege/frontend dev:direct          # = KOLLEGE_DEV_DIRECT=1 vite
+```
+
+What it does (dev server only, `dev/direct.ts`, never in a build):
+
+- at startup runs `pnpm -s local:jwt kollege_hr` in the repo root (child_process) and keeps the token in memory
+  (8 h lifetime — restart the dev server after that);
+- proxies `/api/rest/*` → `http://127.0.0.1:6742/*` (override with `KOLLEGE_POSTGREST_URL`) with
+  `Authorization: Bearer <token>`;
+- stubs `GET /api/auth/config` (mock mode, all demo users listed), `GET /api/me` (the `hr.admin@` demo user from the token),
+  `POST /api/auth/mock-login`, `POST /api/auth/logout` and `GET /api/health`. The stub keeps one in-memory session for all
+  browsers: it starts signed in, logout makes `/api/me` return 401, any demo-user card signs in again (always as hr.admin).
+
+`KOLLEGE_BACKEND_URL` overrides the normal proxy target (default `http://127.0.0.1:6743`).
+
+## Structure
+
+```
+index.html                  theme bootstrap (no flash), mounts src/main.tsx
+vite.config.ts              port 6744, proxy, dev-direct switch, manual chunks (antd / echarts)
+dev/direct.ts               KOLLEGE_DEV_DIRECT=1 proxy + auth stubs
+scripts/screenshots.mjs     Playwright screenshots (BASE_URL, OUT_DIR, LOGIN_EMAIL, PERSON_EMAIL, UNIT_CODE, ONLY)
+src/
+  main.tsx                  QueryProvider → ThemeProvider → ErrorBoundary → RouterProvider
+  router.tsx                code-based TanStack Router (like the ossdeploy_com reference)
+  app/                      pages, one folder per route (`[param]` = path param)
+    login/page.tsx
+    people/page.tsx, people/[personId]/page.tsx
+    org-units/page.tsx, org-units/[orgUnitId]/page.tsx
+    Page404.tsx, globals.css
+  api/                      all HTTP + TanStack Query hooks
+    client.ts               apiFetch (X-Requested-With, 401 → /login?returnTo), rest<T>(), restAll(), restCount()
+    keys.ts                 query keys per resource
+    auth.ts people.ts orgUnits.ts memberships.ts reporting.ts attributes.ts changeLog.ts headcount.ts search.ts
+  components/
+    layout/                 Shell (sider + drawer on mobile), Sidebar, Header, UserMenu, Logo, nav
+    providers/              ThemeProvider (antd tokens light/dark, persisted), QueryProvider
+    auth/RequireAuth.tsx    guard for every route except /login
+    search/CommandPalette   Ctrl/⌘+K palette
+    charts/                 EChart (wrapper), HeadcountChart, LayeredGraph (DAG renderer)
+    org/OrgGraph.tsx        org unit DAG + legend/kind toggles
+    history/ChangeHistory   change_log → human-readable timeline
+    people/PeopleFilters    filter bar (URL-synced)
+    ui/                     avatar, tags, links, page header, KPI tile, empty/error/skeleton states, ErrorBoundary
+  lib/
+    dag-layout.ts           Sugiyama-style layered layout (see below)
+    format.ts colors.ts csv.ts org-tree.ts search-params.ts useDebounced.ts
+```
+
+Row types come from `@kollege/shared` (never redefined here).
+
+## PostgREST helper
+
+```ts
+const { data, total } = await rest<Person[]>('people', {
+  params: { select: 'id,display_name', status: 'eq.active', order: 'display_name.asc', limit: 25, offset: 0 },
+  count: true, // Prefer: count=exact → total from Content-Range
+});
+const all = await restAll<OrgUnit>('org_units');      // pages by 1000 (PostgREST max rows)
+const n = await restCount('people', { status: 'eq.leaving' });
+```
+
+Filter values with user input go through `pgQuote()` / `inList()`.
+
+## Routes
+
+| route | content |
+|---|---|
+| `/login` | demo-user cards (mock) or "Sign in with {displayName}" (oidc); `?returnTo=` preserved, `?error=` shown |
+| `/` | → `/people` |
+| `/people` | KPI tiles (click = filter), headcount chart (12/24/36 months), filters in the URL (`q,status,type,unit,sub,loc,sort,desc,page,size`), server-side paginated/sorted table, CSV export of the current filter |
+| `/people/$personId` | header, details, attributes (current + history), reporting (chain breadcrumb, solid vs dotted cards, neighbourhood graph, reports lists), memberships (current/past), change history |
+| `/org-units` | `?tab=` graph (default) / `list` / `tree`; `?hide=chapter,guild` hides kinds; `?q=` highlights/filters |
+| `/org-units/$orgUnitId` | header, parents (primary/secondary), children, sub-graph of all descendants, members (direct or whole subtree), headcount chart, change history |
+
+## DAG layout (`src/lib/dag-layout.ts`)
+
+1. **Layering** — longest path from the sources over primary edges; secondary edges also push their target below
+   the source (`secondaryConstrains`, default on) so every edge points forward. Optional `minLayer` per node.
+2. **Normalisation** — primary edges spanning > 1 layer get dummy nodes (drawn as polylines through invisible nodes).
+3. **Ordering** — DFS over the primary tree (crossing-free for primary edges), then alternating down/up barycenter
+   sweeps (secondary edges weighted 0.25); the ordering with the fewest weighted crossings wins. Nodes reachable only
+   via secondary edges are "adopted" by their closest secondary parent so they sit next to it.
+4. **Coordinates** — per layer, weighted isotonic regression (pool-adjacent-violators) places nodes as close as possible
+   to their parent (down pass) / the centre of their children (up pass) subject to `radius + gap` separation;
+   nodes without neighbours in the sweep direction float. Ends with an up pass → parents centred over children.
+
+`LayeredGraph` renders it left-to-right as an echarts `graph` series with `layout: 'none'`, a view box equal to the
+layout's bounding box (1:1 scale, so labels never overlap), roam zoom/pan, hover adjacency focus, solid primary
+edges and dashed curved secondary edges.

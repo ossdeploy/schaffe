@@ -1,0 +1,193 @@
+import { ApartmentOutlined, BgColorsOutlined, EnterOutlined, LoadingOutlined, SearchOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons';
+import { useNavigate } from '@tanstack/react-router';
+import { Modal } from 'antd';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { OrgUnitKind, SearchResult } from '@kollege/shared';
+import { useMe } from '@/api/auth';
+import { useOrgUnitMap } from '@/api/orgUnits';
+import { useSearch } from '@/api/search';
+import { useThemeMode } from '@/components/providers/theme-context';
+import { KindIcon } from '@/components/ui/KindIcon';
+import { PersonAvatar } from '@/components/ui/PersonAvatar';
+import { KIND_META } from '@/lib/colors';
+import { useDebounced } from '@/lib/useDebounced';
+
+interface Item {
+  id: string;
+  group: 'Quick actions' | 'People' | 'Org units';
+  title: string;
+  subtitle?: string | null;
+  icon: ReactNode;
+  run: () => void;
+}
+
+export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [q, setQ] = useState('');
+  const [active, setActive] = useState(0);
+  const debounced = useDebounced(q, 180);
+  const search = useSearch(open ? debounced : '');
+  const navigate = useNavigate();
+  const { toggle, mode } = useThemeMode();
+  const { data: me } = useMe();
+  const units = useOrgUnitMap();
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  const close = () => {
+    onClose();
+    setQ('');
+    setActive(0);
+  };
+
+  const items = useMemo<Item[]>(() => {
+    const go = (fn: () => void) => () => {
+      fn();
+      close();
+    };
+    const actions: Item[] = [
+      { id: 'a:people', group: 'Quick actions', title: 'Go to People', subtitle: 'Global directory', icon: <TeamOutlined />, run: go(() => void navigate({ to: '/people' })) },
+      { id: 'a:org', group: 'Quick actions', title: 'Go to Org units', subtitle: 'Graph and list', icon: <ApartmentOutlined />, run: go(() => void navigate({ to: '/org-units' })) },
+      ...(me?.personId
+        ? [{ id: 'a:me', group: 'Quick actions' as const, title: 'Go to my profile', subtitle: me.name, icon: <UserOutlined />, run: go(() => void navigate({ to: '/people/$personId', params: { personId: me.personId! } })) }]
+        : []),
+      { id: 'a:theme', group: 'Quick actions', title: `Switch to ${mode === 'dark' ? 'light' : 'dark'} theme`, icon: <BgColorsOutlined />, run: go(toggle) },
+    ];
+    const term = q.trim().toLowerCase();
+    const shownActions = term ? actions.filter((a) => a.title.toLowerCase().includes(term)) : actions;
+    const results: SearchResult[] = term ? (search.data ?? []) : [];
+    const people = results
+      .filter((r) => r.kind === 'person')
+      .map<Item>((r) => ({
+        id: `p:${r.id}`,
+        group: 'People',
+        title: r.title,
+        subtitle: r.subtitle,
+        icon: <PersonAvatar name={r.title} seed={r.id} size={26} />,
+        run: go(() => void navigate({ to: '/people/$personId', params: { personId: r.id } })),
+      }));
+    const orgs = results
+      .filter((r) => r.kind === 'org_unit')
+      .map<Item>((r) => {
+        const kind: OrgUnitKind = units.map.get(r.id)?.kind ?? 'team';
+        return {
+          id: `o:${r.id}`,
+          group: 'Org units',
+          title: r.title,
+          subtitle: r.subtitle,
+          icon: (
+            <span className="k-kind-dot" style={{ background: KIND_META[kind].color }}>
+              <KindIcon kind={kind} />
+            </span>
+          ),
+          run: go(() => void navigate({ to: '/org-units/$orgUnitId', params: { orgUnitId: r.id } })),
+        };
+      });
+    // the group holding the best-ranked hit comes first (results arrive sorted by rank)
+    const groupsByRank = results[0]?.kind === 'org_unit' ? [...orgs, ...people] : [...people, ...orgs];
+    return term ? [...groupsByRank, ...shownActions] : shownActions;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, search.data, mode, me, units.map]);
+
+  useEffect(() => setActive(0), [debounced, search.data]);
+  useEffect(() => {
+    listRef.current?.querySelector<HTMLElement>(`[data-idx="${active}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [active]);
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActive((a) => Math.min(items.length - 1, a + 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActive((a) => Math.max(0, a - 1));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      items[active]?.run();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+    }
+  };
+
+  const groups: Array<{ name: string; items: Array<Item & { idx: number }> }> = [];
+  items.forEach((it, idx) => {
+    let g = groups.find((x) => x.name === it.group);
+    if (!g) groups.push((g = { name: it.group, items: [] }));
+    g.items.push({ ...it, idx });
+  });
+
+  const term = q.trim();
+  const loading = term !== '' && (search.isFetching || debounced !== q);
+
+  return (
+    <Modal
+      open={open}
+      onCancel={close}
+      footer={null}
+      closable={false}
+      width={640}
+      style={{ top: 88 }}
+      className="k-palette"
+      styles={{ container: { padding: 0, overflow: 'hidden' }, body: { padding: 0 } }}
+      destroyOnHidden
+      keyboard={false}
+      aria-label="Command palette"
+    >
+      <div className="k-palette-input-row">
+        {loading ? <LoadingOutlined className="k-palette-icon" /> : <SearchOutlined className="k-palette-icon" />}
+        <input
+          autoFocus
+          className="k-palette-input"
+          placeholder="Search people, org units, actions…"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={onKeyDown}
+          aria-label="Search"
+          role="combobox"
+          aria-expanded
+          aria-controls="k-palette-list"
+          aria-activedescendant={items[active] ? `k-pal-${active}` : undefined}
+        />
+        <kbd className="k-kbd">Esc</kbd>
+      </div>
+      <div className="k-palette-list" ref={listRef} id="k-palette-list" role="listbox">
+        {term && !loading && items.length === 0 && <div className="k-palette-empty">No results for “{term}”</div>}
+        {groups.map((g) => (
+          <div key={g.name} className="k-palette-group">
+            <div className="k-palette-group-title">{g.name}</div>
+            {g.items.map((it) => (
+              <div
+                key={it.id}
+                id={`k-pal-${it.idx}`}
+                data-idx={it.idx}
+                role="option"
+                aria-selected={it.idx === active}
+                className={`k-palette-item${it.idx === active ? ' is-active' : ''}`}
+                onMouseMove={() => it.idx !== active && setActive(it.idx)}
+                onClick={it.run}
+              >
+                <span className="k-palette-item-icon">{it.icon}</span>
+                <span className="k-palette-item-text">
+                  <span className="k-palette-item-title">{it.title}</span>
+                  {it.subtitle && <span className="k-palette-item-sub">{it.subtitle}</span>}
+                </span>
+                {it.idx === active && <EnterOutlined className="k-palette-enter" />}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="k-palette-foot">
+        <span>
+          <kbd className="k-kbd">↑</kbd>
+          <kbd className="k-kbd">↓</kbd> navigate
+        </span>
+        <span>
+          <kbd className="k-kbd">↵</kbd> open
+        </span>
+        <span>
+          <kbd className="k-kbd">Esc</kbd> close
+        </span>
+      </div>
+    </Modal>
+  );
+}

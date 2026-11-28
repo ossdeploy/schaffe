@@ -1,0 +1,48 @@
+# Local dev stack. Run through the credentials helper so secrets come from ../credentials/.env.local:
+#   pnpm local:compose:up   /   pnpm local:compose:down
+name: kollege-localhost
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: kollege-localhost-postgres
+    environment:
+      POSTGRES_DB: kollege_localhost
+      POSTGRES_USER: kollege
+      POSTGRES_PASSWORD: kollege
+    ports:
+      - "127.0.0.1:6741:5432"
+    volumes:
+      # postgres 18 images keep PGDATA in /var/lib/postgresql/18/docker → mount the parent
+      - kollege_postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  postgrest:
+    image: postgrest/postgrest:v13.0.7
+    container_name: kollege-localhost-postgrest
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # kollege_authenticator is created by the migrations; until then PostgREST keeps retrying.
+      PGRST_DB_URI: postgres://kollege_authenticator:${KOLLEGE_AUTHENTICATOR_PASSWORD:?run pnpm local:credentials:init}@postgres:5432/kollege_localhost
+      PGRST_DB_SCHEMAS: api
+      PGRST_DB_ANON_ROLE: kollege_anon
+      PGRST_JWT_SECRET: ${PGRST_JWT_SECRET:?run pnpm local:credentials:init}
+      PGRST_DB_CHANNEL_ENABLED: "true"
+      PGRST_DB_CHANNEL: pgrst
+      PGRST_DB_MAX_ROWS: "1000"
+      PGRST_OPENAPI_MODE: follow-privileges
+      PGRST_SERVER_PORT: "3000"
+      PGRST_LOG_LEVEL: warn
+    ports:
+      - "127.0.0.1:6742:3000"
+    restart: unless-stopped
+
+volumes:
+  kollege_postgres_data:

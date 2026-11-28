@@ -1,0 +1,73 @@
+import { Drawer, Grid, Layout } from 'antd';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useRouterState } from '@tanstack/react-router';
+import { CommandPalette } from '@/components/search/CommandPalette';
+import { PaletteContext } from '@/components/search/palette-context';
+import { ErrorBoundary } from '@/components/ui/states';
+import { Header } from './Header';
+import { SidebarContent } from './Sidebar';
+
+const COLLAPSE_KEY = 'kollege.sider.collapsed';
+
+export default function Shell({ children }: { children: ReactNode }) {
+  const screens = Grid.useBreakpoint();
+  const isMobile = screens.md === false;
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(COLLAPSE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [drawer, setDrawer] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  const toggle = useCallback(() => {
+    setCollapsed((c) => {
+      try {
+        localStorage.setItem(COLLAPSE_KEY, c ? '0' : '1');
+      } catch {
+        /* ignore */
+      }
+      return !c;
+    });
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const paletteCtx = useMemo(() => ({ open: () => setPaletteOpen(true) }), []);
+
+  return (
+    <PaletteContext.Provider value={paletteCtx}>
+      <Layout className="k-app" hasSider>
+        {!isMobile && (
+          <Layout.Sider width={232} collapsedWidth={64} collapsed={collapsed} trigger={null} className="k-sider" theme="light">
+            <SidebarContent collapsed={collapsed} onToggle={toggle} />
+          </Layout.Sider>
+        )}
+        {isMobile && (
+          <Drawer open={drawer} onClose={() => setDrawer(false)} placement="left" size={260} styles={{ body: { padding: 0 } }} closable={false}>
+            <SidebarContent collapsed={false} onNavigate={() => setDrawer(false)} />
+          </Drawer>
+        )}
+        <Layout className="k-main">
+          <Header isMobile={isMobile} onMenu={() => setDrawer(true)} />
+          <Layout.Content className="k-content">
+            <ErrorBoundary key={pathname}>{children}</ErrorBoundary>
+          </Layout.Content>
+        </Layout>
+      </Layout>
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+    </PaletteContext.Provider>
+  );
+}

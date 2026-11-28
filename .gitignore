@@ -1,0 +1,20 @@
+# dependencies
+node_modules/
+.pnpm-debug.log*
+
+# build output
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# env files: never inside src/ — they live in ../credentials (see scripts/credentials.ts)
+.env*
+!.env.example
+
+# misc
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+tmp/

@@ -1,0 +1,155 @@
+/**
+ * Inserts the Nordlicht Group mock data (see generate.ts) in one transaction.
+ *
+ * Change log: every row is created as actor `system:mock-seed`, backdated (session setting
+ * kollege.occurred_at, honoured by the audit trigger only outside PostgREST) to a few weeks before it became
+ * valid. Afterwards the history events (promotions, team moves, resignations, relocations, org changes) are
+ * applied as UPDATEs/INSERTs by the HR admin demo user, backdated to the day they happened.
+ */
+import type { Knex } from 'knex';
+import { MOCK_USERS } from '@kollege/shared';
+import { type MockData, type MockEvent, type Timed, attributeDefinitionRows, generateMockData } from './generate.js';
+import { addDays } from './random.js';
+
+const SEED_ACTOR = 'system:mock-seed';
+const BATCH = 500;
+
+type Bucket = { at: string; rows: Map<string, Record<string, unknown>[]> };
+const TABLE_ORDER = ['org_units', 'org_unit_edges', 'people', 'memberships', 'reporting_lines', 'person_attributes'] as const;
+
+async function setContext(trx: Knex.Transaction, actor: string, actorEmail: string | null, occurredAt: string): Promise<void> {
+  await trx.raw(
+    `select set_config('kollege.actor', ?, true), set_config('kollege.actor_email', ?, true), set_config('kollege.occurred_at', ?, true)`,
+    [actor, actorEmail ?? '', occurredAt],
+  );
+}
+
+async function insertBatched(trx: Knex.Transaction, table: string, rows: Record<string, unknown>[]): Promise<void> {
+  for (let i = 0; i < rows.length; i += BATCH) await trx(`kollege.${table}`).insert(rows.slice(i, i + BATCH));
+}
+
+/** Group all rows by the month they were created (one backdated audit timestamp per bucket). */
+function buckets(data: MockData): Bucket[] {
+  const byMonth = new Map<string, Bucket>();
+  const add = (table: string, items: Timed<object>[], map: (row: object) => Record<string, unknown> = (r) => ({ ...r })) => {
+    for (const { row, createdOn } of items) {
+      const month = createdOn.slice(0, 7);
+      let b = byMonth.get(month);
+      if (!b) byMonth.set(month, (b = { at: `${createdOn}T07:30:00Z`, rows: new Map() }));
+      if (`${createdOn}T07:30:00Z` < b.at) b.at = `${createdOn}T07:30:00Z`;
+      const list = b.rows.get(table) ?? [];
+      list.push(map(row));
+      b.rows.set(table, list);
+    }
+  };
+  add('org_units', data.orgUnits);
+  add('org_unit_edges', data.edges);
+  add('people', data.people);
+  add('memberships', data.memberships);
+  add('reporting_lines', data.lines);
+  add('person_attributes', data.attributes, (r) => ({ ...r, value: JSON.stringify((r as { value: unknown }).value) }));
+  return [...byMonth.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, b]) => b);
+}
+
+async function applyEvent(trx: Knex.Transaction, e: MockEvent): Promise<void> {
+  const k = (table: string) => trx(`kollege.${table}`);
+  const dayBefore = addDays(e.on, -1);
+  switch (e.kind) {
+    case 'promotion':
+      await k('people').where({ id: e.personId }).update({ job_title: e.jobTitle });
+      await k('person_attributes').where({ id: e.seniorityAttrId }).update({ valid_to: dayBefore });
+      await k('person_attributes').insert({ ...e.newAttr, value: JSON.stringify(e.newAttr.value) });
+      return;
+    case 'move':
+      await k('memberships').where({ id: e.oldMembershipId }).update({ valid_to: dayBefore });
+      await k('memberships').insert(e.newMembership);
+      await k('reporting_lines').where({ id: e.oldLineId }).update({ valid_to: dayBefore });
+      await k('reporting_lines').insert(e.newLine);
+      if (e.oldCostCenterAttrId && e.newCostCenterAttr) {
+        await k('person_attributes').where({ id: e.oldCostCenterAttrId }).update({ valid_to: dayBefore });
+        await k('person_attributes').insert({ ...e.newCostCenterAttr, value: JSON.stringify(e.newCostCenterAttr.value) });
+      }
+      return;
+    case 'resignation':
+      await k('people').where({ id: e.personId }).update({ end_date: e.endDate, end_reason: e.endReason });
+      await k('memberships')
+        .where({ person_id: e.personId })
+        .andWhere((q) => q.whereNull('valid_to').orWhere('valid_to', '>', e.endDate))
+        .update({ valid_to: e.endDate });
+      await k('reporting_lines')
+        .where({ person_id: e.personId })
+        .andWhere((q) => q.whereNull('valid_to').orWhere('valid_to', '>', e.endDate))
+        .update({ valid_to: e.endDate });
+      return;
+    case 'relocation':
+      await k('people').where({ id: e.personId }).update({ location: e.location, country_code: e.countryCode, timezone: e.timezone, phone: e.phone });
+      return;
+    case 'rename_unit':
+      await k('org_units').where({ id: e.unitId }).update({ name: e.name });
+      return;
+    case 'add_edge':
+      await k('org_unit_edges').insert(e.edge);
+      return;
+  }
+}
+
+export async function seedMock(knex: Knex): Promise<void> {
+  const started = Date.now();
+  const existing = await knex('kollege.people').count<{ count: string }[]>({ count: '*' });
+  if (Number(existing[0]?.count ?? 0) > 0) {
+    throw new Error('kollege.people is not empty — run `pnpm mock` (resets the database) instead of seed:mock.');
+  }
+  const { rows } = (await knex.raw(`select current_date::text as today`)) as { rows: { today: string }[] };
+  const today = rows[0]!.today;
+  const data = generateMockData(today);
+  const hrAdmin = MOCK_USERS.find((u) => u.role === 'kollege_hr')!;
+  const hrAdminId = data.demo[hrAdmin.email];
+  if (!hrAdminId) throw new Error('HR admin demo user missing from the mock data');
+
+  await knex.transaction(async (trx) => {
+    await setContext(trx, SEED_ACTOR, null, `${data.founding}T07:00:00Z`);
+    await trx('kollege.attribute_definitions').insert(
+      attributeDefinitionRows().map((d) => ({ ...d, created_at: `${data.founding}T07:00:00Z`, updated_at: `${data.founding}T07:00:00Z` })),
+    );
+
+    for (const bucket of buckets(data)) {
+      await setContext(trx, SEED_ACTOR, null, bucket.at);
+      for (const table of TABLE_ORDER) {
+        const list = bucket.rows.get(table);
+        if (list?.length) await insertBatched(trx, table, list.map((r) => ({ ...r, created_at: bucket.at, updated_at: bucket.at })));
+      }
+    }
+
+    // Seconds within the day are derived from the event index → deterministic, distinct timestamps.
+    for (const [i, event] of data.events.entries()) {
+      const minutes = 8 * 60 + ((i * 37) % (9 * 60));
+      const at = `${event.on}T${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}:00Z`;
+      await setContext(trx, hrAdminId, hrAdmin.email, at);
+      await applyEvent(trx, event);
+    }
+  });
+  await knex.raw('analyze');
+
+  const count = async (sql: string) => Number(((await knex.raw(sql)) as { rows: { n: string }[] }).rows[0]!.n);
+  const stats = {
+    people: await count('select count(*) n from kollege.people'),
+    org_units: await count('select count(*) n from kollege.org_units'),
+    edges: await count('select count(*) n from kollege.org_unit_edges'),
+    multi_parent_units: await count(`select count(*) n from (select child_id from kollege.org_unit_edges group by child_id having count(*) > 1) x`),
+    memberships: await count('select count(*) n from kollege.memberships'),
+    solid_lines: await count(`select count(*) n from kollege.reporting_lines where line_type = 'solid'`),
+    dotted_lines: await count(`select count(*) n from kollege.reporting_lines where line_type = 'dotted'`),
+    attributes: await count('select count(*) n from kollege.person_attributes'),
+    change_log: await count('select count(*) n from audit.change_log'),
+    history_events: data.events.length,
+  };
+  const status = (await knex.raw(
+    `select kollege.person_status(start_date, end_date)::text as status, worker_type::text as type, count(*)::int as n
+     from kollege.people group by 1, 2 order by 1, 2`,
+  )) as { rows: { status: string; type: string; n: number }[] };
+  console.log(`Seeded Nordlicht Group mock data in ${((Date.now() - started) / 1000).toFixed(1)}s (today = ${today}):`);
+  console.log(`  ${Object.entries(stats).map(([k, v]) => `${k}=${v}`).join('  ')}`);
+  console.log(`  by status/type: ${status.rows.map((r) => `${r.status}/${r.type}=${r.n}`).join('  ')}`);
+  console.log('  demo users:');
+  for (const u of MOCK_USERS) console.log(`    ${u.email.padEnd(28)} ${u.role.padEnd(17)} ${data.demo[u.email]}`);
+}

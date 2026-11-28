@@ -1,0 +1,349 @@
+/**
+ * Human-readable change history from `api.change_log`. Rows of one transaction are grouped into
+ * one timeline entry; "end old row + insert new row" pairs (team move, new manager, attribute
+ * change) are merged into a single `old → new` line.
+ */
+import { ApartmentOutlined, EditOutlined, PlusCircleOutlined, TagsOutlined, UserSwitchOutlined } from '@ant-design/icons';
+import { Button, Timeline, Tooltip } from 'antd';
+import type { ReactNode } from 'react';
+import type { ChangeLogEntry } from '@kollege/shared';
+import { useAttributeDefinitions } from '@/api/attributes';
+import { useOrgUnitMap } from '@/api/orgUnits';
+import { usePeopleNames } from '@/api/people';
+import { OrgUnitLink, PersonLink } from '@/components/ui/links';
+import { CardSkeleton, EmptyState, QueryError } from '@/components/ui/states';
+import { fmtDate, fmtDateTime, humanize } from '@/lib/format';
+
+
+const FIELD_LABELS: Record<string, string> = {
+  job_title: 'Job title',
+  end_date: 'End date',
+  end_reason: 'End reason',
+  start_date: 'Start date',
+  location: 'Location',
+  country_code: 'Country',
+  timezone: 'Time zone',
+  phone: 'Phone',
+  email: 'E-mail',
+  given_name: 'First name',
+  family_name: 'Last name',
+  worker_type: 'Worker type',
+  contractor_company: 'Contractor company',
+  employee_number: 'Employee number',
+  name: 'Name',
+  code: 'Code',
+  kind: 'Kind',
+  description: 'Description',
+  cost_center: 'Cost center',
+  valid_from: 'Valid from',
+  valid_to: 'Valid to',
+  role: 'Role',
+  allocation_percent: 'Allocation',
+  is_primary: 'Primary',
+  line_type: 'Line type',
+  edge_type: 'Edge type',
+};
+
+function fmtValue(v: unknown, field?: string): string {
+  if (v === null || v === undefined || v === '') return '—';
+  if (typeof v === 'boolean') return v ? 'Yes' : 'No';
+  if (Array.isArray(v)) return v.map((x) => fmtValue(x)).join(', ');
+  if (typeof v === 'number') return field === 'allocation_percent' || field === 'employment_level' ? `${v} %` : String(v);
+  if (typeof v === 'string') {
+    if (/^\d{4}-\d{2}-\d{2}(T|$)/.test(v)) return fmtDate(v);
+    if (field === 'worker_type' || field === 'role' || field === 'kind') return humanize(v);
+    return v;
+  }
+  return JSON.stringify(v);
+}
+
+interface Line {
+  key: string;
+  icon: 'edit' | 'unit' | 'manager' | 'attr' | 'create';
+  node: ReactNode;
+}
+
+interface Ctx {
+  unitName: (id: unknown) => ReactNode;
+  personName: (id: unknown) => ReactNode;
+  attrLabel: (key: unknown) => string;
+  /** the subject of the history (person or unit) — omitted from sentences */
+  subjectId: string;
+}
+
+const Diff = ({ from, to }: { from: string; to: string }) => (
+  <>
+    <span className="k-diff-old">{from}</span>
+    <span className="k-diff-arrow">→</span>
+    <span className="k-diff-new">{to}</span>
+  </>
+);
+
+const B = ({ children }: { children: ReactNode }) => <span className="k-diff-field">{children}</span>;
+
+function describeTx(entries: ChangeLogEntry[], ctx: Ctx): Line[] {
+  const lines: Line[] = [];
+  const used = new Set<number>();
+  const ended = (e: ChangeLogEntry) => e.operation === 'UPDATE' && (e.changed_fields ?? []).length === 1 && e.changed_fields?.[0] === 'valid_to';
+  const inserts = entries.filter((e) => e.operation === 'INSERT');
+
+  // pairs: ended row + inserted row of the same table/kind → old → new
+  for (const end of entries.filter(ended)) {
+    const o = end.old_data ?? {};
+    const match = inserts.find((ins) => {
+      if (used.has(ins.id) || ins.table_name !== end.table_name) return false;
+      const n = ins.new_data ?? {};
+      if (end.table_name === 'person_attributes') return n.attribute_key === o.attribute_key && n.person_id === o.person_id;
+      if (end.table_name === 'memberships') return n.person_id === o.person_id && n.is_primary === true && o.is_primary === true;
+      if (end.table_name === 'reporting_lines') return n.person_id === o.person_id && n.line_type === o.line_type;
+      return false;
+    });
+    if (!match) continue;
+    used.add(end.id).add(match.id);
+    const n = match.new_data ?? {};
+    if (end.table_name === 'person_attributes') {
+      lines.push({
+        key: `p${end.id}`,
+        icon: 'attr',
+        node: (
+          <>
+            <B>{ctx.attrLabel(o.attribute_key)}</B> <Diff from={fmtValue(o.value, String(o.attribute_key))} to={fmtValue(n.value, String(n.attribute_key))} />
+          </>
+        ),
+      });
+    } else if (end.table_name === 'memberships') {
+      lines.push({
+        key: `p${end.id}`,
+        icon: 'unit',
+        node: (
+          <>
+            <B>Moved</B> from {ctx.unitName(o.org_unit_id)} to {ctx.unitName(n.org_unit_id)}
+          </>
+        ),
+      });
+    } else {
+      lines.push({
+        key: `p${end.id}`,
+        icon: 'manager',
+        node: (
+          <>
+            <B>{n.line_type === 'dotted' ? 'Dotted-line manager' : 'Manager'}</B> {ctx.personName(o.manager_id)} <span className="k-diff-arrow">→</span>{' '}
+            {ctx.personName(n.manager_id)}
+          </>
+        ),
+      });
+    }
+  }
+
+  for (const e of entries) {
+    if (used.has(e.id)) continue;
+    const o = e.old_data ?? {};
+    const n = e.new_data ?? {};
+    const d = e.operation === 'DELETE' ? o : n;
+    const key = `e${e.id}`;
+    switch (e.table_name) {
+      case 'people':
+      case 'org_units': {
+        if (e.operation === 'INSERT') {
+          lines.push({
+            key,
+            icon: 'create',
+            node:
+              e.table_name === 'people' ? (
+                <>
+                  <B>Person created</B> · starts {fmtValue(n.start_date)}
+                  {n.job_title ? <> as {String(n.job_title)}</> : null}
+                </>
+              ) : (
+                <>
+                  <B>Org unit created</B> · {String(n.name ?? '')} ({String(n.code ?? '')})
+                </>
+              ),
+          });
+        } else if (e.operation === 'DELETE') {
+          lines.push({ key, icon: 'edit', node: <B>Record deleted</B> });
+        } else {
+          for (const f of e.changed_fields ?? []) {
+            lines.push({
+              key: `${key}${f}`,
+              icon: 'edit',
+              node: (
+                <>
+                  <B>{FIELD_LABELS[f] ?? humanize(f)}</B> <Diff from={fmtValue(o[f], f)} to={fmtValue(n[f], f)} />
+                </>
+              ),
+            });
+          }
+        }
+        break;
+      }
+      case 'memberships': {
+        const unit = d.org_unit_id === ctx.subjectId ? ctx.personName(d.person_id) : ctx.unitName(d.org_unit_id);
+        const detail = `${d.role && d.role !== 'member' ? ` as ${String(d.role)}` : ''}${d.is_primary ? ' (primary)' : ''}${
+          typeof d.allocation_percent === 'number' && d.allocation_percent < 100 ? ` · ${d.allocation_percent} %` : ''
+        }`;
+        if (e.operation === 'INSERT')
+          lines.push({ key, icon: 'unit', node: <><B>Membership</B> {unit}{detail} from {fmtValue(n.valid_from)}</> });
+        else if (ended(e))
+          lines.push({ key, icon: 'unit', node: <><B>Membership ended</B> {unit} on {fmtValue(n.valid_to)}</> });
+        else if (e.operation === 'DELETE') lines.push({ key, icon: 'unit', node: <><B>Membership removed</B> {unit}</> });
+        else
+          lines.push({
+            key,
+            icon: 'unit',
+            node: (
+              <>
+                <B>Membership</B> {unit}:{' '}
+                {(e.changed_fields ?? []).map((f, i) => (
+                  <span key={f}>
+                    {i > 0 && ', '}
+                    {FIELD_LABELS[f] ?? f} <Diff from={fmtValue(o[f], f)} to={fmtValue(n[f], f)} />
+                  </span>
+                ))}
+              </>
+            ),
+          });
+        break;
+      }
+      case 'reporting_lines': {
+        const other = d.person_id === ctx.subjectId ? ctx.personName(d.manager_id) : ctx.personName(d.person_id);
+        const towards = d.person_id === ctx.subjectId ? 'reports to' : 'manages';
+        const type = d.line_type === 'dotted' ? 'dotted line' : 'solid line';
+        if (e.operation === 'INSERT')
+          lines.push({ key, icon: 'manager', node: <><B>Reporting</B> {towards} {other} ({type}) from {fmtValue(n.valid_from)}</> });
+        else if (ended(e)) lines.push({ key, icon: 'manager', node: <><B>Reporting ended</B> {type} to {other} on {fmtValue(n.valid_to)}</> });
+        else lines.push({ key, icon: 'manager', node: <><B>Reporting line</B> {other} {e.operation.toLowerCase()}d</> });
+        break;
+      }
+      case 'person_attributes': {
+        const label = ctx.attrLabel(d.attribute_key);
+        if (e.operation === 'INSERT')
+          lines.push({ key, icon: 'attr', node: <><B>{label}</B> set to {fmtValue(n.value, String(n.attribute_key))}</> });
+        else if (ended(e))
+          lines.push({ key, icon: 'attr', node: <><B>{label}</B> {fmtValue(o.value, String(o.attribute_key))} valid until {fmtValue(n.valid_to)}</> });
+        else
+          lines.push({ key, icon: 'attr', node: <><B>{label}</B> <Diff from={fmtValue(o.value)} to={fmtValue(n.value)} /></> });
+        break;
+      }
+      case 'org_unit_edges': {
+        const parent = ctx.unitName(d.parent_id);
+        const type = String(d.edge_type ?? '');
+        lines.push({
+          key,
+          icon: 'unit',
+          node:
+            e.operation === 'DELETE' ? (
+              <><B>Parent removed</B> {parent} ({type})</>
+            ) : (
+              <><B>{humanize(type)} parent</B> {parent} {e.operation === 'INSERT' ? 'added' : 'changed'}</>
+            ),
+        });
+        break;
+      }
+      default:
+        lines.push({ key, icon: 'edit', node: <>{humanize(e.table_name)} {e.operation.toLowerCase()}</> });
+    }
+  }
+  return lines;
+}
+
+const ICONS: Record<Line['icon'], ReactNode> = {
+  edit: <EditOutlined />,
+  unit: <ApartmentOutlined />,
+  manager: <UserSwitchOutlined />,
+  attr: <TagsOutlined />,
+  create: <PlusCircleOutlined />,
+};
+const COLORS: Record<Line['icon'], string> = { edit: 'blue', unit: 'green', manager: 'purple', attr: 'gray', create: 'gray' };
+
+function actorLabel(e: ChangeLogEntry): ReactNode {
+  if (e.actor_sub === 'system:mock-seed') return 'Initial import';
+  if (e.actor_email) return e.actor_email;
+  if (e.actor_sub?.startsWith('service:')) return `Service ${e.actor_sub.slice(8)}`;
+  return e.actor_sub ?? 'Unknown';
+}
+
+interface Props {
+  subjectId: string;
+  pages: Array<{ rows: ChangeLogEntry[]; total: number }> | undefined;
+  isPending: boolean;
+  error: unknown;
+  onRetry: () => void;
+  hasNextPage: boolean;
+  fetchNextPage: () => void;
+  isFetchingNextPage: boolean;
+}
+
+export function ChangeHistory({ subjectId, pages, isPending, error, onRetry, hasNextPage, fetchNextPage, isFetchingNextPage }: Props) {
+  const rows = pages?.flatMap((p) => p.rows) ?? [];
+  const total = pages?.[0]?.total ?? 0;
+  const units = useOrgUnitMap();
+  const defs = useAttributeDefinitions();
+  const personIds = rows.flatMap((r) => [r.old_data, r.new_data].flatMap((d) => [d?.manager_id, d?.person_id])).filter((x): x is string => typeof x === 'string');
+  const names = usePeopleNames(personIds);
+
+  if (isPending) return <CardSkeleton rows={6} />;
+  if (error) return <QueryError error={error} onRetry={onRetry} compact />;
+  if (rows.length === 0) return <EmptyState title="No changes recorded yet" />;
+
+  const ctx: Ctx = {
+    subjectId,
+    unitName: (id) => {
+      if (typeof id !== 'string') return '—';
+      const u = units.map.get(id);
+      return u ? <OrgUnitLink id={id}>{u.name}</OrgUnitLink> : <span className="k-muted">unknown unit</span>;
+    },
+    personName: (id) => {
+      if (typeof id !== 'string') return '—';
+      const n = names.data?.get(id);
+      return <PersonLink id={id}>{n ?? '…'}</PersonLink>;
+    },
+    attrLabel: (key) => defs.data?.find((d) => d.key === key)?.label ?? humanize(String(key ?? '')),
+  };
+
+  // group rows of one transaction
+  const groups: ChangeLogEntry[][] = [];
+  for (const r of rows) {
+    const last = groups[groups.length - 1];
+    if (last && last[0]!.txid === r.txid) last.push(r);
+    else groups.push([r]);
+  }
+
+  return (
+    <div className="k-history">
+      <Timeline
+        items={groups.map((g) => {
+          const lines = describeTx(g, ctx);
+          const first = g[0]!;
+          const icon = lines[0]?.icon ?? 'edit';
+          return {
+            key: String(first.id),
+            color: COLORS[icon],
+            icon: <span className={`k-history-dot is-${icon}`}>{ICONS[icon]}</span>,
+            content: (
+              <div className="k-history-item">
+                <div className="k-history-meta">
+                  <Tooltip title={fmtDateTime(first.occurred_at)}>
+                    <span className="k-tabular">{fmtDate(first.occurred_at)}</span>
+                  </Tooltip>
+                  <span className="k-dot-sep">·</span>
+                  <span>{actorLabel(first)}</span>
+                </div>
+                {lines.map((l) => (
+                  <div key={l.key} className="k-history-line">
+                    {l.node}
+                  </div>
+                ))}
+              </div>
+            ),
+          };
+        })}
+      />
+      {hasNextPage && (
+        <Button block onClick={fetchNextPage} loading={isFetchingNextPage}>
+          Show older changes ({rows.length} of {total})
+        </Button>
+      )}
+    </div>
+  );
+}

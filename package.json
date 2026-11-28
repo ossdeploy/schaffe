@@ -1,0 +1,43 @@
+{
+  "name": "kollege",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "postinstall": "pnpm --filter @kollege/shared build && pnpm --filter @kollege/mcp build",
+    "mock": "pnpm local:credentials:init && pnpm --filter @kollege/shared build && pnpm --filter @kollege/mcp build && pnpm local:compose:up && pnpm with-env:root pnpm --filter @kollege/db mock",
+    "dev": "pnpm -r --parallel --if-present dev",
+    "build": "pnpm -r --if-present build",
+    "lint": "eslint scripts && pnpm -r --if-present lint",
+    "typecheck": "tsc -p tsconfig.json && pnpm -r --if-present typecheck",
+    "mcp:stdio": "tsx scripts/credentials-cli.ts with-env packages/mcp/.env.local -- pnpm -s --filter @kollege/mcp --if-present stdio",
+
+    "with-env:root": "tsx scripts/credentials-cli.ts with-env .env.local --",
+    "local:credentials:init": "tsx scripts/credentials-cli.ts init",
+    "local:credentials:check": "tsx scripts/credentials-cli.ts check",
+    "local:compose:up": "pnpm with-env:root docker compose up -d --wait",
+    "local:compose:down": "pnpm with-env:root docker compose down",
+    "local:compose:logs": "pnpm with-env:root docker compose logs -f",
+    "local:postgres:migrate": "pnpm with-env:root pnpm --filter @kollege/db migrate",
+    "local:postgres:rollback": "pnpm with-env:root pnpm --filter @kollege/db rollback",
+    "local:postgres:reset": "pnpm with-env:root pnpm --filter @kollege/db reset",
+    "local:postgres:seed": "pnpm with-env:root pnpm --filter @kollege/db seed:mock",
+    "local:postgres:psql": "docker exec -it kollege-localhost-postgres psql -U kollege -d kollege_localhost",
+    "local:postgrest:reload": "pnpm with-env:root pnpm --filter @kollege/db reload",
+    "local:jwt": "pnpm -s with-env:root pnpm -s --filter @kollege/db jwt"
+  },
+  "devDependencies": {
+    "@dotenvx/dotenvx": "^1.75.1",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.10.0",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

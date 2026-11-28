@@ -1,0 +1,31 @@
+{
+  "name": "@kollege/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Kollege database: knex migrations (schemas kollege/api/audit/app_private) and the mock data generator",
+  "scripts": {
+    "migrate": "tsx src/cli.ts migrate",
+    "rollback": "tsx src/cli.ts rollback",
+    "reset": "tsx src/cli.ts reset",
+    "seed:mock": "tsx src/cli.ts seed:mock",
+    "reload": "tsx src/cli.ts reload",
+    "mock": "tsx src/cli.ts mock",
+    "jwt": "tsx src/cli.ts jwt",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@faker-js/faker": "^10.6.0",
+    "@kollege/shared": "workspace:*",
+    "knex": "^3.3.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "@types/pg": "^8.23.1",
+    "eslint": "^10.16.0",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3"
+  }
+}

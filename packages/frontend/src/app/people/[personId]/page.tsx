@@ -1,0 +1,517 @@
+import {
+  ClockCircleOutlined,
+  EnvironmentOutlined,
+  MailOutlined,
+  PhoneOutlined,
+  RightOutlined,
+  StarFilled,
+} from '@ant-design/icons';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { Card, Col, Descriptions, Row, Segmented, Skeleton, Table, Tag, Tooltip } from 'antd';
+import { useMemo, useState } from 'react';
+import type { ManagementChainEntry, Membership, Person, PersonAttribute, ReportingLine } from '@kollege/shared';
+import { usePersonAttributes } from '@/api/attributes';
+import { usePersonHistory } from '@/api/changeLog';
+import { usePersonMemberships } from '@/api/memberships';
+import { usePerson } from '@/api/people';
+import { useManagementChain, useManagers, useReports } from '@/api/reporting';
+import { LayeredGraph, type GraphEdge, type GraphNode } from '@/components/charts/LayeredGraph';
+import { ChangeHistory } from '@/components/history/ChangeHistory';
+import { OrgUnitLink, PersonLink } from '@/components/ui/links';
+import { PersonAvatar } from '@/components/ui/PersonAvatar';
+import { CardSkeleton, EmptyState, NotFound, QueryError } from '@/components/ui/states';
+import { KindTag, MembershipRoleTag, StatusTag, WorkerTypeTag } from '@/components/ui/tags';
+import { avatarColor } from '@/lib/colors';
+import { fmtDate, fmtTenure, humanize } from '@/lib/format';
+import { personRoute } from '@/router';
+
+const DOTTED = '#8b5cf6';
+
+export default function PersonPage() {
+  const { personId } = personRoute.useParams();
+  const person = usePerson(personId);
+
+  if (person.isPending) {
+    return (
+      <div className="k-page">
+        <Card className="k-card">
+          <Skeleton avatar={{ size: 64 }} active paragraph={{ rows: 2 }} />
+        </Card>
+        <Row gutter={[16, 16]}>
+          <Col xs={24} lg={8}>
+            <Card className="k-card">
+              <CardSkeleton rows={8} />
+            </Card>
+          </Col>
+          <Col xs={24} lg={16}>
+            <Card className="k-card">
+              <CardSkeleton rows={8} />
+            </Card>
+          </Col>
+        </Row>
+      </div>
+    );
+  }
+  if (person.isError) return <QueryError error={person.error} onRetry={() => void person.refetch()} />;
+  if (!person.data) return <NotFound what="Person" />;
+  return <Profile key={personId} p={person.data} />;
+}
+
+function Profile({ p }: { p: Person }) {
+  const memberships = usePersonMemberships(p.id);
+  const managers = useManagers(p.id);
+  const reports = useReports(p.id);
+  const chain = useManagementChain(p.id);
+  const attrs = usePersonAttributes(p.id);
+  const history = usePersonHistory(p.id);
+
+  const currentManagers = (managers.data ?? []).filter((l) => l.is_current);
+  const solidReports = (reports.data ?? []).filter((l) => l.line_type === 'solid');
+  const dottedReports = (reports.data ?? []).filter((l) => l.line_type === 'dotted');
+
+  return (
+    <div className="k-page">
+      <div className="k-breadcrumb">
+        <Link to="/people" className="k-link-muted">
+          People
+        </Link>
+        <RightOutlined className="k-breadcrumb-sep" />
+        <span>{p.display_name}</span>
+      </div>
+
+      <Card className="k-card k-profile-head">
+        <div className="k-profile-head-inner">
+          <PersonAvatar name={p.display_name} seed={p.id} src={p.avatar_url} size={72} dimmed={p.status === 'left'} />
+          <div className="k-profile-head-main">
+            <div className="k-profile-name-row">
+              <h1 className="k-profile-name">{p.display_name}</h1>
+              <StatusTag status={p.status} startDate={p.start_date} endDate={p.end_date} />
+              <WorkerTypeTag type={p.worker_type} />
+              {p.contractor_company && (
+                <Tag variant="filled" color="purple" style={{ marginInlineEnd: 0 }}>
+                  via {p.contractor_company}
+                </Tag>
+              )}
+            </div>
+            <div className="k-profile-title">
+              {p.job_title ?? 'No job title'}
+              {p.primary_org_unit_id && (
+                <>
+                  <span className="k-dot-sep">·</span>
+                  <OrgUnitLink id={p.primary_org_unit_id}>{p.primary_org_unit_name}</OrgUnitLink>
+                </>
+              )}
+              {p.manager_id && (
+                <>
+                  <span className="k-dot-sep">·</span>
+                  <span className="k-muted">Reports to </span>
+                  <PersonLink id={p.manager_id}>{p.manager_name}</PersonLink>
+                </>
+              )}
+            </div>
+            <div className="k-profile-contact">
+              <a href={`mailto:${p.email}`} className="k-contact">
+                <MailOutlined /> {p.email}
+              </a>
+              {p.phone && (
+                <a href={`tel:${p.phone.replace(/\s/g, '')}`} className="k-contact">
+                  <PhoneOutlined /> {p.phone}
+                </a>
+              )}
+              {p.location && (
+                <span className="k-contact">
+                  <EnvironmentOutlined /> {p.location}
+                  {p.country_code && p.location !== 'Remote' ? `, ${p.country_code}` : ''}
+                </span>
+              )}
+              {p.timezone && (
+                <span className="k-contact">
+                  <ClockCircleOutlined /> <LocalTime tz={p.timezone} />
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      <Row gutter={[16, 16]}>
+        <Col xs={24} xl={8}>
+          <div className="k-stack">
+            <Card className="k-card" title="Details">
+              <Descriptions
+                column={1}
+                size="small"
+                colon={false}
+                className="k-desc"
+                items={[
+                  { key: 'no', label: 'Employee no.', children: <span className="k-mono">{p.employee_number}</span> },
+                  { key: 'type', label: 'Worker type', children: humanize(p.worker_type) },
+                  ...(p.contractor_company ? [{ key: 'cc', label: 'Contractor company', children: p.contractor_company }] : []),
+                  { key: 'loc', label: 'Location', children: [p.location, p.country_code].filter(Boolean).join(', ') || '—' },
+                  { key: 'tz', label: 'Time zone', children: p.timezone ?? '—' },
+                  { key: 'start', label: 'Start date', children: <span className="k-tabular">{fmtDate(p.start_date)}</span> },
+                  {
+                    key: 'end',
+                    label: 'End date',
+                    children: p.end_date ? (
+                      <span className="k-tabular">
+                        {fmtDate(p.end_date)}
+                        {p.end_reason && <span className="k-muted"> · {p.end_reason}</span>}
+                      </span>
+                    ) : (
+                      '—'
+                    ),
+                  },
+                  { key: 'tenure', label: 'Tenure', children: p.status === 'preboarding' ? 'Not started yet' : fmtTenure(p.tenure_days) },
+                  { key: 'reports', label: 'Direct reports', children: p.direct_report_count },
+                ]}
+              />
+            </Card>
+            <Card className="k-card" title="Attributes">
+              <Attributes rows={attrs.data} loading={attrs.isPending} error={attrs.error} />
+            </Card>
+          </div>
+        </Col>
+        <Col xs={24} xl={16}>
+          <div className="k-stack">
+            <Card
+              className="k-card"
+              title="Reporting"
+              extra={
+                <span className="k-line-legend">
+                  <span>
+                    <span className="k-legend-line" /> Solid line
+                  </span>
+                  <span>
+                    <span className="k-legend-line is-dashed" style={{ borderColor: DOTTED }} /> Dotted line
+                  </span>
+                </span>
+              }
+            >
+              <Reporting
+                person={p}
+                chain={chain.data}
+                chainLoading={chain.isPending}
+                managers={currentManagers}
+                solidReports={solidReports}
+                dottedReports={dottedReports}
+                loading={managers.isPending || reports.isPending}
+              />
+            </Card>
+            <Card className="k-card" title="Org memberships" styles={{ body: { padding: 0 } }}>
+              <Memberships rows={memberships.data} loading={memberships.isPending} error={memberships.error} />
+            </Card>
+            <Card className="k-card" title="Change history">
+              <ChangeHistory
+                subjectId={p.id}
+                pages={history.data?.pages}
+                isPending={history.isPending}
+                error={history.error}
+                onRetry={() => void history.refetch()}
+                hasNextPage={history.hasNextPage}
+                fetchNextPage={() => void history.fetchNextPage()}
+                isFetchingNextPage={history.isFetchingNextPage}
+              />
+            </Card>
+          </div>
+        </Col>
+      </Row>
+    </div>
+  );
+}
+
+function LocalTime({ tz }: { tz: string }) {
+  try {
+    const t = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: tz }).format(new Date());
+    return (
+      <span>
+        {t} local time <span className="k-muted">({tz})</span>
+      </span>
+    );
+  } catch {
+    return <span>{tz}</span>;
+  }
+}
+
+function Attributes({ rows, loading, error }: { rows: PersonAttribute[] | undefined; loading: boolean; error: unknown }) {
+  const [showPast, setShowPast] = useState(false);
+  if (loading) return <CardSkeleton rows={4} />;
+  if (error) return <QueryError error={error} compact />;
+  const current = (rows ?? []).filter((r) => r.is_current);
+  const past = (rows ?? []).filter((r) => !r.is_current);
+  if (!rows?.length) return <EmptyState title="No attributes" />;
+  const show = showPast ? rows : current;
+  return (
+    <>
+      <div className="k-attr-list">
+        {show.map((a) => (
+          <div key={a.id} className={`k-attr${a.is_current ? '' : ' is-past'}`}>
+            <span className="k-attr-label">{a.label}</span>
+            <span className="k-attr-value">
+              <AttrValue a={a} />
+              {!a.is_current && (
+                <span className="k-muted k-attr-range">
+                  {fmtDate(a.valid_from)} – {fmtDate(a.valid_to)}
+                </span>
+              )}
+            </span>
+          </div>
+        ))}
+      </div>
+      {past.length > 0 && (
+        <button type="button" className="k-text-btn" onClick={() => setShowPast((s) => !s)}>
+          {showPast ? 'Hide history' : `Show ${past.length} past value${past.length === 1 ? '' : 's'}`}
+        </button>
+      )}
+    </>
+  );
+}
+
+function AttrValue({ a }: { a: PersonAttribute }) {
+  const v = a.value;
+  if (v === null || v === undefined) return <span className="k-muted">—</span>;
+  switch (a.value_type) {
+    case 'boolean':
+      return v ? <Tag color="green" variant="filled">Yes</Tag> : <Tag variant="filled">No</Tag>;
+    case 'enum':
+      return <Tag variant="filled">{humanize(String(v))}</Tag>;
+    case 'number':
+      return <span className="k-tabular">{a.attribute_key === 'employment_level' ? `${String(v)} %` : String(v)}</span>;
+    case 'date':
+      return <span className="k-tabular">{fmtDate(String(v))}</span>;
+    default:
+      return <span>{Array.isArray(v) ? v.join(', ') : String(v)}</span>;
+  }
+}
+
+function Reporting({
+  person,
+  chain,
+  chainLoading,
+  managers,
+  solidReports,
+  dottedReports,
+  loading,
+}: {
+  person: Person;
+  chain: ManagementChainEntry[] | undefined;
+  chainLoading: boolean;
+  managers: ReportingLine[];
+  solidReports: ReportingLine[];
+  dottedReports: ReportingLine[];
+  loading: boolean;
+}) {
+  const navigate = useNavigate();
+  const [view, setView] = useState<'graph' | 'lists'>('graph');
+  const dottedManagers = managers.filter((m) => m.line_type === 'dotted');
+  const solidManager = managers.find((m) => m.line_type === 'solid');
+
+  const graph = useMemo(() => {
+    const nodes: GraphNode[] = [];
+    const edges: GraphEdge[] = [];
+    const ids = new Set<string>();
+    const add = (id: string, label: string, title: string | null, extra: Partial<GraphNode> = {}) => {
+      if (ids.has(id)) return false;
+      ids.add(id);
+      nodes.push({
+        id,
+        label,
+        color: avatarColor(label),
+        size: 13,
+        tooltip: `<b>${label}</b>${title ? `<div style="opacity:.75">${title}</div>` : ''}`,
+        ...extra,
+      });
+      return true;
+    };
+    // neighbourhood: managers (solid + dotted) → person → reports. The full chain is the breadcrumb above.
+    add(person.id, person.display_name, person.job_title, { size: 22, ring: true, bold: true });
+    if (solidManager) {
+      add(solidManager.manager_id, solidManager.manager_name, solidManager.manager_job_title, { sortKey: 'a' });
+      edges.push({ source: solidManager.manager_id, target: person.id, primary: true });
+    }
+    for (const m of dottedManagers) {
+      add(m.manager_id, m.manager_name, m.manager_job_title, { sortKey: `z${m.manager_name}` });
+      edges.push({ source: m.manager_id, target: person.id, primary: false, color: DOTTED });
+    }
+    const MAX = 30;
+    for (const r of solidReports.slice(0, MAX)) {
+      if (add(r.person_id, r.person_name, r.person_job_title, { sortKey: `a${r.person_name}` })) edges.push({ source: person.id, target: r.person_id, primary: true });
+    }
+    for (const r of dottedReports.slice(0, MAX)) {
+      if (add(r.person_id, r.person_name, r.person_job_title, { sortKey: `z${r.person_name}` }))
+        edges.push({ source: person.id, target: r.person_id, primary: false, color: DOTTED });
+    }
+    return { nodes, edges };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [person.id, managers, solidReports, dottedReports]);
+
+  const layoutOpts = useMemo(() => ({ layerGap: 240, nodeGap: 8 }), []);
+
+  if (loading || chainLoading) return <CardSkeleton rows={6} />;
+  const chainAbove = (chain ?? []).filter((c) => c.id !== person.id);
+
+  return (
+    <div className="k-reporting">
+      <div className="k-chain" aria-label="Management chain">
+        {chainAbove.length === 0 ? (
+          <span className="k-muted">Top of the reporting tree</span>
+        ) : (
+          chainAbove.map((c) => (
+            <span key={c.id} className="k-chain-item">
+              <PersonLink id={c.id}>
+                <PersonAvatar name={c.display_name} seed={c.id} size={20} /> {c.display_name}
+              </PersonLink>
+              <RightOutlined className="k-chain-sep" />
+            </span>
+          ))
+        )}
+        {chainAbove.length > 0 && <span className="k-chain-self">{person.display_name}</span>}
+      </div>
+
+      <div className="k-reporting-managers">
+        {solidManager && <LineCard line={solidManager} side="manager" />}
+        {dottedManagers.map((m) => (
+          <LineCard key={m.id} line={m} side="manager" />
+        ))}
+        {!solidManager && dottedManagers.length === 0 && <span className="k-muted">No manager</span>}
+      </div>
+
+      <div className="k-reporting-toolbar">
+        <Segmented
+          size="small"
+          value={view}
+          onChange={(v) => setView(v as 'graph' | 'lists')}
+          options={[
+            { value: 'graph', label: 'Neighbourhood' },
+            { value: 'lists', label: `Reports (${solidReports.length + dottedReports.length})` },
+          ]}
+        />
+      </div>
+
+      {view === 'graph' ? (
+        <LayeredGraph
+          nodes={graph.nodes}
+          edges={graph.edges}
+          layout={layoutOpts}
+          minHeight={150}
+          maxHeight={720}
+          labelSpace={170}
+          secondaryColor={DOTTED}
+          ariaLabel="Reporting neighbourhood"
+          onNodeClick={(id) => id !== person.id && void navigate({ to: '/people/$personId', params: { personId: id } })}
+        />
+      ) : (
+        <Row gutter={[16, 16]}>
+          <Col xs={24} md={12}>
+            <div className="k-subhead">Direct reports · {solidReports.length}</div>
+            {solidReports.length === 0 ? (
+              <span className="k-muted">None</span>
+            ) : (
+              <div className="k-line-list">
+                {solidReports.map((r) => (
+                  <LineCard key={r.id} line={r} side="report" />
+                ))}
+              </div>
+            )}
+          </Col>
+          <Col xs={24} md={12}>
+            <div className="k-subhead">Dotted-line reports · {dottedReports.length}</div>
+            {dottedReports.length === 0 ? (
+              <span className="k-muted">None</span>
+            ) : (
+              <div className="k-line-list">
+                {dottedReports.map((r) => (
+                  <LineCard key={r.id} line={r} side="report" />
+                ))}
+              </div>
+            )}
+          </Col>
+        </Row>
+      )}
+    </div>
+  );
+}
+
+function LineCard({ line, side }: { line: ReportingLine; side: 'manager' | 'report' }) {
+  const id = side === 'manager' ? line.manager_id : line.person_id;
+  const name = side === 'manager' ? line.manager_name : line.person_name;
+  const title = side === 'manager' ? line.manager_job_title : line.person_job_title;
+  const dotted = line.line_type === 'dotted';
+  return (
+    <Link to="/people/$personId" params={{ personId: id }} className={`k-line-card${dotted ? ' is-dotted' : ''}`}>
+      <PersonAvatar name={name} seed={id} size={30} />
+      <span className="k-line-card-text">
+        <span className="k-line-card-name">{name}</span>
+        <span className="k-muted k-ellipsis">{title ?? '—'}</span>
+      </span>
+      <Tooltip title={`${dotted ? 'Dotted' : 'Solid'} line since ${fmtDate(line.valid_from)}`}>
+        <Tag variant="filled" color={dotted ? 'purple' : 'default'} style={{ marginInlineEnd: 0 }}>
+          {side === 'manager' ? (dotted ? 'Dotted manager' : 'Manager') : dotted ? 'Dotted' : 'Solid'}
+        </Tag>
+      </Tooltip>
+    </Link>
+  );
+}
+
+function Memberships({ rows, loading, error }: { rows: Membership[] | undefined; loading: boolean; error: unknown }) {
+  const [filter, setFilter] = useState<'current' | 'all'>('current');
+  if (loading) return <div style={{ padding: 16 }}><CardSkeleton rows={3} /></div>;
+  if (error) return <QueryError error={error} compact />;
+  const all = rows ?? [];
+  const current = all.filter((m) => m.is_current || m.valid_from > new Date().toISOString().slice(0, 10));
+  const data = filter === 'current' ? current : all;
+  return (
+    <>
+      <div className="k-card-toolbar">
+        <Segmented
+          size="small"
+          value={filter}
+          onChange={(v) => setFilter(v as 'current' | 'all')}
+          options={[
+            { value: 'current', label: `Current (${current.length})` },
+            { value: 'all', label: `All incl. past (${all.length})` },
+          ]}
+        />
+      </div>
+      <Table<Membership>
+        rowKey="id"
+        size="small"
+        pagination={false}
+        dataSource={data}
+        rowClassName={(m) => (m.is_current ? '' : 'k-row-dim')}
+        locale={{ emptyText: <EmptyState title="No memberships" /> }}
+        scroll={{ x: 640 }}
+        columns={[
+          {
+            title: 'Org unit',
+            key: 'unit',
+            render: (_, m) => (
+              <span className="k-unit-cell">
+                <OrgUnitLink id={m.org_unit_id}>{m.org_unit_name}</OrgUnitLink>
+                {m.is_primary && (
+                  <Tooltip title="Primary membership">
+                    <StarFilled style={{ color: '#f59e0b', fontSize: 11 }} />
+                  </Tooltip>
+                )}
+                <span className="k-muted k-mono">{m.org_unit_code}</span>
+              </span>
+            ),
+          },
+          { title: 'Kind', key: 'kind', width: 120, render: (_, m) => <KindTag kind={m.org_unit_kind} /> },
+          { title: 'Role', key: 'role', width: 90, render: (_, m) => <MembershipRoleTag role={m.role} /> },
+          { title: 'Allocation', key: 'alloc', width: 100, align: 'right', render: (_, m) => <span className="k-tabular">{m.allocation_percent} %</span> },
+          {
+            title: 'Period',
+            key: 'period',
+            width: 200,
+            render: (_, m) => (
+              <span className="k-tabular">
+                {fmtDate(m.valid_from)} – {m.valid_to ? fmtDate(m.valid_to) : <span className="k-muted">today</span>}
+              </span>
+            ),
+          },
+        ]}
+      />
+    </>
+  );
+}

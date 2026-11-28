@@ -1,0 +1,154 @@
+import { ClearOutlined, DownloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { Button, Checkbox, Input, Select, Tooltip, TreeSelect } from 'antd';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { WORKER_TYPES } from '@kollege/shared';
+import { useLocations } from '@/api/people';
+import { useOrgUnits } from '@/api/orgUnits';
+import { KindIcon } from '@/components/ui/KindIcon';
+import { KIND_META, WORKER_TYPE_META } from '@/lib/colors';
+import { buildPrimaryTree, type OrgTreeNode } from '@/lib/org-tree';
+import { splitList, type PeopleSearch } from '@/lib/search-params';
+import { useDebounced } from '@/lib/useDebounced';
+
+interface Props {
+  search: PeopleSearch;
+  onChange: (patch: Partial<PeopleSearch>) => void;
+  onReset: () => void;
+  onExport: () => void;
+  exporting: boolean;
+  summary: ReactNode;
+}
+
+const STATUS_OPTIONS = [
+  { value: 'current', label: 'Current (excl. alumni)' },
+  { value: 'active', label: 'Active' },
+  { value: 'preboarding', label: 'Preboarding' },
+  { value: 'leaving', label: 'Leaving' },
+  { value: 'left', label: 'Alumni (left)' },
+  { value: 'all', label: 'Everyone' },
+];
+
+interface TreeOption {
+  value: string;
+  title: ReactNode;
+  label: string;
+  search: string;
+  children: TreeOption[];
+}
+
+export function PeopleFilters({ search, onChange, onReset, onExport, exporting, summary }: Props) {
+  const [q, setQ] = useState(search.q ?? '');
+  const debounced = useDebounced(q, 250);
+  const units = useOrgUnits();
+  const locations = useLocations();
+
+  // URL → input (back/forward), input → URL (debounced)
+  useEffect(() => setQ(search.q ?? ''), [search.q]);
+  useEffect(() => {
+    if ((debounced || undefined) !== search.q) onChange({ q: debounced || undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debounced]);
+
+  const treeData = useMemo(() => {
+    const map = (n: OrgTreeNode): TreeOption => ({
+      value: n.unit.id,
+      label: n.unit.name,
+      search: `${n.unit.name} ${n.unit.code}`.toLowerCase(),
+      title: (
+        <span className="k-tree-opt">
+          <KindIcon kind={n.unit.kind} style={{ color: KIND_META[n.unit.kind].color }} />
+          {n.unit.name}
+          <span className="k-muted k-mono">{n.unit.code}</span>
+        </span>
+      ),
+      children: n.children.map(map),
+    });
+    return buildPrimaryTree(units.data ?? []).map(map);
+  }, [units.data]);
+
+  const active = Boolean(search.q || search.status || search.type || search.unit || search.loc);
+
+  return (
+    <div className="k-filterbar">
+      <Input
+        allowClear
+        prefix={<SearchOutlined className="k-muted" />}
+        placeholder="Name, e-mail, title, employee no.…"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        className="k-filter-q"
+        aria-label="Search people"
+      />
+      <Select
+        value={search.status ?? 'current'}
+        onChange={(v) => onChange({ status: v === 'current' ? undefined : (v as PeopleSearch['status']) })}
+        options={STATUS_OPTIONS}
+        className="k-filter-status"
+        popupMatchSelectWidth={false}
+        aria-label="Status"
+      />
+      <Select
+        mode="multiple"
+        allowClear
+        placeholder="Worker type"
+        value={splitList(search.type)}
+        onChange={(v: string[]) => onChange({ type: v.length ? v.join(',') : undefined })}
+        options={WORKER_TYPES.map((t) => ({ value: t, label: WORKER_TYPE_META[t].label }))}
+        maxTagCount="responsive"
+        className="k-filter-type"
+        aria-label="Worker type"
+      />
+      <TreeSelect
+        allowClear
+        showSearch={{ filterTreeNode: (input, node) => String((node as unknown as TreeOption).search).includes(input.toLowerCase()) }}
+        placeholder="Org unit"
+        value={search.unit}
+        onChange={(v?: string) => onChange({ unit: v || undefined, sub: undefined })}
+        treeData={treeData}
+        treeDefaultExpandedKeys={treeData.map((t) => t.value)}
+        treeNodeLabelProp="label"
+        loading={units.isPending}
+        className="k-filter-unit"
+        popupMatchSelectWidth={360}
+        aria-label="Org unit"
+      />
+      {search.unit && (
+        <Tooltip title="Include people of all sub-units (via org_unit_descendants)">
+          <Checkbox checked={search.sub !== 0} onChange={(e) => onChange({ sub: e.target.checked ? undefined : 0 })}>
+            incl. sub-units
+          </Checkbox>
+        </Tooltip>
+      )}
+      <Select
+        mode="multiple"
+        allowClear
+        placeholder="Location"
+        value={splitList(search.loc)}
+        onChange={(v: string[]) => onChange({ loc: v.length ? v.join(',') : undefined })}
+        options={(locations.data ?? []).map((l) => ({ value: l.location, label: `${l.location}`, count: l.count }))}
+        optionRender={(o) => (
+          <span style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+            {o.label}
+            <span className="k-muted">{(o.data as { count: number }).count}</span>
+          </span>
+        )}
+        maxTagCount="responsive"
+        className="k-filter-loc"
+        aria-label="Location"
+      />
+      {active && (
+        <Button type="text" icon={<ClearOutlined />} onClick={onReset}>
+          Reset
+        </Button>
+      )}
+      <div className="k-filterbar-right">
+        <span className="k-muted">{summary}</span>
+        <Tooltip title="Export the current filter as CSV">
+          <Button icon={<DownloadOutlined />} onClick={onExport} loading={exporting}>
+            CSV
+          </Button>
+        </Tooltip>
+      </div>
+    </div>
+  );
+}

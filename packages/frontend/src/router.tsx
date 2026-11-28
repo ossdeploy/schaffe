@@ -1,0 +1,89 @@
+import { createRootRoute, createRoute, createRouter, Navigate, Outlet, RouterProvider } from '@tanstack/react-router';
+import LoginPage from './app/login/page';
+import Page404 from './app/Page404';
+import PeoplePage from './app/people/page';
+import PersonPage from './app/people/[personId]/page';
+import OrgUnitsPage from './app/org-units/page';
+import OrgUnitPage from './app/org-units/[orgUnitId]/page';
+import { RequireAuth } from './components/auth/RequireAuth';
+import Shell from './components/layout/Shell';
+import { validateLoginSearch, validateOrgUnitsSearch, validatePeopleSearch } from './lib/search-params';
+
+const rootRoute = createRootRoute({
+  component: Outlet,
+  notFoundComponent: Page404,
+});
+
+const loginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/login',
+  validateSearch: validateLoginSearch,
+  component: LoginPage,
+});
+
+/** Pathless layout: auth guard + app shell for everything except /login. */
+const appRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'app',
+  component: () => (
+    <RequireAuth>
+      <Shell>
+        <Outlet />
+      </Shell>
+    </RequireAuth>
+  ),
+  notFoundComponent: Page404,
+});
+
+const indexRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/',
+  component: () => <Navigate to="/people" replace />,
+});
+
+export const peopleRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/people',
+  validateSearch: validatePeopleSearch,
+  component: PeoplePage,
+});
+
+export const personRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/people/$personId',
+  component: PersonPage,
+});
+
+export const orgUnitsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/org-units',
+  validateSearch: validateOrgUnitsSearch,
+  component: OrgUnitsPage,
+});
+
+export const orgUnitRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/org-units/$orgUnitId',
+  component: OrgUnitPage,
+});
+
+const routeTree = rootRoute.addChildren([
+  loginRoute,
+  appRoute.addChildren([indexRoute, peopleRoute, personRoute, orgUnitsRoute, orgUnitRoute]),
+]);
+
+export const router = createRouter({
+  routeTree,
+  scrollRestoration: true,
+  defaultPreload: 'intent',
+});
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router;
+  }
+}
+
+export function AppRouter() {
+  return <RouterProvider router={router} />;
+}

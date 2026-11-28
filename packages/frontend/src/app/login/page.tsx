@@ -1,0 +1,105 @@
+import { ArrowRightOutlined, LoginOutlined, MoonOutlined, SafetyCertificateOutlined, SunOutlined } from '@ant-design/icons';
+import { Navigate, useNavigate, useSearch } from '@tanstack/react-router';
+import { Alert, Button, Skeleton, Tag } from 'antd';
+import { useState } from 'react';
+import { MOCK_USERS } from '@kollege/shared';
+import { startOidcLogin, useAuthConfig, useMe, useMockLogin } from '@/api/auth';
+import { Logo } from '@/components/layout/Logo';
+import { useThemeMode } from '@/components/providers/theme-context';
+import { PersonAvatar } from '@/components/ui/PersonAvatar';
+import { QueryError } from '@/components/ui/states';
+import { roleLabel } from '@/lib/format';
+
+const LOGIN_ERRORS: Record<string, string> = {
+  login_expired: 'The sign-in took too long. Please try again.',
+  idp_error: 'The identity provider reported an error.',
+  login_failed: 'Sign-in failed. Please try again.',
+  not_enabled: 'This sign-in method is not enabled.',
+};
+
+export default function LoginPage() {
+  const { returnTo = '/people', error } = useSearch({ from: '/login' });
+  const config = useAuthConfig();
+  const me = useMe();
+  const login = useMockLogin();
+  const navigate = useNavigate();
+  const [pending, setPending] = useState<string | null>(null);
+  const { mode, toggle } = useThemeMode();
+
+  if (me.data) return <Navigate to={returnTo} replace />;
+
+  const signInAs = (email: string) => {
+    setPending(email);
+    login.mutate(email, {
+      onSuccess: () => void navigate({ to: returnTo, replace: true }),
+      onSettled: () => setPending(null),
+    });
+  };
+
+  return (
+    <div className="k-login">
+      <aside className="k-login-brand">
+        <Logo />
+        <div className="k-login-pitch">
+          <h1>The people directory your whole company can rely on.</h1>
+          <p>People, org units, matrix structures and reporting lines — API-first, with a complete change history.</p>
+          <ul>
+            <li>Global directory with live headcount</li>
+            <li>Org structure as a real graph (DAG), not just a tree</li>
+            <li>Solid and dotted reporting lines</li>
+          </ul>
+        </div>
+        <div className="k-login-foot">Nordlicht Group · demo workspace</div>
+      </aside>
+      <main className="k-login-main">
+        <button type="button" className="k-icon-btn k-login-theme" onClick={toggle} aria-label="Toggle theme">
+          {mode === 'dark' ? <SunOutlined /> : <MoonOutlined />}
+        </button>
+        <div className="k-login-card">
+          <h2>Sign in to Kollege</h2>
+          {error && <Alert type="warning" showIcon title={LOGIN_ERRORS[error] ?? 'Sign-in failed. Please try again.'} style={{ margin: '12px 0' }} />}
+          {config.isPending && <Skeleton active paragraph={{ rows: 4 }} />}
+          {config.isError && <QueryError error={config.error} onRetry={() => void config.refetch()} compact />}
+          {config.data?.mode === 'oidc' && (
+            <>
+              <p className="k-muted">Use your company account to continue.</p>
+              <Button type="primary" size="large" block icon={<LoginOutlined />} onClick={() => startOidcLogin(returnTo)}>
+                Sign in with {config.data.displayName}
+              </Button>
+              <div className="k-login-note">
+                <SafetyCertificateOutlined /> Single sign-on via OpenID Connect
+              </div>
+            </>
+          )}
+          {config.data?.mode === 'mock' && (
+            <>
+              <p className="k-muted">Demo mode — pick a user to explore the app with their permissions.</p>
+              {login.isError && <Alert type="error" showIcon title={login.error.message} style={{ marginBottom: 12 }} />}
+              <div className="k-demo-users">
+                {(config.data.mockUsers ?? []).map((u) => {
+                  const extra = MOCK_USERS.find((m) => m.email === u.email);
+                  return (
+                    <button key={u.email} type="button" className="k-demo-user" onClick={() => signInAs(u.email)} disabled={pending !== null}>
+                      <PersonAvatar name={u.name} size={38} />
+                      <span className="k-demo-user-text">
+                        <span className="k-demo-user-name">
+                          {u.name}
+                          <Tag color={u.role === 'kollege_hr' ? 'purple' : 'default'} variant="filled">
+                            {roleLabel(u.role)}
+                          </Tag>
+                        </span>
+                        <span className="k-demo-user-title">{u.jobTitle ?? extra?.jobTitle ?? u.description}</span>
+                        <span className="k-demo-user-email">{u.email}</span>
+                      </span>
+                      <span className="k-demo-user-go">{pending === u.email ? <span className="k-spinner" /> : <ArrowRightOutlined />}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}

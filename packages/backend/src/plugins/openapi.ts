@@ -1,0 +1,48 @@
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
+import type { FastifyInstance } from 'fastify';
+import fp from 'fastify-plugin';
+import { jsonSchemaTransform } from 'fastify-type-provider-zod';
+import type { Env } from '../env.js';
+
+export const DOCS_PREFIX = '/api/docs';
+
+/** OpenAPI 3.0 document derived from the zod route schemas; Swagger UI at /api/docs, JSON at /api/docs/json. */
+export const openApiPlugin = fp<{ env: Env }>(async (app: FastifyInstance, { env }) => {
+  await app.register(swagger, {
+    openapi: {
+      openapi: '3.0.3',
+      info: {
+        title: 'Kollege API',
+        version: '0.1.0',
+        description:
+          'Backend-for-frontend of Kollege (API-first HR tool). Auth endpoints, the current user, and a PostgREST proxy at ' +
+          '`/api/rest/*` (all directory data: people, org_units, memberships, reporting_lines, change_log, rpc/search, …). ' +
+          'Browsers authenticate with the `kollege_session` cookie (state-changing requests need `X-Requested-With: kollege`); ' +
+          'API clients send `Authorization: Bearer <token>` (OIDC access token, or a PostgREST JWT when AUTH_MODE=mock). ' +
+          'The PostgREST OpenAPI of the data API itself is available at `GET /api/rest/`.',
+      },
+      servers: [{ url: env.PUBLIC_BASE_URL, description: 'Kollege' }],
+      tags: [
+        { name: 'auth', description: 'Login (OIDC / mock), logout, current user' },
+        { name: 'rest', description: 'PostgREST proxy (schema api)' },
+        { name: 'mcp', description: 'Model Context Protocol (streamable HTTP)' },
+        { name: 'system', description: 'Health' },
+      ],
+      components: {
+        securitySchemes: {
+          cookieAuth: { type: 'apiKey', in: 'cookie', name: 'kollege_session' },
+          bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+        },
+      },
+    },
+    transform: jsonSchemaTransform,
+  });
+
+  await app.register(swaggerUi, {
+    routePrefix: DOCS_PREFIX,
+    staticCSP: true,
+    uiConfig: { docExpansion: 'list', deepLinking: true, persistAuthorization: false },
+    theme: { title: 'Kollege API' },
+  });
+});

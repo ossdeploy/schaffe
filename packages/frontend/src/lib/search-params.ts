@@ -1,0 +1,101 @@
+/** URL search-param parsing for routes (TanStack Router `validateSearch`). Arrays are comma-separated. */
+import { PERSON_STATUSES, WORKER_TYPES, type WorkerType } from '@kollege/shared';
+import { PEOPLE_SORT_FIELDS, type PeopleFilters, type PeopleSortField, type StatusFilter } from '@/api/people';
+
+const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() !== '' ? v : typeof v === 'number' ? String(v) : undefined);
+const list = (v: unknown): string[] =>
+  Array.isArray(v) ? v.map(String).filter(Boolean) : (str(v)?.split(',').map((s) => s.trim()).filter(Boolean) ?? []);
+const posInt = (v: unknown): number | undefined => {
+  const n = Number(v);
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+};
+
+/** People directory search params — exactly what appears in the URL. */
+export interface PeopleSearch {
+  q?: string;
+  status?: StatusFilter;
+  type?: string;
+  unit?: string;
+  /** `0` = only the unit itself */
+  sub?: 0;
+  loc?: string;
+  sort?: PeopleSortField;
+  desc?: 1;
+  page?: number;
+  size?: number;
+}
+
+const STATUS_FILTERS: readonly string[] = ['current', 'all', ...PERSON_STATUSES];
+
+export function validatePeopleSearch(raw: Record<string, unknown>): PeopleSearch {
+  const out: PeopleSearch = {};
+  const q = str(raw.q);
+  if (q) out.q = q;
+  const status = str(raw.status);
+  if (status && STATUS_FILTERS.includes(status) && status !== 'current') out.status = status as StatusFilter;
+  const types = list(raw.type).filter((t) => (WORKER_TYPES as readonly string[]).includes(t));
+  if (types.length) out.type = types.join(',');
+  const unit = str(raw.unit);
+  if (unit) out.unit = unit;
+  if (unit && String(raw.sub) === '0') out.sub = 0;
+  const loc = list(raw.loc);
+  if (loc.length) out.loc = loc.join(',');
+  const sort = str(raw.sort);
+  if (sort && (PEOPLE_SORT_FIELDS as readonly string[]).includes(sort) && sort !== 'display_name') out.sort = sort as PeopleSortField;
+  if (String(raw.desc) === '1' || raw.desc === true) out.desc = 1;
+  const page = posInt(raw.page);
+  if (page && page > 1) out.page = page;
+  const size = posInt(raw.size);
+  if (size && [10, 25, 50, 100].includes(size) && size !== 25) out.size = size;
+  return out;
+}
+
+export function toPeopleFilters(s: PeopleSearch): PeopleFilters {
+  return {
+    q: s.q,
+    status: s.status ?? 'current',
+    workerType: list(s.type) as WorkerType[],
+    orgUnit: s.unit,
+    sub: s.sub !== 0,
+    location: list(s.loc),
+    sort: s.sort,
+    desc: s.desc === 1,
+    page: s.page ?? 1,
+    pageSize: s.size ?? 25,
+  };
+}
+
+export interface OrgUnitsSearch {
+  tab?: 'graph' | 'list' | 'tree';
+  q?: string;
+  /** hidden kinds, comma-separated */
+  hide?: string;
+}
+
+export function validateOrgUnitsSearch(raw: Record<string, unknown>): OrgUnitsSearch {
+  const out: OrgUnitsSearch = {};
+  const tab = str(raw.tab);
+  if (tab === 'list' || tab === 'tree') out.tab = tab;
+  const q = str(raw.q);
+  if (q) out.q = q;
+  const hide = list(raw.hide);
+  if (hide.length) out.hide = hide.join(',');
+  return out;
+}
+
+export const splitList = list;
+
+export interface LoginSearch {
+  returnTo?: string;
+  /** set by the backend after a failed OIDC callback */
+  error?: string;
+}
+export function validateLoginSearch(raw: Record<string, unknown>): LoginSearch {
+  const out: LoginSearch = {};
+  const r = str(raw.returnTo);
+  // only same-origin paths
+  if (r && r.startsWith('/') && !r.startsWith('//') && !r.includes('\\')) out.returnTo = r;
+  const e = str(raw.error);
+  if (e) out.error = e;
+  return out;
+}

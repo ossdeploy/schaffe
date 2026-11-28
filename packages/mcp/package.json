@@ -1,0 +1,42 @@
+{
+  "name": "@kollege/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Kollege MCP server (read-only HR directory tools over PostgREST) — stdio + streamable HTTP",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./http": {
+      "types": "./dist/http.d.ts",
+      "default": "./dist/http.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint src test",
+    "stdio": "tsx src/stdio.ts",
+    "test": "tsx ../../scripts/credentials-cli.ts with-env packages/mcp/.env.local -- vitest run"
+  },
+  "dependencies": {
+    "@kollege/shared": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "eslint": "^10.16.0",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
