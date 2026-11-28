@@ -3,7 +3,7 @@
 Kollege is an API-first HR tool for medium to large enterprises. This file is the single source of
 truth for all contributors (human or agent). If code and this file disagree, fix one of them.
 
-## 0. Scope of milestone 1 (current)
+## 0. Scope of milestone 1 (done; milestone 2 = growth talks, see §10)
 
 Implemented now:
 
@@ -18,7 +18,7 @@ Implemented now:
   **org units** (DAG chart + list + detail)
 
 Later milestones (do NOT implement yet, but keep the nav entries as disabled "coming soon"):
-growth talks, open positions + job board sync (LinkedIn, StepStone, …), goals & OKRs
+open positions + job board sync (LinkedIn, StepStone, …), goals & OKRs
 (yearly/quarterly/monthly, top-down/bottom-up, visibility public/private/shared), change-log UI.
 
 ## 1. Tech stack (non-negotiable)
@@ -335,3 +335,197 @@ Ant Design 6, light + dark theme toggle, echarts for all charts. Routes:
 - Dev without backend: `KOLLEGE_DEV_DIRECT=1` (`pnpm --filter @kollege/frontend dev:direct`) proxies `/api/rest` to
   PostgREST with a `kollege_hr` token from `pnpm local:jwt` and stubs the auth endpoints.
 - Screenshots: `pnpm --filter @kollege/frontend screenshots` (Playwright, dev server must run) → `docs/screenshots/`.
+
+## 10. Milestone 2 — Growth talks
+
+Recurring 1:1 development conversations between a person and a host (normally their solid
+manager). Growth talks are **sensitive**: least-privilege visibility is a hard requirement.
+
+### 10.1 Data model (kollege schema, migration `20260201000001_growth_talks.ts`)
+
+- `growth_talk_templates`: `name`, `description`, `sections jsonb` — ordered array of
+  `{ key, title, prompt, owner: 'person'|'host'|'shared' }` (e.g. reflection, wins, strengths,
+  development areas, career aspirations, wellbeing, feedback for the manager, agreed next steps),
+  `is_default bool`, `archived bool`.
+- `growth_talk_series` (the recurrence): `person_id`, `host_id` (FK people), `template_id`,
+  `cadence` enum `monthly|bimonthly|quarterly|semiannual|annual`, `starts_on date`,
+  `ends_on date null`, `preferred_duration_minutes int default 45`, `active bool`.
+  At most one active series per (person_id, template_id). Check person≠host.
+- `growth_talks` (occurrences): `series_id null` (ad-hoc talks allowed), `person_id`, `host_id`,
+  `template_id`, `title`, `scheduled_at timestamptz`, `duration_minutes`,
+  `status` enum `scheduled|completed|cancelled|missed`, `completed_at null`,
+  `person_prep jsonb` (section key → text, written by the person),
+  `host_prep jsonb` (written by the host), `shared_notes jsonb` (section key → text, both edit),
+  `summary text`, `mood smallint null check 1..5` (person's self-rated mood/energy),
+  `person_ack_at timestamptz null` (person acknowledged the summary).
+- `growth_talk_action_items`: `talk_id`, `owner_id` (FK people), `title`, `details`, `due_date null`,
+  `status` enum `open|done|dropped`, `done_at null`, `carried_over_from_id null` (FK self).
+- `growth_talk_private_notes`: `talk_id`, `author_id` (FK people), `body text`. **Only the author**
+  ever sees these — not HR, not the service role, not the change log content (audit trigger stores
+  `{redacted: true}` instead of `body` for this table).
+
+Recurrence: trigger on `growth_talks` — when a talk of an active series becomes `completed`,
+`cancelled` or `missed` and the series has no future `scheduled` talk, insert the next one at
+previous `scheduled_at` + cadence (same weekday/time), unless past `ends_on`. Inserting a new
+series creates its first talk at `starts_on` (10:00 Europe/Berlin). When the next talk is created,
+open action items of the previous talk are copied with `carried_over_from_id` set and the originals
+stay open (UI shows them once, linked).
+A talk `scheduled` more than 14 days in the past is reported as **overdue** (computed, not stored);
+`api.mark_missed_talks()` (HR/service) flips such talks to `missed` (not run automatically in dev).
+
+### 10.2 Visibility (RLS — enforced in the DB, not just the UI)
+
+Let `me` = JWT `sub` as uuid (person id; non-person subs see nothing as participants).
+- **Content** of a talk (prep, shared notes, summary, mood, action items):
+  the person, the host, and the person's *current solid manager* (if different from host).
+  `kollege_hr` sees everything except private notes. `kollege_service` (MCP stdio) sees metadata
+  and action item titles but NOT prep/notes/summary/mood (separate view, see below).
+- Prep (`person_prep`, `host_prep`) is visible only to its author until 3 days before
+  `scheduled_at`; from then on to all content readers (CASE expressions in the view).
+- **Metadata** (dates, status, overdue, cadence, host) is additionally visible to everyone in the
+  person's solid management chain (skip-levels) — via `api.growth_talk_coverage` (security definer,
+  filtered by chain) — so leaders can see coverage without reading content.
+- **Writes** (role `kollege_employee` and `kollege_hr`):
+  person: own `person_prep`, `shared_notes`, `mood`, `person_ack_at`, action items they own;
+  host: `host_prep`, `shared_notes`, `summary`, `status`, `scheduled_at`, action items of the talk;
+  the person's solid manager or HR: create/update/deactivate series (host must be a person);
+  private notes: insert/update/delete only own (author_id = me).
+  Column-level enforcement via `BEFORE UPDATE` trigger that rejects changes to columns the
+  caller's relation to the talk does not permit (clear error message, SQLSTATE 42501).
+
+### 10.3 API (api schema)
+
+- `api.growth_talk_templates` (read all; write HR)
+- `api.growth_talk_series` + `person_name`, `host_name`, `template_name`, `next_talk_id`,
+  `next_scheduled_at`, `last_completed_at`
+- `api.growth_talks` + `person_name`, `person_job_title`, `host_name`, `template_name`,
+  `cadence`, `is_overdue`, `open_action_items`, `my_relation` (`person|host|manager|hr`);
+  prep columns masked per 10.2.
+- `api.growth_talk_action_items` + `owner_name`, `talk_scheduled_at`, `person_id`
+- `api.growth_talk_private_notes` (own only)
+- `api.growth_talk_coverage(org_unit_id uuid default null)` → setof
+  `(person_id, display_name, job_title, primary_org_unit_name, manager_id, manager_name, cadence,
+   last_completed_at, next_scheduled_at, is_overdue, days_since_last, has_series)` for current
+  people (status active|leaving) visible to the caller: HR → all (optionally filtered by unit subtree);
+  others → their solid reports at any depth.
+- `api.growth_talk_stats(months int default 12, org_unit_id uuid default null)` → setof
+  `(month date, completed int, cancelled int, missed int, scheduled int, avg_mood numeric)` over the
+  same visibility scope.
+- `api.start_growth_series(person_id uuid, cadence, template_id uuid default null, starts_on date default null, host_id uuid default null)`
+  convenience RPC (defaults: default template, next Monday, current solid manager).
+- `api.complete_growth_talk(talk_id uuid, summary text default null)` → returns next talk id.
+
+### 10.4 Mock data
+
+- 3 templates: "Quarterly growth conversation" (default), "Monthly check-in" (short), "Annual
+  development review" (long, incl. career aspirations + compensation-free goals reflection).
+- ~85 % of current employees (not contractors) have an active series with their solid manager
+  (mostly quarterly, ~20 % monthly check-ins, leads additionally annual), history back up to
+  2 years with realistic completion (≈80 % completed, 8 % cancelled, 12 % missed), realistic
+  multi-sentence notes from phrase banks (English), moods, action items (mix open/done/dropped,
+  some carried over). ~10 % of people are overdue; demo users must have rich data:
+  `employee@` has 6+ past talks with notes and open action items and a talk in 5 days;
+  `manager@` hosts talks for his reports, has 2–3 overdue reports, one talk today.
+  Private notes for some talks (authored by hosts).
+- Seed history should also appear in the change log (as hosts/persons, backdated).
+
+### 10.5 MCP tools (read-only, through PostgREST, service role sees metadata only)
+
+`list_growth_talks` (person, host, status, from/to, overdue), `get_growth_talk` (metadata,
+action items; content only if the token is allowed), `growth_talk_coverage`, `list_action_items`.
+
+### 10.6 Frontend
+
+- Sidebar: "Growth talks" enabled (badge with count of my overdue/upcoming-in-7-days).
+- `/growth-talks` tabs: **My talks** (upcoming card with countdown + prep CTA, history timeline,
+  my open action items), **My team** (only if I have reports: coverage table of direct + indirect
+  reports with last/next/overdue, cadence, "Start series" / "Schedule now" actions, filter
+  direct/all), **Organisation** (HR only: KPI tiles coverage %, overdue count, talks this quarter,
+  avg mood; echarts: monthly completed/cancelled/missed stacked bars + avg mood line; coverage by
+  division bar chart; overdue table with unit filter).
+- `/growth-talks/$talkId`: header (person ↔ host, date, status, cadence, template), agenda by
+  template sections; each section shows person prep / host prep / shared notes side by side with
+  autosave (debounced PATCH, optimistic, "Saved" indicator), fields read-only when not permitted;
+  mood picker (person only); action items (add/edit/check off, owner, due date; carried-over badge);
+  private notes panel (lock icon, "only you can see this"); "Complete talk" (host) → summary modal →
+  navigates to next scheduled talk; previous/next talk navigation in the series.
+- Series dialog (manager/HR): person, host, cadence, template, start date.
+- Person profile: "Growth talks" card (last, next, cadence, overdue tag; link) — only rendered if
+  the API returns data (RLS decides).
+- Ctrl+K: action "Go to growth talks", and people results get a secondary action "Growth talks".
+- Screenshots: growth-talks-my.png, growth-talks-team.png, growth-talks-org.png, growth-talk.png
+  (as employee@ for my/talk, manager@ for team, hr.admin@ for org).
+
+### Implementation notes (growth talks DB — binding for backend / MCP / frontend)
+
+- Migration `20260201000001_growth_talks.ts`. Enums `kollege.growth_cadence`, `growth_talk_status`,
+  `growth_action_item_status`; section owner (`person|host|shared`) lives in the template jsonb (validated by a check
+  function). Text maps (`person_prep`, `host_prep`, `shared_notes`) are `{section_key: text}` objects, default `{}`.
+  Constraints: `completed_at` is set iff status = completed, `done_at` iff item status ≠ open (both trigger-maintained);
+  at most one default template; at most one *active* series per (person, template).
+- Helpers: `kollege.current_person_id()` (uuid JWT sub, else null), `request_role()` (JWT role, else current role — also
+  correct inside security definer functions), `is_hr()`, `solid_manager_of(p)`, `is_solid_manager_of(m, p)` (current solid
+  line), `growth_talk_relation(person, host)` → `person|host|manager|hr|null` (in this precedence), all STABLE with
+  pinned `search_path`. `kollege.growth_scope(org_unit_id)` = visibility scope of coverage/stats.
+- **Views** (all `security_invoker`): `api.growth_talk_templates`, `api.growth_talk_series` (auto-updatable),
+  `api.growth_talks` (INSTEAD OF insert/update/delete trigger → writes the base table with the caller's rights; only
+  columns whose value changed in the PATCH are written, so masked prep columns are never overwritten),
+  `api.growth_talks_meta` (no prep/notes/summary/mood), `api.growth_talk_action_items` (auto-updatable),
+  `api.growth_talk_action_items_meta` (no `details`), `api.growth_talk_private_notes` (auto-updatable, own rows only).
+  Additive columns: `growth_talks.prep_shared_at` (= scheduled_at − 3 days), `growth_talk_action_items.host_id`,
+  coverage `primary_org_unit_id`, `next_talk_id`, `host_id`, `host_name`, `depth` (1 = direct report, null for HR/service
+  rows outside the caller's own tree). Masked prep = `null` (not `{}`).
+- **Service masking**: `kollege_service` has *column-level* SELECT grants on `kollege.growth_talks` (no prep, notes,
+  summary, mood) and `kollege.growth_talk_action_items` (no details), and is granted only the `*_meta` views, templates,
+  series, coverage and stats (avg_mood = null for the service). `api.growth_talks`, `api.growth_talk_action_items`,
+  `api.growth_talk_private_notes` → 403 for the service. MCP must use the `_meta` views.
+- **RLS / write matrix** (base tables; HR = role kollege_hr; relation as above):
+
+  | table | read | insert | update | delete |
+  |---|---|---|---|---|
+  | templates | all roles | HR | HR | HR |
+  | series | person, host, current solid manager; HR + service all | current solid manager, HR | current solid manager, HR | HR |
+  | talks | relation ≠ null; HR + service (meta columns) all | host = me or current solid manager of person, HR | relation ≠ null + column check | HR |
+  | action items | talk visible; HR + service (no details) all | host: any owner of {person, host}; person: owner = me | same as insert | same as insert |
+  | private notes | author only (also for HR) | author = me and relation ∈ person/host/manager | author only | author only |
+
+  Column check (BEFORE INSERT/UPDATE on talks, SQLSTATE 42501 → PostgREST 403, message names the columns):
+  person → person_prep, shared_notes, mood, person_ack_at; host → host_prep, shared_notes, summary, status, scheduled_at,
+  duration_minutes, title; manager (non-host) and HR → **metadata only** (status, scheduled_at, duration_minutes, title,
+  host_id) — HR reads all content but cannot write it. person_id/series_id/template_id are immutable. On INSERT the
+  content columns must be empty unless the relation may write them. Direct DB sessions (seed) and internal security
+  definer paths (recurrence, series changes, `mark_missed_talks`) are trusted.
+  Action item owner must be the person or the host of the talk (23514).
+- **Recurrence**: next talk = previous scheduled_at + k × cadence (smallest k whose date is in the future — so a late
+  completion / `mark_missed_talks` never creates an already-overdue talk), same weekday (±3 days) and local time
+  (Europe/Berlin); created only if the series is active, has no later scheduled talk and the date is ≤ ends_on.
+  It is inserted with the actor who completed/cancelled/missed the previous talk. Series insert → first talk at
+  starts_on 10:00 Berlin. Series deactivated → its future scheduled talks are cancelled; reactivated without a scheduled
+  talk → next occurrence (or next Monday); host changed → scheduled talks move to the new host.
+  Carried-over items: open items are copied (originals stay open); afterwards edits of status/title/details/due/owner
+  **propagate along the `carried_over_from_id` chain** (both directions), so a carried item has one state everywhere.
+- **Audit**: `audit.log_change()` (replaced, restored by down) stores `body: {"redacted": true}` for private notes
+  (old and new; `changed_fields` still lists `body`), and sets `subject_person_id` of action items to the talk's person
+  (private notes: null). RLS on `audit.change_log`: rows of `growth_talk*` tables are visible only to kollege_hr
+  (except private notes) and to the actor of the change; never to the service role. Non-growth rows unchanged.
+  Note for the frontend: HR person histories (`subject_person_id`) now include `growth_talks`/`growth_talk_series`/
+  `growth_talk_action_items` rows — filter by `table_name` if the profile history should stay directory-only.
+- **RPCs**: `start_growth_series(person_id, cadence, template_id?, starts_on?, host_id?)` → `api.growth_talk_series` row
+  (invoker; 42501 unless current solid manager or HR; 22023 without manager/default template);
+  `complete_growth_talk(talk_id, summary?)` → next talk uuid | null (invoker: summary needs host; P0002 not found,
+  22023 not scheduled); `set_growth_talk_section(talk_id, field, section_key, body)` → updated jsonb (additive: per-section
+  autosave without overwriting the other party's sections; body null removes the key; same permissions as PATCH);
+  `mark_missed_talks()` → int (HR/service); `growth_talk_coverage(org_unit_id?)`, `growth_talk_stats(months?, org_unit_id?)`
+  (security definer). Coverage/stats scope: current people (active|leaving) **excluding contractors**; HR and service →
+  all, others → solid reports at any depth; `org_unit_id` filters by the *current primary* membership in the unit's subtree.
+  Coverage `cadence` = most frequent active series; `next_*` = earliest scheduled talk (may be overdue). Stats month =
+  month of scheduled_at (Berlin); `avg_mood` (completed talks) is null for the service and, for non-HR, when < 3 ratings.
+  PostgREST representation of a series POST/PATCH is computed before the AFTER trigger → re-read `next_talk_id`.
+- **Mock** (`packages/db/src/mock/growth.ts`, `growth-data.ts`): ~650 series, ~4.4k talks (≈80 % completed, 8 % cancelled,
+  12 % missed of the past ones), ~8k action items, ~600 private notes, coverage ≈ 86 %, overdue ≈ 10–11 %; monthly
+  check-ins have ~1 year of history, the rest up to 2 years; leads also have an annual review. Applied as ~27k events by
+  hosts / persons / hr.admin (missed) through a temp plpgsql function, so the change log is backdated with real actors.
+  Demo: `employee@` — ended quarterly series with the previous manager (Integrations, until the team move) + quarterly
+  series with `manager@` (9 completed talks with full notes, a cancelled one, open carried-over items, next talk in
+  5 days at 10:00 with own prep and hidden host prep); `manager@` — hosts ~20 reports, exactly 3 overdue, one talk today
+  15:00 (both preps). Find ids via `api.growth_talks?person_id=eq.<id>` — they are deterministic per day.

@@ -5,10 +5,13 @@
  * kollege.occurred_at, honoured by the audit trigger only outside PostgREST) to a few weeks before it became
  * valid. Afterwards the history events (promotions, team moves, resignations, relocations, org changes) are
  * applied as UPDATEs/INSERTs by the HR admin demo user, backdated to the day they happened.
+ * Finally the growth talk history (templates, series, talks, action items, private notes) is seeded by
+ * growth.ts, as the hosts / persons / HR admin who would have made each change.
  */
 import type { Knex } from 'knex';
 import { MOCK_USERS } from '@kollege/shared';
 import { type MockData, type MockEvent, type Timed, attributeDefinitionRows, generateMockData } from './generate.js';
+import { type GrowthSeedStats, seedGrowthTalks } from './growth.js';
 import { addDays } from './random.js';
 
 const SEED_ACTOR = 'system:mock-seed';
@@ -106,6 +109,7 @@ export async function seedMock(knex: Knex): Promise<void> {
   const hrAdminId = data.demo[hrAdmin.email];
   if (!hrAdminId) throw new Error('HR admin demo user missing from the mock data');
 
+  let growth: GrowthSeedStats = {};
   await knex.transaction(async (trx) => {
     await setContext(trx, SEED_ACTOR, null, `${data.founding}T07:00:00Z`);
     await trx('kollege.attribute_definitions').insert(
@@ -127,6 +131,8 @@ export async function seedMock(knex: Knex): Promise<void> {
       await setContext(trx, hrAdminId, hrAdmin.email, at);
       await applyEvent(trx, event);
     }
+
+    growth = await seedGrowthTalks(trx, { today, demo: data.demo, hrAdmin: { id: hrAdminId, email: hrAdmin.email } });
   });
   await knex.raw('analyze');
 
@@ -150,6 +156,17 @@ export async function seedMock(knex: Knex): Promise<void> {
   console.log(`Seeded Nordlicht Group mock data in ${((Date.now() - started) / 1000).toFixed(1)}s (today = ${today}):`);
   console.log(`  ${Object.entries(stats).map(([k, v]) => `${k}=${v}`).join('  ')}`);
   console.log(`  by status/type: ${status.rows.map((r) => `${r.status}/${r.type}=${r.n}`).join('  ')}`);
+  console.log(`  growth talks: ${Object.entries(growth).map(([k, v]) => `${k}=${v}`).join('  ')}`);
+  // coverage as HR sees it (the function scopes by the JWT role)
+  const coverage = await knex.transaction(async (trx) => {
+    await trx.raw(`select set_config('request.jwt.claims', '{"role":"kollege_hr"}', true)`);
+    return (await trx.raw(`
+      select count(*)::int as people, count(*) filter (where has_series)::int as with_series,
+        count(*) filter (where is_overdue)::int as overdue from api.growth_talk_coverage()`)) as { rows: { people: number; with_series: number; overdue: number }[] };
+  });
+  const cov = coverage.rows[0]!;
+  const pct = (n: number) => `${((100 * n) / Math.max(1, cov.people)).toFixed(1)}%`;
+  console.log(`  growth coverage: people=${cov.people}  with_series=${cov.with_series} (${pct(cov.with_series)})  overdue=${cov.overdue} (${pct(cov.overdue)})`);
   console.log('  demo users:');
   for (const u of MOCK_USERS) console.log(`    ${u.email.padEnd(28)} ${u.role.padEnd(17)} ${data.demo[u.email]}`);
 }
