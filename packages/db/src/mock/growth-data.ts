@@ -99,7 +99,7 @@ export const FAMILIES: Record<Family, FamilyBank> = {
       blockers: ['The staging environment is often broken, which costs me a day per sprint.', 'Waiting for API access from {stakeholder} is blocking the integration tests.'],
       achievements: ['Led the technical delivery of {project} from design to production.', 'Cut the CI pipeline time by forty percent by parallelising the {tool} test suites.'],
     },
-    items: ['Write an RFC for the next phase of {project}', 'Pair with a senior engineer on the {project} design review', 'Take over the release coordination for one sprint', 'Clean up the flaky integration tests', 'Prepare a short tech talk about {tool}', 'Document the on-call runbook for {project}'],
+    items: ['Write an RFC for the next phase of {project}', 'Pair with a senior engineer on {project} design review', 'Take over the release coordination for one sprint', 'Clean up the flaky integration tests', 'Prepare a short tech talk about {tool}', 'Document the on-call runbook for {project}'],
   },
   frontend: {
     project: ['the customer portal redesign', 'the design system migration', 'the self-service onboarding flow', 'the mobile app checkout', 'the accessibility audit fixes', 'the new dashboard for energy traders'],
@@ -116,7 +116,7 @@ export const FAMILIES: Record<Family, FamilyBank> = {
       blockers: ['The API for {project} is not stable yet, so I keep rebuilding mocks.', 'Design reviews are hard to schedule with {stakeholder} right now.'],
       achievements: ['Drove {project} from the first prototype to general availability.', 'Introduced visual regression tests with {tool}, which caught several bugs before release.'],
     },
-    items: ['Write an ADR for the state management approach in {project}', 'Run an accessibility review with the design team', 'Prepare a Frontend Guild session on {tool}', 'Mentor the new working student on the component library', 'Measure and document the bundle size budget', 'Sync with the product owner on the {project} roadmap'],
+    items: ['Write an ADR for the state management approach in {project}', 'Run an accessibility review with the design team', 'Prepare a Frontend Guild session on {tool}', 'Mentor the new working student on the component library', 'Measure and document the bundle size budget', 'Sync with the product owner on {project} roadmap'],
   },
   infrastructure: {
     project: ['the Kubernetes cluster upgrade', 'the zero-trust network rollout', 'the observability stack migration', 'the disaster recovery drill', 'the secrets management rollout', 'the ISO 27001 surveillance audit'],
@@ -150,7 +150,7 @@ export const FAMILIES: Record<Family, FamilyBank> = {
       blockers: ['Access to the CRM data is still pending with the data protection team.', 'The requirements from {stakeholder} keep changing.'],
       achievements: ['Built {project}, which is now part of the monthly business review.', 'Established a review process for SQL models in {tool}.'],
     },
-    items: ['Define the acceptance metrics for {project} with controlling', 'Write a data contract for the metering source', 'Present the {project} results in the Data Council', 'Clean up unused dashboards', 'Take the online course on {skill}', 'Pair with a data engineer on the {tool} deployment'],
+    items: ['Define the acceptance metrics for {project} with controlling', 'Write a data contract for the metering source', 'Present {project} results in the Data Council', 'Clean up unused dashboards', 'Take the online course on {skill}', 'Pair with a data engineer on the {tool} deployment'],
   },
   product: {
     project: ['the self-service onboarding', 'the pricing page experiment', 'the B2B portal roadmap', 'the user research programme', 'the design system', 'Project Aurora'],
@@ -189,7 +189,7 @@ export const FAMILIES: Record<Family, FamilyBank> = {
   marketing: {
     project: ['the E-world trade fair', 'the customer story series', 'the website relaunch', 'the lead nurturing campaign', 'the employer branding campaign', 'the energy transition webinar series'],
     skill: ['campaign measurement', 'copywriting', 'budget planning', 'working with agencies', 'storytelling', 'marketing automation'],
-    tool: ['HubSpot', 'Google Analytics', 'Canva', 'the CMS', 'LinkedIn Ads'],
+    tool: ['HubSpot', 'Google Analytics', 'Canva', 'CMS', 'LinkedIn Ads'],
     stakeholder: ['sales', 'the product marketing team', 'our agency', 'the communications team'],
     sentences: {
       wins: ['{project} generated more qualified leads than any campaign last year.', 'The customer story I produced was shared widely by the customer themselves.', 'We delivered {project} on budget despite the tight timeline.'],
