@@ -434,6 +434,13 @@ Let `me` = JWT `sub` as uuid (person id; non-person subs see nothing as particip
 `list_growth_talks` (person, host, status, from/to, overdue), `get_growth_talk` (metadata,
 action items; content only if the token is allowed), `growth_talk_coverage`, `list_action_items`.
 
+Implemented in `packages/mcp/src/growth.ts` (details: `packages/mcp/README.md`): `list_growth_talks`, `get_growth_talk`,
+`growth_talk_coverage` (summary counts over the scope + filtered, capped rows), `growth_talk_stats` (monthly points +
+totals / completion rate) and `list_action_items` (`latest_only` default: carried-over chains listed once, via an
+anti-join on `carried_over_from_id`). Lists use the `_meta` views only; `get_growth_talk` tries `api.growth_talks` and
+falls back to `growth_talks_meta` on 403 / no row (`content_visible: false`, note "content not visible to this caller").
+Private notes are never read. Over HTTP the end user's token applies (e.g. `employee@` gets the content of her own talks).
+
 ### 10.6 Frontend
 
 - Sidebar: "Growth talks" enabled (badge with count of my overdue/upcoming-in-7-days).

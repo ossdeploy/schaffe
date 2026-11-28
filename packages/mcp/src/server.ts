@@ -1,5 +1,4 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { CallToolResult, ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import {
   auditedTableSchema,
   changeLogEntrySchema,
@@ -35,6 +34,9 @@ import type {
 import { z } from 'zod';
 import { PostgrestClient, ilikeAny, op, quote } from './postgrest.js';
 import type { Filters, TokenProvider } from './postgrest.js';
+import { GROWTH_TOOL_NAMES, registerGrowthTools } from './growth.js';
+import { READ_ONLY, asArray, columns, dateRange, nextDay, ok, project, rangeFilters, today, uuid } from './util.js';
+import type { Row } from './util.js';
 
 export interface KollegeMcpContext {
   /** PostgREST base URL (serves schema `api`), e.g. `http://localhost:6742` */
@@ -48,11 +50,10 @@ export interface KollegeMcpContext {
 export const SERVER_NAME = 'kollege';
 export const SERVER_VERSION = '0.1.0';
 
-const INSTRUCTIONS = `Kollege is the HR directory of the company (people, org units, reporting lines, change history). All tools are read-only.
+const INSTRUCTIONS = `Kollege is the HR directory of the company (people, org units, reporting lines, change history, growth talks). All tools are read-only.
 Data model: people (employees, contractors, interns, working students) with status preboarding|active|leaving|left; org units (company > division > department > team, plus chapters/guilds/projects) form a DAG: each unit has at most one primary parent and may have secondary parents; memberships link people to units (role member|lead|deputy, one primary membership per person); reporting lines are solid (disciplinary manager, a tree up to the CEO) or dotted (matrix/project lead). Everything is time-bounded (valid_from/valid_to, both inclusive); "current" means valid today.
+Growth talks: recurring 1:1 development conversations between a person and a host (normally their solid manager), organised in series with a cadence (monthly … annual); talks are scheduled|completed|cancelled|missed, "overdue" = still scheduled more than 14 days after the date; talks have action items (open|done|dropped, open ones are carried over to the next talk). Growth talks are SENSITIVE: the database decides what this caller may see. Metadata (dates, status, coverage, stats, action item titles) is broadly available; talk content (prep, shared notes, summary, mood, action item details) is only returned by get_growth_talk when the caller is the person, the host, their manager or HR — otherwise the tool says so. Never guess or invent content that is not returned; private notes are never available through this server. Use growth_talk_coverage for "who has no talks / is overdue", growth_talk_stats for trends.
 Start with \`search\` to turn a name, e-mail, employee number, job title or unit code into an id, then use the get_* tools. Dates are YYYY-MM-DD, timestamps ISO 8601.`;
-
-const READ_ONLY: ToolAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 // ─── output shapes (projections of the shared row schemas) ──────────────
 
@@ -170,41 +171,6 @@ const changeEntrySchema = changeLogEntrySchema
   });
 
 // ─── helpers ─────────────────────────────────────────────────────────────
-
-type Row = Record<string, unknown>;
-
-function project<S extends z.ZodObject>(schema: S, row: object): z.infer<S> {
-  const src = row as Row;
-  const out: Row = {};
-  for (const key of Object.keys(schema.shape)) out[key] = key in src ? src[key] : null;
-  return out as z.infer<S>;
-}
-
-const columns = (schema: z.ZodObject): string => Object.keys(schema.shape).join(',');
-
-function ok<T extends Row>(data: T): CallToolResult {
-  return { content: [{ type: 'text', text: JSON.stringify(data) }], structuredContent: data };
-}
-
-const today = (): string => new Date().toISOString().slice(0, 10);
-const asArray = <T>(v: T | T[] | undefined): T[] | undefined => (v === undefined ? undefined : Array.isArray(v) ? v : [v]);
-
-const uuid = z.guid();
-const isoDate = z.iso.date();
-const dateRange = z
-  .object({
-    from: isoDate.optional().describe('inclusive lower bound, YYYY-MM-DD'),
-    to: isoDate.optional().describe('inclusive upper bound, YYYY-MM-DD'),
-  })
-  .describe('date range; either bound may be omitted');
-
-function rangeFilters(column: string, range: { from?: string; to?: string } | undefined): Filters {
-  if (!range) return [];
-  return [
-    [column, range.from ? op.gte(range.from) : undefined],
-    [column, range.to ? op.lte(range.to) : undefined],
-  ];
-}
 
 const DROP_FROM_DATA = new Set(['created_at', 'updated_at']);
 function compactData(data: Row | null): Row | undefined {
@@ -751,13 +717,9 @@ export function createKollegeMcpServer(ctx: KollegeMcpContext): McpServer {
     },
   );
 
-  return server;
-}
+  registerGrowthTools(server, pg, { resolvePerson, resolveUnit });
 
-function nextDay(date: string): string {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
+  return server;
 }
 
 export const TOOL_NAMES = [
@@ -770,4 +732,5 @@ export const TOOL_NAMES = [
   'get_management_chain',
   'list_changes',
   'headcount_timeline',
+  ...GROWTH_TOOL_NAMES,
 ] as const;

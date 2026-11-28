@@ -180,6 +180,87 @@ describe('stdio server (pnpm mcp:stdio)', () => {
     expect(eng.org_unit.code).toBe('ENG');
     expect(eng.points.at(-1).headcount).toBeLessThan(all.points.at(-1).headcount);
   });
+  it('list_growth_talks for the demo employee (metadata only)', async () => {
+    const all = await call(client, 'list_growth_talks', { person_email: 'employee@nordlicht.example', limit: 50 });
+    expect(all.total).toBeGreaterThanOrEqual(7);
+    expect(all.talks.every((t: Json) => t.person_name === 'Mia Schulz')).toBe(true);
+    expect(all.talks[0]).not.toHaveProperty('shared_notes');
+    const completed = await call(client, 'list_growth_talks', { person_email: 'employee@nordlicht.example', status: 'completed' });
+    expect(completed.total).toBeGreaterThanOrEqual(6);
+    const now = new Date();
+    const upcoming = await call(client, 'list_growth_talks', {
+      person_email: 'employee@nordlicht.example',
+      status: 'scheduled',
+      from: now.toISOString(),
+      to: new Date(now.getTime() + 10 * 86400_000).toISOString().slice(0, 10),
+      order: 'oldest',
+    });
+    expect(upcoming.talks[0].host_name).toBe('Jonas Becker');
+    const overdue = await call(client, 'list_growth_talks', { host_email: 'manager@nordlicht.example', overdue_only: true });
+    expect(overdue.total).toBeGreaterThan(0);
+    expect(overdue.talks.every((t: Json) => t.is_overdue && t.status === 'scheduled')).toBe(true);
+  });
+
+  it('get_growth_talk as the service role returns metadata + action items but no content', async () => {
+    const { talks } = await call(client, 'list_growth_talks', {
+      person_email: 'employee@nordlicht.example',
+      status: 'completed',
+      limit: 1,
+    });
+    const t = await call(client, 'get_growth_talk', { talk_id: talks[0].id });
+    expect(t.talk.id).toBe(talks[0].id);
+    expect(t.talk.status).toBe('completed');
+    expect(t.content_visible).toBe(false);
+    expect(t.content).toBeNull();
+    expect(t.content_note).toMatch(/not visible/);
+    expect(t.action_items.length).toBeGreaterThan(0);
+    expect(t.action_items.every((i: Json) => !('details' in i))).toBe(true);
+    const text = JSON.stringify(t);
+    for (const field of ['person_prep', 'host_prep', 'shared_notes', 'summary', 'mood']) expect(text).not.toContain(`"${field}"`);
+  });
+
+  it('growth_talk_coverage: ~85 % with series, some overdue', async () => {
+    const c = await call(client, 'growth_talk_coverage', { limit: 10 });
+    expect(c.summary.people).toBeGreaterThan(500);
+    expect(c.summary.coverage_percent).toBeGreaterThan(75);
+    expect(c.summary.coverage_percent).toBeLessThan(95);
+    expect(c.summary.overdue).toBeGreaterThan(0);
+    expect(c.summary.with_series + c.summary.without_series).toBe(c.summary.people);
+    expect(c.rows).toHaveLength(10);
+    expect(c.rows[0].is_overdue).toBe(true);
+    const overdue = await call(client, 'growth_talk_coverage', { overdue_only: true, limit: 500 });
+    expect(overdue.matching).toBe(c.summary.overdue);
+    expect(overdue.rows.every((r: Json) => r.is_overdue)).toBe(true);
+    const none = await call(client, 'growth_talk_coverage', { has_series: false, limit: 5 });
+    expect(none.matching).toBe(c.summary.without_series);
+    const eng = await call(client, 'growth_talk_coverage', { code: 'ENG', limit: 0 });
+    expect(eng.org_unit.code).toBe('ENG');
+    expect(eng.rows).toHaveLength(0);
+    expect(eng.summary.people).toBeLessThan(c.summary.people);
+  });
+
+  it('growth_talk_stats: monthly counts, no mood for the service', async () => {
+    const s = await call(client, 'growth_talk_stats', { months: 6 });
+    expect(s.points.length).toBeGreaterThan(0);
+    expect(s.points.length).toBeLessThanOrEqual(6);
+    expect(s.totals.completed).toBeGreaterThan(100);
+    expect(s.totals.completion_rate_percent).toBeGreaterThan(50);
+    expect(s.points.every((p: Json) => p.avg_mood === null)).toBe(true);
+  });
+
+  it('list_action_items: open items of the demo employee, carried-over copies once', async () => {
+    const latest = await call(client, 'list_action_items', { person_email: 'employee@nordlicht.example', status: 'open' });
+    const all = await call(client, 'list_action_items', {
+      person_email: 'employee@nordlicht.example',
+      status: 'open',
+      latest_only: false,
+    });
+    expect(latest.total).toBeGreaterThan(0);
+    expect(all.total).toBeGreaterThanOrEqual(latest.total);
+    expect(latest.action_items.every((i: Json) => i.status === 'open' && !('details' in i))).toBe(true);
+    const owned = await call(client, 'list_action_items', { owner_email: 'manager@nordlicht.example', limit: 5 });
+    expect(owned.action_items.every((i: Json) => i.owner_name === 'Jonas Becker')).toBe(true);
+  });
 });
 
 describe('streamable HTTP handler (stateless, per-request token)', () => {
@@ -188,9 +269,20 @@ describe('streamable HTTP handler (stateless, per-request token)', () => {
   let httpServer: http.Server;
   let url: URL;
   const seenTokens: string[] = [];
+  let employeeId = '';
+
+  async function serviceGet<T>(path: string): Promise<T> {
+    const token = signPostgrestJwt(secret as string, { role: 'kollege_service', sub: 'service:mcp-test' }).token;
+    const res = await fetch(`${postgrestUrl}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+    expect(res.ok).toBe(true);
+    return (await res.json()) as T;
+  }
 
   beforeAll(async () => {
     if (!secret || !postgrestUrl) throw new Error('POSTGREST_URL / PGRST_JWT_SECRET missing — run via `pnpm test`');
+    const [employee] = await serviceGet<Array<{ id: string }>>('/people?email=eq.employee@nordlicht.example&select=id');
+    if (!employee) throw new Error('demo user employee@nordlicht.example missing — run `pnpm mock`');
+    employeeId = employee.id;
     const handler = createMcpHttpHandler({ postgrestUrl });
     httpServer = http.createServer((req, res) => {
       // Simulates the backend: auth → token, body parsed beforehand (like Fastify), then the handler.
@@ -198,7 +290,12 @@ describe('streamable HTTP handler (stateless, per-request token)', () => {
       req.on('data', (c: Buffer) => chunks.push(c));
       req.on('end', () => {
         const auth = req.headers.authorization ?? '';
-        const token = auth === 'Bearer test-user' ? signPostgrestJwt(secret, { role: 'kollege_employee', sub: 'test' }).token : 'invalid';
+        const token =
+          auth === 'Bearer test-user'
+            ? signPostgrestJwt(secret, { role: 'kollege_employee', sub: 'test' }).token
+            : auth === 'Bearer employee'
+              ? signPostgrestJwt(secret, { role: 'kollege_employee', sub: employeeId, email: 'employee@nordlicht.example' }).token
+              : 'invalid';
         seenTokens.push(auth);
         const raw = Buffer.concat(chunks).toString('utf8');
         void handler(req, res, raw ? JSON.parse(raw) : undefined, token);
@@ -224,6 +321,33 @@ describe('streamable HTTP handler (stateless, per-request token)', () => {
     expect(s.results.length).toBeGreaterThan(0);
     await client.close();
     expect(seenTokens.length).toBeGreaterThan(2);
+  });
+
+  it('get_growth_talk with the employee token returns the content of her own talk', async () => {
+    const client = new Client({ name: 'kollege-mcp-http-test', version: '0.0.0' });
+    await client.connect(
+      new StreamableHTTPClientTransport(url, { requestInit: { headers: { Authorization: 'Bearer employee' } } }),
+    );
+    const { talks } = await call(client, 'list_growth_talks', { person_id: employeeId, status: 'completed', limit: 1 });
+    expect(talks).toHaveLength(1);
+    const t = await call(client, 'get_growth_talk', { talk_id: talks[0].id });
+    expect(t.content_visible).toBe(true);
+    expect(t.content.my_relation).toBe('person');
+    expect(t.content.summary).toBeTruthy();
+    expect(t.content.sections.length).toBeGreaterThan(0);
+    expect(t.content.sections.some((sec: Json) => sec.shared_notes)).toBe(true);
+    expect(t.action_items.every((i: Json) => 'details' in i)).toBe(true);
+    expect(JSON.stringify(t)).not.toMatch(/private/i);
+
+    // a talk she is not related to is invisible (no content, no metadata)
+    const [other] = await serviceGet<Array<{ id: string }>>(
+      `/growth_talks_meta?person_id=neq.${employeeId}&host_id=neq.${employeeId}&select=id&limit=1`,
+    );
+    expect(other).toBeDefined();
+    const res = (await client.callTool({ name: 'get_growth_talk', arguments: { talk_id: other?.id } })) as CallToolResult;
+    expect(res.isError).toBe(true);
+    expect(JSON.stringify(res.content)).toMatch(/No growth talk/);
+    await client.close();
   });
 
   it('an invalid token surfaces as a readable tool error', async () => {

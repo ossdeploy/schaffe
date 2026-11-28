@@ -17,9 +17,20 @@ Spec: `docs/00_implementation_plan.md` §8.
 | `get_management_chain` | solid chain upwards to the CEO (depth 0 = the person) |
 | `list_changes` | change log filtered by subject person/unit, `table`, `row_id`, `operation`, `actor`, `since`/`until` |
 | `headcount_timeline` | monthly headcount / joiners / leavers / employees / contractors, company-wide or per unit subtree |
+| `list_growth_talks` | growth talk **metadata** (`api.growth_talks_meta`): `person_id`/`person_email`, `host_id`/`host_email`, `status`, `from`/`to` (scheduled_at), `overdue_only`, `order`, `limit`/`offset`; returns `total` |
+| `get_growth_talk` | one talk by `talk_id`: metadata + action items; content (per template section person prep / host prep / shared notes, summary, mood, item details) only if the token may read `api.growth_talks` — else `content: null`, `content_visible: false` and a note |
+| `growth_talk_coverage` | `api.growth_talk_coverage` by `org_unit_id`/`code`: summary over the scope (people, with/without series, coverage %, overdue, never completed) + rows filtered by `overdue_only` / `has_series`, capped by `limit`/`offset` (overdue first) |
+| `growth_talk_stats` | `api.growth_talk_stats`: monthly completed / cancelled / missed / scheduled + avg mood, totals and completion rate; `months`, `org_unit_id`/`code` |
+| `list_action_items` | growth talk action items (`api.growth_talk_action_items_meta`, no details): `person_id`/`person_email`, `owner_id`/`owner_email`, `status`, `talk_id`, `due_before`, `latest_only` (default: each carried-over item once); returns `total` |
 
 All tools are annotated `readOnlyHint`, return compact JSON as text **and** `structuredContent`
 (each tool declares an `outputSchema` built from the `@kollege/shared` row schemas).
+
+**Growth talk privacy.** The tools only ever read the `_meta` views, the templates and the coverage / stats RPCs — all
+readable by `kollege_service` (stdio). `get_growth_talk` additionally *tries* `api.growth_talks` (+ action item
+details) and falls back to metadata on 403 (service) or when RLS hides the row; over HTTP with an end-user token
+(`kollege_employee` / `kollege_hr`) the person, host, their solid manager and HR therefore get the content, everyone
+else metadata or nothing. `api.growth_talk_private_notes` is never queried.
 
 ## stdio (Claude Code, Claude Desktop, …)
 
