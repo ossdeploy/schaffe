@@ -8,7 +8,7 @@ import type {
   GrowthTalkStatus,
   GrowthTalkTextField,
   OrgUnit,
-} from '@kollege/shared';
+} from '@schaffe/shared';
 import { isoDate } from './format';
 
 export const CADENCE_META: Record<GrowthCadence, { label: string; short: string; months: number }> = {

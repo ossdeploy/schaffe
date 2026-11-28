@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { Card, Input, Segmented, Table, Tabs, Tree } from 'antd';
 import type { TableProps } from 'antd';
 import { useMemo, useState } from 'react';
-import { ORG_UNIT_KINDS, type OrgUnit, type OrgUnitKind } from '@kollege/shared';
+import { ORG_UNIT_KINDS, type OrgUnit, type OrgUnitKind } from '@schaffe/shared';
 import { useOrgUnitEdges, useOrgUnits } from '@/api/orgUnits';
 import { GraphLegend, OrgGraph } from '@/components/org/OrgGraph';
 import { KindIcon } from '@/components/ui/KindIcon';

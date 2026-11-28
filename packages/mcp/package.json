@@ -1,9 +1,9 @@
 {
-  "name": "@kollege/mcp",
+  "name": "@schaffe/mcp",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Kollege MCP server (read-only HR directory tools over PostgREST) — stdio + streamable HTTP",
+  "description": "Schaffe MCP server (read-only HR directory tools over PostgREST) — stdio + streamable HTTP",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -28,7 +28,7 @@
     "test": "tsx ../../scripts/credentials-cli.ts with-env packages/mcp/.env.local -- vitest run"
   },
   "dependencies": {
-    "@kollege/shared": "workspace:*",
+    "@schaffe/shared": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.7"
   },

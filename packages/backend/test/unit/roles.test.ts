@@ -2,21 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { extractGroups, roleFromGroups } from '../../src/lib/roles.js';
 
 describe('roleFromGroups', () => {
-  it('maps the HR group to kollege_hr', () => {
-    expect(roleFromGroups(['kollege-hr'], 'kollege-hr')).toBe('kollege_hr');
-    expect(roleFromGroups(['other', 'kollege-hr'], 'kollege-hr')).toBe('kollege_hr');
+  it('maps the HR group to schaffe_hr', () => {
+    expect(roleFromGroups(['schaffe-hr'], 'schaffe-hr')).toBe('schaffe_hr');
+    expect(roleFromGroups(['other', 'schaffe-hr'], 'schaffe-hr')).toBe('schaffe_hr');
   });
 
   it('accepts Keycloak full-path groups (leading slash) on either side', () => {
-    expect(roleFromGroups(['/kollege-hr'], 'kollege-hr')).toBe('kollege_hr');
-    expect(roleFromGroups(['kollege-hr'], '/kollege-hr')).toBe('kollege_hr');
+    expect(roleFromGroups(['/schaffe-hr'], 'schaffe-hr')).toBe('schaffe_hr');
+    expect(roleFromGroups(['schaffe-hr'], '/schaffe-hr')).toBe('schaffe_hr');
   });
 
-  it('defaults to kollege_employee', () => {
-    expect(roleFromGroups([], 'kollege-hr')).toBe('kollege_employee');
-    expect(roleFromGroups(['kollege-hr-readonly', 'KOLLEGE-HR-x'], 'kollege-hr')).toBe('kollege_employee');
-    expect(roleFromGroups(['/parent/kollege-hr'], 'kollege-hr')).toBe('kollege_employee');
-    expect(roleFromGroups(['kollege-hr'], '')).toBe('kollege_employee');
+  it('defaults to schaffe_employee', () => {
+    expect(roleFromGroups([], 'schaffe-hr')).toBe('schaffe_employee');
+    expect(roleFromGroups(['schaffe-hr-readonly', 'SCHAFFE-HR-x'], 'schaffe-hr')).toBe('schaffe_employee');
+    expect(roleFromGroups(['/parent/schaffe-hr'], 'schaffe-hr')).toBe('schaffe_employee');
+    expect(roleFromGroups(['schaffe-hr'], '')).toBe('schaffe_employee');
   });
 });
 

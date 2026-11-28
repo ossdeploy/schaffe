@@ -17,7 +17,7 @@ import type {
   GrowthTalkTextField,
   GrowthTextMap,
   StartGrowthSeriesArgs,
-} from '@kollege/shared';
+} from '@schaffe/shared';
 import { inList, rest } from './client';
 import { qk } from './keys';
 

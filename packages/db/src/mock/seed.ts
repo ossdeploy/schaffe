@@ -2,14 +2,14 @@
  * Inserts the Nordlicht Group mock data (see generate.ts) in one transaction.
  *
  * Change log: every row is created as actor `system:mock-seed`, backdated (session setting
- * kollege.occurred_at, honoured by the audit trigger only outside PostgREST) to a few weeks before it became
+ * schaffe.occurred_at, honoured by the audit trigger only outside PostgREST) to a few weeks before it became
  * valid. Afterwards the history events (promotions, team moves, resignations, relocations, org changes) are
  * applied as UPDATEs/INSERTs by the HR admin demo user, backdated to the day they happened.
  * Finally the growth talk history (templates, series, talks, action items, private notes) is seeded by
  * growth.ts, as the hosts / persons / HR admin who would have made each change.
  */
 import type { Knex } from 'knex';
-import { MOCK_USERS } from '@kollege/shared';
+import { MOCK_USERS } from '@schaffe/shared';
 import { type MockData, type MockEvent, type Timed, attributeDefinitionRows, generateMockData } from './generate.js';
 import { type GrowthSeedStats, seedGrowthTalks } from './growth.js';
 import { addDays } from './random.js';
@@ -22,13 +22,13 @@ const TABLE_ORDER = ['org_units', 'org_unit_edges', 'people', 'memberships', 're
 
 async function setContext(trx: Knex.Transaction, actor: string, actorEmail: string | null, occurredAt: string): Promise<void> {
   await trx.raw(
-    `select set_config('kollege.actor', ?, true), set_config('kollege.actor_email', ?, true), set_config('kollege.occurred_at', ?, true)`,
+    `select set_config('schaffe.actor', ?, true), set_config('schaffe.actor_email', ?, true), set_config('schaffe.occurred_at', ?, true)`,
     [actor, actorEmail ?? '', occurredAt],
   );
 }
 
 async function insertBatched(trx: Knex.Transaction, table: string, rows: Record<string, unknown>[]): Promise<void> {
-  for (let i = 0; i < rows.length; i += BATCH) await trx(`kollege.${table}`).insert(rows.slice(i, i + BATCH));
+  for (let i = 0; i < rows.length; i += BATCH) await trx(`schaffe.${table}`).insert(rows.slice(i, i + BATCH));
 }
 
 /** Group all rows by the month they were created (one backdated audit timestamp per bucket). */
@@ -55,7 +55,7 @@ function buckets(data: MockData): Bucket[] {
 }
 
 async function applyEvent(trx: Knex.Transaction, e: MockEvent): Promise<void> {
-  const k = (table: string) => trx(`kollege.${table}`);
+  const k = (table: string) => trx(`schaffe.${table}`);
   const dayBefore = addDays(e.on, -1);
   switch (e.kind) {
     case 'promotion':
@@ -98,21 +98,21 @@ async function applyEvent(trx: Knex.Transaction, e: MockEvent): Promise<void> {
 
 export async function seedMock(knex: Knex): Promise<void> {
   const started = Date.now();
-  const existing = await knex('kollege.people').count<{ count: string }[]>({ count: '*' });
+  const existing = await knex('schaffe.people').count<{ count: string }[]>({ count: '*' });
   if (Number(existing[0]?.count ?? 0) > 0) {
-    throw new Error('kollege.people is not empty — run `pnpm mock` (resets the database) instead of seed:mock.');
+    throw new Error('schaffe.people is not empty — run `pnpm mock` (resets the database) instead of seed:mock.');
   }
   const { rows } = (await knex.raw(`select current_date::text as today`)) as { rows: { today: string }[] };
   const today = rows[0]!.today;
   const data = generateMockData(today);
-  const hrAdmin = MOCK_USERS.find((u) => u.role === 'kollege_hr')!;
+  const hrAdmin = MOCK_USERS.find((u) => u.role === 'schaffe_hr')!;
   const hrAdminId = data.demo[hrAdmin.email];
   if (!hrAdminId) throw new Error('HR admin demo user missing from the mock data');
 
   let growth: GrowthSeedStats = {};
   await knex.transaction(async (trx) => {
     await setContext(trx, SEED_ACTOR, null, `${data.founding}T07:00:00Z`);
-    await trx('kollege.attribute_definitions').insert(
+    await trx('schaffe.attribute_definitions').insert(
       attributeDefinitionRows().map((d) => ({ ...d, created_at: `${data.founding}T07:00:00Z`, updated_at: `${data.founding}T07:00:00Z` })),
     );
 
@@ -138,20 +138,20 @@ export async function seedMock(knex: Knex): Promise<void> {
 
   const count = async (sql: string) => Number(((await knex.raw(sql)) as { rows: { n: string }[] }).rows[0]!.n);
   const stats = {
-    people: await count('select count(*) n from kollege.people'),
-    org_units: await count('select count(*) n from kollege.org_units'),
-    edges: await count('select count(*) n from kollege.org_unit_edges'),
-    multi_parent_units: await count(`select count(*) n from (select child_id from kollege.org_unit_edges group by child_id having count(*) > 1) x`),
-    memberships: await count('select count(*) n from kollege.memberships'),
-    solid_lines: await count(`select count(*) n from kollege.reporting_lines where line_type = 'solid'`),
-    dotted_lines: await count(`select count(*) n from kollege.reporting_lines where line_type = 'dotted'`),
-    attributes: await count('select count(*) n from kollege.person_attributes'),
+    people: await count('select count(*) n from schaffe.people'),
+    org_units: await count('select count(*) n from schaffe.org_units'),
+    edges: await count('select count(*) n from schaffe.org_unit_edges'),
+    multi_parent_units: await count(`select count(*) n from (select child_id from schaffe.org_unit_edges group by child_id having count(*) > 1) x`),
+    memberships: await count('select count(*) n from schaffe.memberships'),
+    solid_lines: await count(`select count(*) n from schaffe.reporting_lines where line_type = 'solid'`),
+    dotted_lines: await count(`select count(*) n from schaffe.reporting_lines where line_type = 'dotted'`),
+    attributes: await count('select count(*) n from schaffe.person_attributes'),
     change_log: await count('select count(*) n from audit.change_log'),
     history_events: data.events.length,
   };
   const status = (await knex.raw(
-    `select kollege.person_status(start_date, end_date)::text as status, worker_type::text as type, count(*)::int as n
-     from kollege.people group by 1, 2 order by 1, 2`,
+    `select schaffe.person_status(start_date, end_date)::text as status, worker_type::text as type, count(*)::int as n
+     from schaffe.people group by 1, 2 order by 1, 2`,
   )) as { rows: { status: string; type: string; n: number }[] };
   console.log(`Seeded Nordlicht Group mock data in ${((Date.now() - started) / 1000).toFixed(1)}s (today = ${today}):`);
   console.log(`  ${Object.entries(stats).map(([k, v]) => `${k}=${v}`).join('  ')}`);
@@ -159,7 +159,7 @@ export async function seedMock(knex: Knex): Promise<void> {
   console.log(`  growth talks: ${Object.entries(growth).map(([k, v]) => `${k}=${v}`).join('  ')}`);
   // coverage as HR sees it (the function scopes by the JWT role)
   const coverage = await knex.transaction(async (trx) => {
-    await trx.raw(`select set_config('request.jwt.claims', '{"role":"kollege_hr"}', true)`);
+    await trx.raw(`select set_config('request.jwt.claims', '{"role":"schaffe_hr"}', true)`);
     return (await trx.raw(`
       select count(*)::int as people, count(*) filter (where has_series)::int as with_series,
         count(*) filter (where is_overdue)::int as overdue from api.growth_talk_coverage()`)) as { rows: { people: number; with_series: number; overdue: number }[] };

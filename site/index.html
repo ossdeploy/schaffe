@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kollege — the HR directory your AI can talk to</title>
-  <meta name="description" content="Kollege is an API-first, self-hosted HR directory: people and contractors, org units as a graph, solid and dotted reporting lines, a full change log, and an MCP server so AI assistants can answer questions about your organization.">
-  <meta property="og:title" content="Kollege — the HR directory your AI can talk to">
+  <title>Schaffe — the HR directory your AI can talk to</title>
+  <meta name="description" content="Schaffe is an API-first, self-hosted HR directory: people and contractors, org units as a graph, solid and dotted reporting lines, a full change log, and an MCP server so AI assistants can answer questions about your organization.">
+  <meta property="og:title" content="Schaffe — the HR directory your AI can talk to">
   <meta property="og:description" content="API-first HR directory with org graph, reporting lines, audit log and a built-in MCP server.">
   <meta property="og:image" content="assets/org-units-graph.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Ccircle cx='12' cy='12' r='4' fill='white'/%3E%3Ccircle cx='21' cy='13' r='3' fill='white' opacity='.8'/%3E%3Cpath d='M5 25c0-4 3-7 7-7s7 3 7 7z' fill='white'/%3E%3Cpath d='M17 25c0-3 2-6 5-6s5 3 5 6z' fill='white' opacity='.8'/%3E%3C/svg%3E">
@@ -18,11 +18,11 @@
 
 <header class="nav">
   <div class="wrap nav-inner">
-    <a class="brand" href="#top" aria-label="Kollege home">
+    <a class="brand" href="#top" aria-label="Schaffe home">
       <span class="logo" aria-hidden="true">
         <svg viewBox="0 0 32 32"><circle cx="12" cy="12" r="4"/><circle cx="21" cy="13" r="3" opacity=".8"/><path d="M5 25c0-4 3-7 7-7s7 3 7 7z"/><path d="M17 25c0-3 2-6 5-6s5 3 5 6z" opacity=".8"/></svg>
       </span>
-      Kollege
+      Schaffe
     </a>
     <nav class="nav-links" aria-label="Main">
       <a href="#ai">AI demo</a>
@@ -44,7 +44,7 @@
         <p class="eyebrow">Self-hosted · API-first · MCP built in</p>
         <h1>The HR directory your&nbsp;AI can&nbsp;talk&nbsp;to.</h1>
         <p class="lead">
-          Kollege keeps track of your people, teams and reporting lines, and records every change.
+          Schaffe keeps track of your people, teams and reporting lines, and records every change.
           Your AI assistant can ask it questions through the built-in MCP server.
           <em>“Who is the CEO?”</em> becomes a ten-second question, not a ticket to HR.
         </p>
@@ -61,7 +61,7 @@
       <figure class="hero-shot">
         <picture>
           <source srcset="assets/person-dark.png" media="(prefers-color-scheme: dark)">
-          <img src="assets/person.png" alt="Kollege person profile with details, attributes, reporting graph and change history" width="1440" height="1557">
+          <img src="assets/person.png" alt="Schaffe person profile with details, attributes, reporting graph and change history" width="1440" height="1557">
         </picture>
       </figure>
     </div>
@@ -74,7 +74,7 @@
         <p class="eyebrow">Live conversation, replayed</p>
         <h2>Ask your org chart a question</h2>
         <p>
-          A real session between an AI assistant and the Kollege MCP server, run against the
+          A real session between an AI assistant and the Schaffe MCP server, run against the
           fictional <strong>Nordlicht Group</strong> demo company (893 people, 82 org units).
           You can see each tool call and the data it returned.
         </p>
@@ -94,7 +94,7 @@
         <div class="chat" aria-live="polite">
           <div class="chat-bar">
             <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-            <span class="chat-title">AI assistant · connected to <code>kollege</code> MCP</span>
+            <span class="chat-title">AI assistant · connected to <code>schaffe</code> MCP</span>
           </div>
           <div class="chat-body" id="chatBody"></div>
         </div>
@@ -203,14 +203,14 @@
       <div class="code-stack">
         <div class="code">
           <div class="code-head">Connect Claude Code <button class="copy" type="button" data-copy="c1">Copy</button></div>
-<pre id="c1"><span class="c-prompt">$</span> claude mcp add --transport http kollege \
-    https://kollege.example.com/mcp \
+<pre id="c1"><span class="c-prompt">$</span> claude mcp add --transport http schaffe \
+    https://schaffe.example.com/mcp \
     --header <span class="c-str">"Authorization: Bearer $TOKEN"</span></pre>
         </div>
         <div class="code">
           <div class="code-head">Or query the REST API <button class="copy" type="button" data-copy="c2">Copy</button></div>
 <pre id="c2"><span class="c-prompt">$</span> curl -H <span class="c-str">"Authorization: Bearer $TOKEN"</span> \
-    <span class="c-str">"https://kollege.example.com/api/rest/people?status=eq.active&amp;limit=3"</span></pre>
+    <span class="c-str">"https://schaffe.example.com/api/rest/people?status=eq.active&amp;limit=3"</span></pre>
         </div>
       </div>
     </div>
@@ -265,7 +265,7 @@
 
 <footer class="footer">
   <div class="wrap footer-inner">
-    <span>Kollege. All people and companies shown are fictional demo data.</span>
+    <span>Schaffe. All people and companies shown are fictional demo data.</span>
     <a data-repo href="#start">Source on GitHub</a>
   </div>
 </footer>

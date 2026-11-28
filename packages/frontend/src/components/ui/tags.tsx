@@ -1,5 +1,5 @@
 import { Tag, Tooltip } from 'antd';
-import type { MembershipRole, OrgUnitKind, PersonStatus, WorkerType } from '@kollege/shared';
+import type { MembershipRole, OrgUnitKind, PersonStatus, WorkerType } from '@schaffe/shared';
 import { KIND_META, STATUS_META, WORKER_TYPE_META } from '@/lib/colors';
 import { fmtDate, relativeDays } from '@/lib/format';
 import { KindIcon } from './KindIcon';

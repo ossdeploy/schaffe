@@ -13,16 +13,16 @@ export const openApiPlugin = fp<{ env: Env }>(async (app: FastifyInstance, { env
     openapi: {
       openapi: '3.0.3',
       info: {
-        title: 'Kollege API',
+        title: 'Schaffe API',
         version: '0.1.0',
         description:
-          'Backend-for-frontend of Kollege (API-first HR tool). Auth endpoints, the current user, and a PostgREST proxy at ' +
+          'Backend-for-frontend of Schaffe (API-first HR tool). Auth endpoints, the current user, and a PostgREST proxy at ' +
           '`/api/rest/*` (all directory data: people, org_units, memberships, reporting_lines, change_log, rpc/search, …). ' +
-          'Browsers authenticate with the `kollege_session` cookie (state-changing requests need `X-Requested-With: kollege`); ' +
+          'Browsers authenticate with the `schaffe_session` cookie (state-changing requests need `X-Requested-With: schaffe`); ' +
           'API clients send `Authorization: Bearer <token>` (OIDC access token, or a PostgREST JWT when AUTH_MODE=mock). ' +
           'The PostgREST OpenAPI of the data API itself is available at `GET /api/rest/`.',
       },
-      servers: [{ url: env.PUBLIC_BASE_URL, description: 'Kollege' }],
+      servers: [{ url: env.PUBLIC_BASE_URL, description: 'Schaffe' }],
       tags: [
         { name: 'auth', description: 'Login (OIDC / mock), logout, current user' },
         { name: 'rest', description: 'PostgREST proxy (schema api)' },
@@ -31,7 +31,7 @@ export const openApiPlugin = fp<{ env: Env }>(async (app: FastifyInstance, { env
       ],
       components: {
         securitySchemes: {
-          cookieAuth: { type: 'apiKey', in: 'cookie', name: 'kollege_session' },
+          cookieAuth: { type: 'apiKey', in: 'cookie', name: 'schaffe_session' },
           bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
         },
       },
@@ -43,6 +43,6 @@ export const openApiPlugin = fp<{ env: Env }>(async (app: FastifyInstance, { env
     routePrefix: DOCS_PREFIX,
     staticCSP: true,
     uiConfig: { docExpansion: 'list', deepLinking: true, persistAuthorization: false },
-    theme: { title: 'Kollege API' },
+    theme: { title: 'Schaffe API' },
   });
 });

@@ -49,7 +49,7 @@ const readBody = (req: http.IncomingMessage) =>
   });
 
 export async function startFakeOidc(opts: { clientId?: string; clientSecret?: string } = {}): Promise<FakeOidc> {
-  const clientId = opts.clientId ?? 'kollege';
+  const clientId = opts.clientId ?? 'schaffe';
   const clientSecret = opts.clientSecret ?? 'test-client-secret-0123456789';
   const { publicKey, privateKey } = await generateKeyPair('RS256');
   const jwk: JWK = { ...(await exportJWK(publicKey)), kid: 'test-key', alg: 'RS256', use: 'sig' };

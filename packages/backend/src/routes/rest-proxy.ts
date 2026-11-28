@@ -29,7 +29,7 @@ const BODYLESS = new Set(['GET', 'HEAD', 'OPTIONS']);
 export const unauthorized = (reply: FastifyReply, message = 'authentication required') =>
   reply
     .code(401)
-    .header('WWW-Authenticate', 'Bearer realm="kollege"')
+    .header('WWW-Authenticate', 'Bearer realm="schaffe"')
     .send({ statusCode: 401, error: 'Unauthorized', message });
 
 /** Authenticates or sends 401 (returns null in that case). */
@@ -57,7 +57,7 @@ const docResponses = {
   206: z.unknown().describe('Partial content (Range / Prefer: count=exact) with `Content-Range`'),
   400: z.unknown().describe('PostgREST error (bad filter, check/cycle violation 23514, …)'),
   401: errors[401],
-  403: z.unknown().describe('PostgREST permission denied (e.g. kollege_employee writing) or CSRF failure'),
+  403: z.unknown().describe('PostgREST permission denied (e.g. schaffe_employee writing) or CSRF failure'),
   404: z.unknown().describe('Unknown relation'),
   409: z.unknown().describe('Unique (23505) / exclusion (23P01) violation'),
   500: errors[500],
@@ -132,7 +132,7 @@ export const restProxyRoutes: FastifyPluginAsync<{ ctx: AppContext }> = async (a
       'with a 5-minute HS256 JWT `{role, sub: personId ?? "oidc:"+sub, email, name, groups}` minted from the session (cached per session). ' +
       'Forwarded request headers: Accept, Content-Type, Prefer, Range, Range-Unit, Content-Profile, Accept-Profile, If-Match, If-None-Match. ' +
       'Returned: status, body (streamed), Content-Type, Content-Range, Location, Preference-Applied. ' +
-      'Auth: session cookie (state-changing requests need `X-Requested-With: kollege`) or `Authorization: Bearer` ' +
+      'Auth: session cookie (state-changing requests need `X-Requested-With: schaffe`) or `Authorization: Bearer` ' +
       '(OIDC access token in oidc mode, PostgREST JWT in mock mode). See PostgREST docs for filters/ordering/pagination.',
     security: [{ cookieAuth: [] }, { bearerAuth: [] }],
     response: docResponses,

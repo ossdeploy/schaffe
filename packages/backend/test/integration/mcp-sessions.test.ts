@@ -21,11 +21,11 @@ describe.skipIf(!hasLiveEnv)('/mcp mount (live stack)', () => {
   });
 
   it('lists tools with a bearer token and calls one with a session', async () => {
-    if (!app.kollege.mcpMounted) {
-      console.warn('@kollege/mcp/http not built — skipping MCP call assertions');
+    if (!app.schaffe.mcpMounted) {
+      console.warn('@schaffe/mcp/http not built — skipping MCP call assertions');
       return;
     }
-    const token = signPostgrestJwt(process.env.PGRST_JWT_SECRET!, { role: 'kollege_service', sub: 'service:test' }, 60);
+    const token = signPostgrestJwt(process.env.PGRST_JWT_SECRET!, { role: 'schaffe_service', sub: 'service:test' }, 60);
     const list = await app.inject({
       method: 'POST',
       url: '/mcp',
@@ -49,7 +49,7 @@ describe.skipIf(!hasLiveEnv)('/mcp mount (live stack)', () => {
   it('is not registered when the MCP module is unavailable', async () => {
     const noMcp = await testApp({}, { mcpHandler: null });
     try {
-      expect(noMcp.kollege.mcpMounted).toBe(false);
+      expect(noMcp.schaffe.mcpMounted).toBe(false);
       expect((await noMcp.inject({ method: 'POST', url: '/mcp', payload: {} })).statusCode).toBe(404);
       const health = await noMcp.inject({ method: 'GET', url: '/api/health' });
       expect(health.json().mcp).toBe(false);
@@ -65,7 +65,7 @@ describe.skipIf(!hasLiveEnv)('SessionStore (live DB)', () => {
     await db?.destroy();
   });
 
-  const user = { sub: 'test:session-store', personId: null, email: null, name: 'Test', role: 'kollege_employee' as const, groups: [] };
+  const user = { sub: 'test:session-store', personId: null, email: null, name: 'Test', role: 'schaffe_employee' as const, groups: [] };
 
   it('stores only the hash of the token and slides the expiry', async () => {
     const store = new SessionStore(db, 10 * 60_000, 24 * 3_600_000);

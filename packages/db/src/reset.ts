@@ -9,7 +9,7 @@ export async function resetDatabase(knex: Knex): Promise<void> {
     drop schema if exists api cascade;
     drop schema if exists app_private cascade;
     drop schema if exists audit cascade;
-    drop schema if exists kollege cascade;
+    drop schema if exists schaffe cascade;
     drop table if exists public.knex_migrations;
     drop table if exists public.knex_migrations_lock;
   `);

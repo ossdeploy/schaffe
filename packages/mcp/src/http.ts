@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { createKollegeMcpServer } from './server.js';
+import { createSchaffeMcpServer } from './server.js';
 
 export interface McpHttpHandlerOptions {
   /** PostgREST base URL, e.g. `http://localhost:6742` */
@@ -34,7 +34,7 @@ export function createMcpHttpHandler(opts: McpHttpHandlerOptions): McpHttpHandle
       rpcError(res, 405, 'Method not allowed (stateless MCP endpoint: POST only).', { Allow: 'POST' });
       return;
     }
-    const server = createKollegeMcpServer({ postgrestUrl: opts.postgrestUrl, token: () => token, fetch: opts.fetch });
+    const server = createSchaffeMcpServer({ postgrestUrl: opts.postgrestUrl, token: () => token, fetch: opts.fetch });
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse });
     res.on('close', () => {
       void transport.close();

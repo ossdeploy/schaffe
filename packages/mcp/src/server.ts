@@ -17,7 +17,7 @@ import {
   searchResultKindSchema,
   searchResultSchema,
   workerTypeSchema,
-} from '@kollege/shared';
+} from '@schaffe/shared';
 import type {
   ChangeLogEntry,
   HeadcountPoint,
@@ -30,7 +30,7 @@ import type {
   PersonAttribute,
   ReportingLine,
   SearchResult,
-} from '@kollege/shared';
+} from '@schaffe/shared';
 import { z } from 'zod';
 import { PostgrestClient, ilikeAny, op, quote } from './postgrest.js';
 import type { Filters, TokenProvider } from './postgrest.js';
@@ -38,7 +38,7 @@ import { GROWTH_TOOL_NAMES, registerGrowthTools } from './growth.js';
 import { READ_ONLY, asArray, columns, dateRange, nextDay, ok, project, rangeFilters, today, uuid } from './util.js';
 import type { Row } from './util.js';
 
-export interface KollegeMcpContext {
+export interface SchaffeMcpContext {
   /** PostgREST base URL (serves schema `api`), e.g. `http://localhost:6742` */
   postgrestUrl: string;
   /** JWT for PostgREST (called before every request; may refresh) */
@@ -47,10 +47,10 @@ export interface KollegeMcpContext {
   fetch?: typeof fetch;
 }
 
-export const SERVER_NAME = 'kollege';
+export const SERVER_NAME = 'schaffe';
 export const SERVER_VERSION = '0.1.0';
 
-const INSTRUCTIONS = `Kollege is the HR directory of the company (people, org units, reporting lines, change history, growth talks). All tools are read-only.
+const INSTRUCTIONS = `Schaffe is the HR directory of the company (people, org units, reporting lines, change history, growth talks). All tools are read-only.
 Data model: people (employees, contractors, interns, working students) with status preboarding|active|leaving|left; org units (company > division > department > team, plus chapters/guilds/projects) form a DAG: each unit has at most one primary parent and may have secondary parents; memberships link people to units (role member|lead|deputy, one primary membership per person); reporting lines are solid (disciplinary manager, a tree up to the CEO) or dotted (matrix/project lead). Everything is time-bounded (valid_from/valid_to, both inclusive); "current" means valid today.
 Growth talks: recurring 1:1 development conversations between a person and a host (normally their solid manager), organised in series with a cadence (monthly … annual); talks are scheduled|completed|cancelled|missed, "overdue" = still scheduled more than 14 days after the date; talks have action items (open|done|dropped, open ones are carried over to the next talk). Growth talks are SENSITIVE: the database decides what this caller may see. Metadata (dates, status, coverage, stats, action item titles) is broadly available; talk content (prep, shared notes, summary, mood, action item details) is only returned by get_growth_talk when the caller is the person, the host, their manager or HR — otherwise the tool says so. Never guess or invent content that is not returned; private notes are never available through this server. Use growth_talk_coverage for "who has no talks / is overdue", growth_talk_stats for trends.
 Start with \`search\` to turn a name, e-mail, employee number, job title or unit code into an id, then use the get_* tools. Dates are YYYY-MM-DD, timestamps ISO 8601.`;
@@ -179,13 +179,13 @@ function compactData(data: Row | null): Row | undefined {
 }
 
 /**
- * Creates an MCP server exposing the read-only Kollege tools. Every tool call goes through PostgREST with
+ * Creates an MCP server exposing the read-only Schaffe tools. Every tool call goes through PostgREST with
  * the JWT returned by `ctx.token()` — so the data visible to the model is exactly what that role may read.
  */
-export function createKollegeMcpServer(ctx: KollegeMcpContext): McpServer {
+export function createSchaffeMcpServer(ctx: SchaffeMcpContext): McpServer {
   const pg = new PostgrestClient(ctx.postgrestUrl, ctx.token, ctx.fetch);
   const server = new McpServer(
-    { name: SERVER_NAME, title: 'Kollege HR directory', version: SERVER_VERSION },
+    { name: SERVER_NAME, title: 'Schaffe HR directory', version: SERVER_VERSION },
     { instructions: INSTRUCTIONS },
   );
 

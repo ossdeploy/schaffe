@@ -1,6 +1,6 @@
-# @kollege/mcp
+# @schaffe/mcp
 
-MCP server for Kollege (read-only HR directory tools). Every tool call goes through PostgREST
+MCP server for Schaffe (read-only HR directory tools). Every tool call goes through PostgREST
 (API first, never SQL), so the model sees exactly what the JWT's role may read.
 Spec: `docs/00_implementation_plan.md` §8.
 
@@ -24,26 +24,26 @@ Spec: `docs/00_implementation_plan.md` §8.
 | `list_action_items` | growth talk action items (`api.growth_talk_action_items_meta`, no details): `person_id`/`person_email`, `owner_id`/`owner_email`, `status`, `talk_id`, `due_before`, `latest_only` (default: each carried-over item once); returns `total` |
 
 All tools are annotated `readOnlyHint`, return compact JSON as text **and** `structuredContent`
-(each tool declares an `outputSchema` built from the `@kollege/shared` row schemas).
+(each tool declares an `outputSchema` built from the `@schaffe/shared` row schemas).
 
 **Growth talk privacy.** The tools only ever read the `_meta` views, the templates and the coverage / stats RPCs — all
-readable by `kollege_service` (stdio). `get_growth_talk` additionally *tries* `api.growth_talks` (+ action item
+readable by `schaffe_service` (stdio). `get_growth_talk` additionally *tries* `api.growth_talks` (+ action item
 details) and falls back to metadata on 403 (service) or when RLS hides the row; over HTTP with an end-user token
-(`kollege_employee` / `kollege_hr`) the person, host, their solid manager and HR therefore get the content, everyone
+(`schaffe_employee` / `schaffe_hr`) the person, host, their solid manager and HR therefore get the content, everyone
 else metadata or nothing. `api.growth_talk_private_notes` is never queried.
 
 ## stdio (Claude Code, Claude Desktop, …)
 
 The stdio entry reads `POSTGREST_URL` and `PGRST_JWT_SECRET` from
 `../credentials/packages/mcp/.env.local` (created by `pnpm local:credentials:init`), mints a
-`kollege_service` JWT (`sub: service:mcp-stdio`, 1 h, re-minted 2 min before expiry) and serves MCP on stdio.
+`schaffe_service` JWT (`sub: service:mcp-stdio`, 1 h, re-minted 2 min before expiry) and serves MCP on stdio.
 
 ```sh
 # from the repo root (src/)
 pnpm -s mcp:stdio
 
 # add to Claude Code (use -s so pnpm does not print its script banner to stdout)
-claude mcp add kollege -- pnpm -s -C /absolute/path/to/kollege/src mcp:stdio
+claude mcp add schaffe -- pnpm -s -C /absolute/path/to/schaffe/src mcp:stdio
 ```
 
 Logs go to stderr only (stdout is the MCP channel).
@@ -51,7 +51,7 @@ Logs go to stderr only (stdout is the MCP channel).
 ## Streamable HTTP (mounted by the backend at `ALL /mcp`)
 
 ```ts
-import { createMcpHttpHandler } from '@kollege/mcp/http';
+import { createMcpHttpHandler } from '@schaffe/mcp/http';
 
 export interface McpHttpHandlerOptions {
   postgrestUrl: string;          // e.g. http://localhost:6742
@@ -62,7 +62,7 @@ export type McpHttpHandler = (
   req: IncomingMessage,
   res: ServerResponse,
   parsedBody: unknown,   // already parsed JSON body (Fastify request.body) or undefined
-  token: string,         // PostgREST JWT of the calling user (kollege_employee / kollege_hr)
+  token: string,         // PostgREST JWT of the calling user (schaffe_employee / schaffe_hr)
 ) => Promise<void>;
 export function createMcpHttpHandler(opts: McpHttpHandlerOptions): McpHttpHandler;
 ```
@@ -89,18 +89,18 @@ same auth as `/api/rest/*` (session cookie or `Authorization: Bearer …`). They
 Programmatic use with any transport:
 
 ```ts
-import { createKollegeMcpServer } from '@kollege/mcp';
-const server = createKollegeMcpServer({ postgrestUrl, token: () => jwt }); // token may be async
+import { createSchaffeMcpServer } from '@schaffe/mcp';
+const server = createSchaffeMcpServer({ postgrestUrl, token: () => jwt }); // token may be async
 ```
 
 ## Scripts
 
 ```sh
-pnpm --filter @kollege/mcp build      # tsc → dist (exports "." and "./http")
-pnpm --filter @kollege/mcp typecheck
-pnpm --filter @kollege/mcp lint
-pnpm --filter @kollege/mcp stdio      # needs the env (use root `pnpm -s mcp:stdio`)
-pnpm --filter @kollege/mcp test       # integration tests against the running local stack (pnpm mock)
+pnpm --filter @schaffe/mcp build      # tsc → dist (exports "." and "./http")
+pnpm --filter @schaffe/mcp typecheck
+pnpm --filter @schaffe/mcp lint
+pnpm --filter @schaffe/mcp stdio      # needs the env (use root `pnpm -s mcp:stdio`)
+pnpm --filter @schaffe/mcp test       # integration tests against the running local stack (pnpm mock)
 ```
 
 `test` loads `../credentials/packages/mcp/.env.local`, spawns the stdio server via the root

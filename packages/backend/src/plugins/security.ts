@@ -3,7 +3,7 @@
  *
  * CSRF rule: every state-changing request (not GET/HEAD/OPTIONS) that does NOT carry an
  * `Authorization: Bearer` header and either carries the session cookie or targets /api/auth/* must
- * send `X-Requested-With: kollege` or an `Origin` equal to PUBLIC_BASE_URL's origin. Otherwise 403.
+ * send `X-Requested-With: schaffe` or an `Origin` equal to PUBLIC_BASE_URL's origin. Otherwise 403.
  * (Browsers cannot add custom headers cross-site without a CORS preflight, which we never allow.)
  */
 import type { FastifyInstance } from 'fastify';
@@ -46,7 +46,7 @@ export const securityPlugin = fp<{ env: Env; docsPrefix: string }>(async (app: F
     return reply.code(403).send({
       statusCode: 403,
       error: 'Forbidden',
-      message: 'missing X-Requested-With: kollege header or same-origin Origin (CSRF protection)',
+      message: 'missing X-Requested-With: schaffe header or same-origin Origin (CSRF protection)',
     });
   });
 });

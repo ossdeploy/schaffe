@@ -1,4 +1,4 @@
-# Kollege
+# Schaffe
 
 API-first HR tool for medium to large enterprises: people directory (employees + contractors), org units as a
 DAG, reporting lines (solid + dotted), generic person attributes and a transaction log of every change.
@@ -36,12 +36,12 @@ Demo users (mock login): `ceo@nordlicht.example`, `hr.admin@nordlicht.example` (
 ## Layout
 
 ```
-packages/shared    @kollege/shared   zod schemas + types of the API rows, MOCK_USERS
-packages/db        @kollege/db       knex migrations (kollege / api / audit / app_private), mock data generator
-packages/backend   @kollege/backend  Fastify BFF: OIDC + mock login, PostgREST proxy, OpenAPI
-packages/mcp       @kollege/mcp      MCP server
-packages/frontend  @kollege/frontend Vite + React SPA
-scripts/           credentials helpers (KOLLEGE_CREDENTIALS_DIR, default ../credentials)
+packages/shared    @schaffe/shared   zod schemas + types of the API rows, MOCK_USERS
+packages/db        @schaffe/db       knex migrations (schaffe / api / audit / app_private), mock data generator
+packages/backend   @schaffe/backend  Fastify BFF: OIDC + mock login, PostgREST proxy, OpenAPI
+packages/mcp       @schaffe/mcp      MCP server
+packages/frontend  @schaffe/frontend Vite + React SPA
+scripts/           credentials helpers (SCHAFFE_CREDENTIALS_DIR, default ../credentials)
 ```
 
 Secrets: env files live in `../credentials/` and are loaded with

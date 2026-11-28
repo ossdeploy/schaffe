@@ -1,5 +1,5 @@
 // Takes the README/docs screenshots with Playwright against a running dev server.
-//   pnpm --filter @kollege/frontend screenshots            (BASE_URL defaults to http://localhost:6744)
+//   pnpm --filter @schaffe/frontend screenshots            (BASE_URL defaults to http://localhost:6744)
 // Env: BASE_URL, OUT_DIR (default ../../docs/screenshots), LOGIN_EMAIL (default hr.admin@nordlicht.example), ONLY (comma list)
 // Growth talk shots sign in as their own demo user (EMPLOYEE_EMAIL / MANAGER_EMAIL / HR_EMAIL; LOGIN_EMAIL is used for the rest).
 // Read-only: the script never writes data.
@@ -20,7 +20,7 @@ const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, d
 await ctx.addInitScript(() => {
   try {
     if (!sessionStorage.getItem('k-shot-init')) {
-      localStorage.setItem('kollege.theme', 'light');
+      localStorage.setItem('schaffe.theme', 'light');
       sessionStorage.setItem('k-shot-init', '1');
     }
   } catch {
@@ -43,18 +43,18 @@ const shot = async (name, opts = {}) => {
 
 // 1. login — sign out first (real backend: drops the cookie; dev-direct stub: flips its session)
 await page.goto(`${BASE}/login`);
-await page.evaluate(() => fetch('/api/auth/logout', { method: 'POST', headers: { 'X-Requested-With': 'kollege' } }).catch(() => {}));
+await page.evaluate(() => fetch('/api/auth/logout', { method: 'POST', headers: { 'X-Requested-With': 'schaffe' } }).catch(() => {}));
 await ctx.clearCookies();
 await page.goto(`${BASE}/login`);
 await settle();
 if (want('login')) await shot('login');
 
-// sign in (mock) — works for the real backend; in KOLLEGE_DEV_DIRECT mode the session is stubbed
+// sign in (mock) — works for the real backend; in SCHAFFE_DEV_DIRECT mode the session is stubbed
 let signedInAs = null;
 async function login(email) {
   if (signedInAs === email) return;
   if (signedInAs) {
-    await page.evaluate(() => fetch('/api/auth/logout', { method: 'POST', headers: { 'X-Requested-With': 'kollege' } }).catch(() => {}));
+    await page.evaluate(() => fetch('/api/auth/logout', { method: 'POST', headers: { 'X-Requested-With': 'schaffe' } }).catch(() => {}));
     await ctx.clearCookies();
   }
   await page.goto(`${BASE}/login`);
@@ -81,13 +81,13 @@ if (want('people')) {
 // 3. profile — demo manager (has reports, dotted lines, history)
 async function personIdByEmail(email) {
   return page.evaluate(async (e) => {
-    const r = await fetch(`/api/rest/people?select=id&email=eq.${encodeURIComponent(e)}`, { headers: { 'X-Requested-With': 'kollege' } });
+    const r = await fetch(`/api/rest/people?select=id&email=eq.${encodeURIComponent(e)}`, { headers: { 'X-Requested-With': 'schaffe' } });
     return (await r.json())[0]?.id;
   }, email);
 }
 async function unitIdByCode(code) {
   return page.evaluate(async (c) => {
-    const r = await fetch(`/api/rest/org_units?select=id&code=eq.${encodeURIComponent(c)}`, { headers: { 'X-Requested-With': 'kollege' } });
+    const r = await fetch(`/api/rest/org_units?select=id&code=eq.${encodeURIComponent(c)}`, { headers: { 'X-Requested-With': 'schaffe' } });
     return (await r.json())[0]?.id;
   }, code);
 }
@@ -140,7 +140,7 @@ if (want('search')) {
 
 // 7. dark mode
 if (want('dark')) {
-  await page.evaluate(() => localStorage.setItem('kollege.theme', 'dark'));
+  await page.evaluate(() => localStorage.setItem('schaffe.theme', 'dark'));
   await page.goto(`${BASE}/people`);
   await settle(1200);
   await shot('people-dark');
@@ -151,7 +151,7 @@ if (want('dark')) {
   await page.goto(`${BASE}/people/${id}`);
   await settle(1500);
   await shot('person-dark');
-  await page.evaluate(() => localStorage.setItem('kollege.theme', 'light'));
+  await page.evaluate(() => localStorage.setItem('schaffe.theme', 'light'));
 }
 
 // 8. mobile
@@ -169,7 +169,7 @@ const MANAGER = process.env.MANAGER_EMAIL ?? 'manager@nordlicht.example';
 const HR = process.env.HR_EMAIL ?? 'hr.admin@nordlicht.example';
 async function nextTalkOf(email) {
   return page.evaluate(async (e) => {
-    const h = { headers: { 'X-Requested-With': 'kollege' } };
+    const h = { headers: { 'X-Requested-With': 'schaffe' } };
     const p = await (await fetch(`/api/rest/people?select=id&email=eq.${encodeURIComponent(e)}`, h)).json();
     const t = await (
       await fetch(`/api/rest/growth_talks?select=id&person_id=eq.${p[0]?.id}&status=eq.scheduled&order=scheduled_at.asc&limit=1`, h)
@@ -191,11 +191,11 @@ if (want('growth-talks-my') || want('growth-talk') || want('growth-talk-dark')) 
     await shot('growth-talk', { fullPage: true });
   }
   if (talkId && want('growth-talk-dark')) {
-    await page.evaluate(() => localStorage.setItem('kollege.theme', 'dark'));
+    await page.evaluate(() => localStorage.setItem('schaffe.theme', 'dark'));
     await page.goto(`${BASE}/growth-talks/${talkId}`);
     await settle(1500);
     await shot('growth-talk-dark');
-    await page.evaluate(() => localStorage.setItem('kollege.theme', 'light'));
+    await page.evaluate(() => localStorage.setItem('schaffe.theme', 'light'));
   }
 }
 if (want('growth-talks-team')) {

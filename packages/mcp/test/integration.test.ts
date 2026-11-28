@@ -1,6 +1,6 @@
 /**
  * Integration tests against the live local stack (PostgREST on POSTGREST_URL, seeded with `pnpm mock`).
- * Run with `pnpm --filter @kollege/mcp test` (loads ../credentials/packages/mcp/.env.local).
+ * Run with `pnpm --filter @schaffe/mcp test` (loads ../credentials/packages/mcp/.env.local).
  */
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -32,7 +32,7 @@ async function call(client: Client, name: string, args: Record<string, unknown> 
 }
 
 describe('stdio server (pnpm mcp:stdio)', () => {
-  const client = new Client({ name: 'kollege-mcp-test', version: '0.0.0' });
+  const client = new Client({ name: 'schaffe-mcp-test', version: '0.0.0' });
 
   beforeAll(async () => {
     const transport = new StdioClientTransport({
@@ -272,7 +272,7 @@ describe('streamable HTTP handler (stateless, per-request token)', () => {
   let employeeId = '';
 
   async function serviceGet<T>(path: string): Promise<T> {
-    const token = signPostgrestJwt(secret as string, { role: 'kollege_service', sub: 'service:mcp-test' }).token;
+    const token = signPostgrestJwt(secret as string, { role: 'schaffe_service', sub: 'service:mcp-test' }).token;
     const res = await fetch(`${postgrestUrl}${path}`, { headers: { Authorization: `Bearer ${token}` } });
     expect(res.ok).toBe(true);
     return (await res.json()) as T;
@@ -292,9 +292,9 @@ describe('streamable HTTP handler (stateless, per-request token)', () => {
         const auth = req.headers.authorization ?? '';
         const token =
           auth === 'Bearer test-user'
-            ? signPostgrestJwt(secret, { role: 'kollege_employee', sub: 'test' }).token
+            ? signPostgrestJwt(secret, { role: 'schaffe_employee', sub: 'test' }).token
             : auth === 'Bearer employee'
-              ? signPostgrestJwt(secret, { role: 'kollege_employee', sub: employeeId, email: 'employee@nordlicht.example' }).token
+              ? signPostgrestJwt(secret, { role: 'schaffe_employee', sub: employeeId, email: 'employee@nordlicht.example' }).token
               : 'invalid';
         seenTokens.push(auth);
         const raw = Buffer.concat(chunks).toString('utf8');
@@ -309,7 +309,7 @@ describe('streamable HTTP handler (stateless, per-request token)', () => {
   });
 
   it('serves tools with the per-request user token', async () => {
-    const client = new Client({ name: 'kollege-mcp-http-test', version: '0.0.0' });
+    const client = new Client({ name: 'schaffe-mcp-http-test', version: '0.0.0' });
     await client.connect(
       new StreamableHTTPClientTransport(url, { requestInit: { headers: { Authorization: 'Bearer test-user' } } }),
     );
@@ -324,7 +324,7 @@ describe('streamable HTTP handler (stateless, per-request token)', () => {
   });
 
   it('get_growth_talk with the employee token returns the content of her own talk', async () => {
-    const client = new Client({ name: 'kollege-mcp-http-test', version: '0.0.0' });
+    const client = new Client({ name: 'schaffe-mcp-http-test', version: '0.0.0' });
     await client.connect(
       new StreamableHTTPClientTransport(url, { requestInit: { headers: { Authorization: 'Bearer employee' } } }),
     );
@@ -351,7 +351,7 @@ describe('streamable HTTP handler (stateless, per-request token)', () => {
   });
 
   it('an invalid token surfaces as a readable tool error', async () => {
-    const client = new Client({ name: 'kollege-mcp-http-test', version: '0.0.0' });
+    const client = new Client({ name: 'schaffe-mcp-http-test', version: '0.0.0' });
     await client.connect(new StreamableHTTPClientTransport(url));
     const res = (await client.callTool({ name: 'search', arguments: { q: 'x' } })) as CallToolResult;
     expect(res.isError).toBe(true);

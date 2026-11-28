@@ -44,10 +44,10 @@ importers:
       '@fastify/swagger-ui':
         specifier: ^6.1.5
         version: 6.1.5
-      '@kollege/mcp':
+      '@schaffe/mcp':
         specifier: workspace:*
         version: link:../mcp
-      '@kollege/shared':
+      '@schaffe/shared':
         specifier: workspace:*
         version: link:../shared
       fastify:
@@ -105,7 +105,7 @@ importers:
       '@faker-js/faker':
         specifier: ^10.6.0
         version: 10.6.0
-      '@kollege/shared':
+      '@schaffe/shared':
         specifier: workspace:*
         version: link:../shared
       knex:
@@ -139,7 +139,7 @@ importers:
       '@fontsource-variable/inter':
         specifier: ^5.3.0
         version: 5.3.0
-      '@kollege/shared':
+      '@schaffe/shared':
         specifier: workspace:*
         version: link:../shared
       '@tanstack/react-query':
@@ -197,7 +197,7 @@ importers:
 
   packages/mcp:
     dependencies:
-      '@kollege/shared':
+      '@schaffe/shared':
         specifier: workspace:*
         version: link:../shared
       '@modelcontextprotocol/sdk':

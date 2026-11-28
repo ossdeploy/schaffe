@@ -1,6 +1,6 @@
-# Kollege — implementation plan & contracts
+# Schaffe — implementation plan & contracts
 
-Kollege is an API-first HR tool for medium to large enterprises. This file is the single source of
+Schaffe is an API-first HR tool for medium to large enterprises. This file is the single source of
 truth for all contributors (human or agent). If code and this file disagree, fix one of them.
 
 ## 0. Scope of milestone 1 (done; milestone 2 = growth talks, see §10)
@@ -34,7 +34,7 @@ open positions + job board sync (LinkedIn, StepStone, …), goals & OKRs
 ## 2. Folder layout (mirrors ossdeploy_com)
 
 ```
-kollege/
+schaffe/
   credentials/                    ← NEVER inside src; mirrors repo paths
     packages/backend/.env.local
     packages/mcp/.env.local
@@ -43,13 +43,13 @@ kollege/
     package.json  pnpm-workspace.yaml  docker-compose.yml  tsconfig.base.json  .gitignore  README.md
     .env.example                  ← tracked templates next to where the env file "would" live
     docs/                         ← arc42-style docs, mermaid diagrams
-    scripts/credentials.ts        ← credentials dir helpers (KOLLEGE_CREDENTIALS_DIR, default ../credentials)
+    scripts/credentials.ts        ← credentials dir helpers (SCHAFFE_CREDENTIALS_DIR, default ../credentials)
     scripts/credentials-cli.ts    ← init | check | with-env <file>... -- <cmd> | path <file>
-    packages/shared/              ← @kollege/shared: zod schemas + TS types shared by all packages
-    packages/db/                  ← @kollege/db: knex migrations, mock data generator (pnpm mock)
-    packages/backend/             ← @kollege/backend: Fastify BFF, OIDC, PostgREST proxy
-    packages/mcp/                 ← @kollege/mcp: MCP server (stdio + streamable HTTP)
-    packages/frontend/            ← @kollege/frontend: Vite React SPA
+    packages/shared/              ← @schaffe/shared: zod schemas + TS types shared by all packages
+    packages/db/                  ← @schaffe/db: knex migrations, mock data generator (pnpm mock)
+    packages/backend/             ← @schaffe/backend: Fastify BFF, OIDC, PostgREST proxy
+    packages/mcp/                 ← @schaffe/mcp: MCP server (stdio + streamable HTTP)
+    packages/frontend/            ← @schaffe/frontend: Vite React SPA
 ```
 
 `.env` files are **never** created inside `src/`. `pnpm local:credentials:init` copies each tracked
@@ -65,8 +65,8 @@ keys whose example value is `__GENERATE__` with a random 48-char secret.
 | backend    | 6743 |
 | frontend   | 6744 (Vite proxies `/api` and `/mcp` → 6743) |
 
-Docker container names: `kollege-localhost-postgres`, `kollege-localhost-postgrest`.
-DB name `kollege_localhost`, owner user `kollege` / password `kollege` (dev only).
+Docker container names: `schaffe-localhost-postgres`, `schaffe-localhost-postgrest`.
+DB name `schaffe_localhost`, owner user `schaffe` / password `schaffe` (dev only).
 
 ## 4. Root scripts
 
@@ -80,10 +80,10 @@ DB name `kollege_localhost`, owner user `kollege` / password `kollege` (dev only
 | `pnpm local:postgres:migrate` / `:reset` / `:psql` | db |
 | `pnpm mcp:stdio` | MCP server over stdio (for Claude Code / desktop) |
 | `pnpm local:postgres:rollback` / `:seed` / `pnpm local:postgrest:reload` | last migration batch / mock seed only / NOTIFY pgrst + wait ready |
-| `pnpm local:jwt [role] [sub]` | print an HS256 PostgREST JWT (default `kollege_employee`, sub = `employee@` demo user) |
+| `pnpm local:jwt [role] [sub]` | print an HS256 PostgREST JWT (default `schaffe_employee`, sub = `employee@` demo user) |
 
-Root `.env.example` (→ `../credentials/.env.local`, used by compose and `@kollege/db`): `DATABASE_URL`,
-`KOLLEGE_AUTHENTICATOR_PASSWORD`, `PGRST_JWT_SECRET`, `POSTGREST_URL`. Compose is always run through
+Root `.env.example` (→ `../credentials/.env.local`, used by compose and `@schaffe/db`): `DATABASE_URL`,
+`SCHAFFE_AUTHENTICATOR_PASSWORD`, `PGRST_JWT_SECRET`, `POSTGREST_URL`. Compose is always run through
 `credentials-cli.ts with-env .env.local` (the `local:compose:*` scripts), so secrets are interpolated from there.
 `__GENERATE__` values are generated once per key name per `init` run; keys that already exist in another
 credentials file are reused, so `PGRST_JWT_SECRET` is identical in all three files (`credentials:check` verifies it).
@@ -91,21 +91,21 @@ credentials file are reused, so `PGRST_JWT_SECRET` is identical in all three fil
 ## 5. Database contract
 
 Schemas:
-- `kollege` — base tables (not exposed). RLS enabled on all tables.
+- `schaffe` — base tables (not exposed). RLS enabled on all tables.
 - `api` — the ONLY schema PostgREST exposes (`PGRST_DB_SCHEMAS=api`). Views (`security_invoker = true`)
-  and functions over `kollege`. Writes go through auto-updatable views where simple.
+  and functions over `schaffe`. Writes go through auto-updatable views where simple.
 - `audit` — change log.
 - `app_private` — backend-only tables (sessions). Not granted to PostgREST roles.
 
-Roles: `kollege_authenticator` (LOGIN, NOINHERIT, used by PostgREST), `kollege_anon` (nothing),
-`kollege_employee` (read all directory data), `kollege_hr` (read + write), `kollege_service`
+Roles: `schaffe_authenticator` (LOGIN, NOINHERIT, used by PostgREST), `schaffe_anon` (nothing),
+`schaffe_employee` (read all directory data), `schaffe_hr` (read + write), `schaffe_service`
 (read all, used by MCP/backend service calls). Role comes from JWT claim `role`.
 
 JWT for PostgREST: HS256 with secret `PGRST_JWT_SECRET` (≥ 32 chars), claims:
 `{ role, sub: <person uuid or "service:<name>">, email, name, groups: string[], exp }`.
 The audit trigger reads the actor from `current_setting('request.jwt.claims', true)::json`.
 
-### Base tables (kollege schema)
+### Base tables (schaffe schema)
 
 All have `id uuid primary key default gen_random_uuid()`, `created_at`, `updated_at timestamptz`
 (trigger-maintained) unless noted.
@@ -135,7 +135,7 @@ All have `id uuid primary key default gen_random_uuid()`, `created_at`, `updated
 `audit.change_log(id bigserial pk, occurred_at timestamptz default now(), txid bigint default txid_current(),
 actor_sub text, actor_email text, table_name text, row_id uuid, operation text (INSERT|UPDATE|DELETE),
 old_data jsonb, new_data jsonb, changed_fields text[])`. One generic trigger `audit.log_change()`
-attached AFTER INSERT/UPDATE/DELETE on every `kollege.*` table. Append-only (revoke update/delete).
+attached AFTER INSERT/UPDATE/DELETE on every `schaffe.*` table. Append-only (revoke update/delete).
 Mock seeding sets actor to `system:mock-seed`.
 
 ### API views & functions (api schema) — PostgREST surface
@@ -164,8 +164,8 @@ Status logic (computed, `current_date` based):
 - `api.headcount_timeline(months int default 24, org_unit_id uuid default null)` →
   setof `(month date, headcount int, joiners int, leavers int, employees int, contractors int)`.
 
-Grants: `kollege_employee`, `kollege_service`: SELECT on all api views + EXECUTE on functions.
-`kollege_hr`: additionally INSERT/UPDATE/DELETE on the writable views.
+Grants: `schaffe_employee`, `schaffe_service`: SELECT on all api views + EXECUTE on functions.
+`schaffe_hr`: additionally INSERT/UPDATE/DELETE on the writable views.
 
 ### Implementation notes (phase 1 — binding for other packages)
 
@@ -179,14 +179,14 @@ Grants: `kollege_employee`, `kollege_service`: SELECT on all api views + EXECUTE
   `manager_job_title`; `api.person_attributes.value_type`, `is_current`; `api.change_log.subject_person_id`,
   `subject_org_unit_id` (the person / unit a change is about — use these for profile and unit history).
 - `audit.change_log.row_id` for `org_unit_edges` (composite PK) is the `child_id`. Updates that change nothing but
-  `updated_at` are not logged. Actor fallback order: JWT `sub` → `kollege.actor` setting → `role:<jwt role>` → `db:<session user>`.
-  Direct DB sessions (not PostgREST) may set `kollege.occurred_at` to backdate (used by the mock seed only).
+  `updated_at` are not logged. Actor fallback order: JWT `sub` → `schaffe.actor` setting → `role:<jwt role>` → `db:<session user>`.
+  Direct DB sessions (not PostgREST) may set `schaffe.occurred_at` to backdate (used by the mock seed only).
 - `api.org_unit_descendants` / `api.org_unit_ancestors` / `api.management_chain` include the start node at depth 0.
 - `api.headcount_timeline`: one row per month (first day), oldest first; headcount as of month end (today for the
   current month); `employees` = everyone except contractors; with `org_unit_id`, people with a membership in that
   unit's subtree valid on the respective day.
 - `app_private.sessions(id text pk, sub, person_id uuid null → people, email, name, role check
-  kollege_employee|kollege_hr, groups text[], id_token, data jsonb, created_at, updated_at, expires_at)`.
+  schaffe_employee|schaffe_hr, groups text[], id_token, data jsonb, created_at, updated_at, expires_at)`.
 - Errors: cycle violations raise SQLSTATE `23514` (PostgREST → 400), overlap violations `23P01`, unique `23505` (409).
 
 ## 6. Mock data (packages/db)
@@ -205,10 +205,10 @@ Fictional enterprise **"Nordlicht Group"** (~900 people, ~80 org units):
 - Attribute definitions: `seniority` (enum), `employment_level` (number, %), `cost_center`,
   `work_model` (enum remote|hybrid|office), `languages` (text), `security_clearance` (boolean).
 - Locations: Berlin, Munich, Hamburg, Vienna, Zurich, Amsterdam, Lisbon, Remote.
-- Demo login users (mock auth), all real rows in `people`: `ceo@nordlicht.example` (kollege_employee,
-  top of the solid tree), `hr.admin@nordlicht.example` (kollege_hr), `manager@nordlicht.example`
-  (team lead with reports, kollege_employee), `employee@nordlicht.example` (kollege_employee).
-  The mock user list lives in `@kollege/shared` (`MOCK_USERS`) so db seed and backend agree.
+- Demo login users (mock auth), all real rows in `people`: `ceo@nordlicht.example` (schaffe_employee,
+  top of the solid tree), `hr.admin@nordlicht.example` (schaffe_hr), `manager@nordlicht.example`
+  (team lead with reports, schaffe_employee), `employee@nordlicht.example` (schaffe_employee).
+  The mock user list lives in `@schaffe/shared` (`MOCK_USERS`) so db seed and backend agree.
 - Seed also creates some audit history (a few updates: title changes, team moves) so profiles have history.
   Implemented: rows are inserted as `system:mock-seed`, backdated to ~3 weeks before they became valid; then
   ~130 history events (promotions, team moves, resignations of leaving/left employees, relocations, an org unit
@@ -223,7 +223,7 @@ Fastify on 6743. Env (`../credentials/packages/backend/.env.local`):
 (http://localhost:6744), `AUTH_MODE` (`oidc|mock`, default `mock` in example),
 `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_SCOPES` (default `openid profile email`),
 `OIDC_DISPLAY_NAME` (default `OSS Deploy`), `OIDC_GROUPS_CLAIM` (default `groups`),
-`OIDC_GROUP_HR` (default `kollege-hr`), `OIDC_CALLBACK_PATH` (default `/api/auth/callback`).
+`OIDC_GROUP_HR` (default `schaffe-hr`), `OIDC_CALLBACK_PATH` (default `/api/auth/callback`).
 
 OSS Deploy compatibility (matches other OSS Deploy deployables, e.g. Haben): Keycloak confidential
 client, authorization code flow **with PKCE S256**, discovery via `${OIDC_ISSUER}/.well-known/openid-configuration`,
@@ -237,14 +237,14 @@ Endpoints:
 - `POST /api/auth/logout` → `{ redirectUrl }`
 - `GET /api/me` → `{ sub, personId, email, name, role, groups }` or 401
 - `ALL /api/rest/*` → proxied to PostgREST with a short-lived JWT minted from the session
-  (role `kollege_hr` if user in `OIDC_GROUP_HR` group, else `kollege_employee`). Pass through
+  (role `schaffe_hr` if user in `OIDC_GROUP_HR` group, else `schaffe_employee`). Pass through
   query string, `Prefer`, `Range`, `Content-Profile` headers and `Content-Range` response header.
   Also accepts `Authorization: Bearer <OIDC access token>` (validated against issuer JWKS) for API clients.
-- `ALL /mcp` → MCP streamable HTTP (from @kollege/mcp), same auth as above.
+- `ALL /mcp` → MCP streamable HTTP (from @schaffe/mcp), same auth as above.
 - `GET /api/health`, `GET /api/docs` (swagger UI)
 
 Sessions: server-side in `app_private.sessions` (id, sub, person_id, email, name, role, groups, id_token,
-expires_at); httpOnly SameSite=Lax cookie `kollege_session` signed with `SESSION_SECRET`.
+expires_at); httpOnly SameSite=Lax cookie `schaffe_session` signed with `SESSION_SECRET`.
 User → person mapping: lower(email) = people.email.
 
 ### Implementation notes (backend — binding for frontend / MCP)
@@ -261,24 +261,24 @@ User → person mapping: lower(email) = people.email.
 - `GET /api/auth/login` in mock mode → 302 `${PUBLIC_BASE_URL}/login?returnTo=…`. `returnTo` must be a relative path
   (`/…`, no `//`, no `\`, no control chars/whitespace), otherwise `/`.
 - Callback failures redirect to `${PUBLIC_BASE_URL}/login?error=<login_expired|idp_error|login_failed|not_enabled>`.
-  Login transaction (state, nonce, PKCE verifier, returnTo) = signed httpOnly cookie `kollege_oidc`, Path = callback path, 10 min.
+  Login transaction (state, nonce, PKCE verifier, returnTo) = signed httpOnly cookie `schaffe_oidc`, Path = callback path, 10 min.
   Token endpoint auth: client_secret_post. Claims: id_token merged with UserInfo (UserInfo wins).
 - `POST /api/auth/mock-login {email, returnTo?}` → `{ me, returnTo }` (+ session cookie); 400 unknown e-mail, 404 in oidc mode.
   Mock sessions have `sub = "mock:<email>"`.
 - `POST /api/auth/logout` → `{ redirectUrl }`: oidc → `end_session_endpoint?post_logout_redirect_uri=${PUBLIC_BASE_URL}/login&client_id&id_token_hint`;
   mock → `${PUBLIC_BASE_URL}/login`. Idempotent.
 - `GET /api/me` → `{ sub, personId, email, name, role, groups, authMethod: session|oidc_bearer|postgrest_bearer, expiresAt|null }`.
-  `role` can be any `KollegeRole` for mock-mode PostgREST bearers (e.g. `kollege_service`).
+  `role` can be any `SchaffeRole` for mock-mode PostgREST bearers (e.g. `schaffe_service`).
 - Sessions: `app_private.sessions.id` = SHA-256 of the random cookie token (DB dump ≠ usable sessions), `data.authMode`.
   Expiry slides (written at most once a minute), capped at created_at + max age; expired rows are deleted at startup and every 15 min.
 - **CSRF**: every non-GET/HEAD/OPTIONS request without `Authorization: Bearer` that carries the session cookie or targets
-  `/api/auth/*` needs `X-Requested-With: kollege` **or** `Origin` = origin of `PUBLIC_BASE_URL` → else 403. The SPA should
-  always send `X-Requested-With: kollege` on writes.
+  `/api/auth/*` needs `X-Requested-With: schaffe` **or** `Origin` = origin of `PUBLIC_BASE_URL` → else 403. The SPA should
+  always send `X-Requested-With: schaffe` on writes.
 - PostgREST JWT `sub`: `personId`, else `oidc:<sub>` (mock sessions: `mock:<email>`). Cached per session/bearer, re-minted
   when < 1/3 of the lifetime is left. In mock mode a valid PostgREST JWT Bearer is forwarded unchanged.
 - Proxy also forwards `If-Match`/`If-None-Match` and returns `Preference-Applied`, `Content-Location`, `ETag`; a
   relative `Location`/`Content-Location` is rewritten to `/api/rest/…`. Upstream unreachable → 502.
-- `/mcp`: `createMcpHttpHandler({ postgrestUrl })` from `@kollege/mcp/http`, imported dynamically at startup; if the import
+- `/mcp`: `createMcpHttpHandler({ postgrestUrl })` from `@schaffe/mcp/http`, imported dynamically at startup; if the import
   fails the route is not registered (log line + `GET /api/health` → `mcp: false`). Fastify parses the JSON body, the
   route hijacks the reply and passes `(req.raw, res.raw, body, mintedJwt)`. The handler is stateless (POST only, GET/DELETE → 405).
 - `GET /api/health` → `{ status: ok|degraded, authMode, mcp, checks: { database, postgrest } }`, 503 when degraded.
@@ -289,8 +289,8 @@ User → person mapping: lower(email) = people.email.
 
 ## 8. MCP server (packages/mcp)
 
-Exports `createKollegeMcpServer(ctx: { postgrestUrl, token: () => Promise<string> })` and a stdio
-entry (`pnpm mcp:stdio`, mints a `kollege_service` JWT from `PGRST_JWT_SECRET`). All tools go through
+Exports `createSchaffeMcpServer(ctx: { postgrestUrl, token: () => Promise<string> })` and a stdio
+entry (`pnpm mcp:stdio`, mints a `schaffe_service` JWT from `PGRST_JWT_SECRET`). All tools go through
 PostgREST (API first), never directly to SQL. Tools (zod input schemas, read-only for milestone 1):
 `search`, `list_people` (filters: status, worker_type, org_unit_id, location, q, limit/offset),
 `get_person` (incl. memberships, reporting lines solid+dotted, direct reports, attributes),
@@ -322,7 +322,7 @@ Ant Design 6, light + dark theme toggle, echarts for all charts. Routes:
 
 - Structure mirrors ossdeploy_com: code-based TanStack Router (`src/router.tsx`), pages in `src/app/<route>/page.tsx`,
   all HTTP in `src/api/*` (TanStack Query hooks, query keys in `api/keys.ts`, typed PostgREST helper `rest<T>()`), row
-  types from `@kollege/shared`. Details: `packages/frontend/README.md`.
+  types from `@schaffe/shared`. Details: `packages/frontend/README.md`.
 - DAG layering: longest path over primary edges, **plus** secondary edges as constraints (target below source), so dashed
   matrix edges never point backwards (guilds whose secondary parent is a team land one layer further right). Rendered
   left-to-right (the leaf layer has ~45 units — too wide for top-down).
@@ -332,9 +332,9 @@ Ant Design 6, light + dark theme toggle, echarts for all charts. Routes:
   screens only (the status tag shows "Leaves/Left YYYY-MM-DD" anyway).
 - Profile reporting graph shows the immediate neighbourhood (solid + dotted managers → person → solid + dotted reports,
   max 30 each); the full management chain is the breadcrumb above it.
-- Dev without backend: `KOLLEGE_DEV_DIRECT=1` (`pnpm --filter @kollege/frontend dev:direct`) proxies `/api/rest` to
-  PostgREST with a `kollege_hr` token from `pnpm local:jwt` and stubs the auth endpoints.
-- Screenshots: `pnpm --filter @kollege/frontend screenshots` (Playwright, dev server must run) → `docs/screenshots/`.
+- Dev without backend: `SCHAFFE_DEV_DIRECT=1` (`pnpm --filter @schaffe/frontend dev:direct`) proxies `/api/rest` to
+  PostgREST with a `schaffe_hr` token from `pnpm local:jwt` and stubs the auth endpoints.
+- Screenshots: `pnpm --filter @schaffe/frontend screenshots` (Playwright, dev server must run) → `docs/screenshots/`.
 - Growth talks UI (milestone 2): `/growth-talks` (`?tab=my|team|org`) and `/growth-talks/$talkId`; editability derived from
   `my_relation`; per-section autosave via `rpc/set_growth_talk_section` (debounced, never overwrites the other party);
   content read-only once the talk is no longer `scheduled`; "My team" = coverage rows with a non-null `depth`; org stats
@@ -346,7 +346,7 @@ Ant Design 6, light + dark theme toggle, echarts for all charts. Routes:
 Recurring 1:1 development conversations between a person and a host (normally their solid
 manager). Growth talks are **sensitive**: least-privilege visibility is a hard requirement.
 
-### 10.1 Data model (kollege schema, migration `20260201000001_growth_talks.ts`)
+### 10.1 Data model (schaffe schema, migration `20260201000001_growth_talks.ts`)
 
 - `growth_talk_templates`: `name`, `description`, `sections jsonb` — ordered array of
   `{ key, title, prompt, owner: 'person'|'host'|'shared' }` (e.g. reflection, wins, strengths,
@@ -383,14 +383,14 @@ A talk `scheduled` more than 14 days in the past is reported as **overdue** (com
 Let `me` = JWT `sub` as uuid (person id; non-person subs see nothing as participants).
 - **Content** of a talk (prep, shared notes, summary, mood, action items):
   the person, the host, and the person's *current solid manager* (if different from host).
-  `kollege_hr` sees everything except private notes. `kollege_service` (MCP stdio) sees metadata
+  `schaffe_hr` sees everything except private notes. `schaffe_service` (MCP stdio) sees metadata
   and action item titles but NOT prep/notes/summary/mood (separate view, see below).
 - Prep (`person_prep`, `host_prep`) is visible only to its author until 3 days before
   `scheduled_at`; from then on to all content readers (CASE expressions in the view).
 - **Metadata** (dates, status, overdue, cadence, host) is additionally visible to everyone in the
   person's solid management chain (skip-levels) — via `api.growth_talk_coverage` (security definer,
   filtered by chain) — so leaders can see coverage without reading content.
-- **Writes** (role `kollege_employee` and `kollege_hr`):
+- **Writes** (role `schaffe_employee` and `schaffe_hr`):
   person: own `person_prep`, `shared_notes`, `mood`, `person_ack_at`, action items they own;
   host: `host_prep`, `shared_notes`, `summary`, `status`, `scheduled_at`, action items of the talk;
   the person's solid manager or HR: create/update/deactivate series (host must be a person);
@@ -470,15 +470,15 @@ Private notes are never read. Over HTTP the end user's token applies (e.g. `empl
 
 ### Implementation notes (growth talks DB — binding for backend / MCP / frontend)
 
-- Migration `20260201000001_growth_talks.ts`. Enums `kollege.growth_cadence`, `growth_talk_status`,
+- Migration `20260201000001_growth_talks.ts`. Enums `schaffe.growth_cadence`, `growth_talk_status`,
   `growth_action_item_status`; section owner (`person|host|shared`) lives in the template jsonb (validated by a check
   function). Text maps (`person_prep`, `host_prep`, `shared_notes`) are `{section_key: text}` objects, default `{}`.
   Constraints: `completed_at` is set iff status = completed, `done_at` iff item status ≠ open (both trigger-maintained);
   at most one default template; at most one *active* series per (person, template).
-- Helpers: `kollege.current_person_id()` (uuid JWT sub, else null), `request_role()` (JWT role, else current role — also
+- Helpers: `schaffe.current_person_id()` (uuid JWT sub, else null), `request_role()` (JWT role, else current role — also
   correct inside security definer functions), `is_hr()`, `solid_manager_of(p)`, `is_solid_manager_of(m, p)` (current solid
   line), `growth_talk_relation(person, host)` → `person|host|manager|hr|null` (in this precedence), all STABLE with
-  pinned `search_path`. `kollege.growth_scope(org_unit_id)` = visibility scope of coverage/stats.
+  pinned `search_path`. `schaffe.growth_scope(org_unit_id)` = visibility scope of coverage/stats.
 - **Views** (all `security_invoker`): `api.growth_talk_templates`, `api.growth_talk_series` (auto-updatable),
   `api.growth_talks` (INSTEAD OF insert/update/delete trigger → writes the base table with the caller's rights; only
   columns whose value changed in the PATCH are written, so masked prep columns are never overwritten),
@@ -487,11 +487,11 @@ Private notes are never read. Over HTTP the end user's token applies (e.g. `empl
   Additive columns: `growth_talks.prep_shared_at` (= scheduled_at − 3 days), `growth_talk_action_items.host_id`,
   coverage `primary_org_unit_id`, `next_talk_id`, `host_id`, `host_name`, `depth` (1 = direct report, null for HR/service
   rows outside the caller's own tree). Masked prep = `null` (not `{}`).
-- **Service masking**: `kollege_service` has *column-level* SELECT grants on `kollege.growth_talks` (no prep, notes,
-  summary, mood) and `kollege.growth_talk_action_items` (no details), and is granted only the `*_meta` views, templates,
+- **Service masking**: `schaffe_service` has *column-level* SELECT grants on `schaffe.growth_talks` (no prep, notes,
+  summary, mood) and `schaffe.growth_talk_action_items` (no details), and is granted only the `*_meta` views, templates,
   series, coverage and stats (avg_mood = null for the service). `api.growth_talks`, `api.growth_talk_action_items`,
   `api.growth_talk_private_notes` → 403 for the service. MCP must use the `_meta` views.
-- **RLS / write matrix** (base tables; HR = role kollege_hr; relation as above):
+- **RLS / write matrix** (base tables; HR = role schaffe_hr; relation as above):
 
   | table | read | insert | update | delete |
   |---|---|---|---|---|
@@ -518,7 +518,7 @@ Private notes are never read. Over HTTP the end user's token applies (e.g. `empl
   **propagate along the `carried_over_from_id` chain** (both directions), so a carried item has one state everywhere.
 - **Audit**: `audit.log_change()` (replaced, restored by down) stores `body: {"redacted": true}` for private notes
   (old and new; `changed_fields` still lists `body`), and sets `subject_person_id` of action items to the talk's person
-  (private notes: null). RLS on `audit.change_log`: rows of `growth_talk*` tables are visible only to kollege_hr
+  (private notes: null). RLS on `audit.change_log`: rows of `growth_talk*` tables are visible only to schaffe_hr
   (except private notes) and to the actor of the change; never to the service role. Non-growth rows unchanged.
   Note for the frontend: HR person histories (`subject_person_id`) now include `growth_talks`/`growth_talk_series`/
   `growth_talk_action_items` rows — filter by `table_name` if the profile history should stay directory-only.

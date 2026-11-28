@@ -46,7 +46,7 @@ function loggerOptions(env: Env): FastifyServerOptions['logger'] {
 export interface BuildAppOptions {
   /** inject a knex instance (tests); otherwise created from DATABASE_URL and destroyed on close */
   db?: Knex;
-  /** override the MCP handler (tests); `null` disables /mcp; default: dynamic import of @kollege/mcp/http */
+  /** override the MCP handler (tests); `null` disables /mcp; default: dynamic import of @schaffe/mcp/http */
   mcpHandler?: McpHttpHandler | null;
   /** interval of the expired-session cleanup (ms, 0 disables) */
   sessionCleanupIntervalMs?: number;
@@ -118,12 +118,12 @@ export async function buildApp(env: Env, opts: BuildAppOptions = {}): Promise<Fa
     if (!opts.db) await db.destroy();
   });
 
-  app.decorate('kollege', ctx);
+  app.decorate('schaffe', ctx);
   return app;
 }
 
 declare module 'fastify' {
   interface FastifyInstance {
-    kollege: AppContext;
+    schaffe: AppContext;
   }
 }

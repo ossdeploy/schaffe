@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { GrowthTalkStatsPoint } from '@kollege/shared';
+import type { GrowthTalkStatsPoint } from '@schaffe/shared';
 import { usePalette, useThemeMode } from '@/components/providers/theme-context';
 import { fmtMonth } from '@/lib/format';
 import { GROWTH_CHART } from '@/lib/growth';

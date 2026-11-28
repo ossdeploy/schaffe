@@ -3,7 +3,7 @@
  * packages/db/src/jwt.ts (node:crypto, no dependency), plus verification for dev bearer tokens.
  */
 import crypto from 'node:crypto';
-import { postgrestJwtClaimsSchema, type PostgrestJwtClaims } from '@kollege/shared';
+import { postgrestJwtClaimsSchema, type PostgrestJwtClaims } from '@schaffe/shared';
 
 const b64url = (input: string | Buffer): string => Buffer.from(input).toString('base64url');
 

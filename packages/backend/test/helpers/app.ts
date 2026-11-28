@@ -33,4 +33,4 @@ export const cookieHeader = (cookies: Record<string, string>): string =>
     .map(([k, v]) => `${k}=${v}`)
     .join('; ');
 
-export const CSRF = { 'x-requested-with': 'kollege' };
+export const CSRF = { 'x-requested-with': 'schaffe' };

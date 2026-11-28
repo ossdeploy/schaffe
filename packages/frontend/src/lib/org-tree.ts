@@ -1,4 +1,4 @@
-import { ORG_UNIT_KINDS, type OrgUnit } from '@kollege/shared';
+import { ORG_UNIT_KINDS, type OrgUnit } from '@schaffe/shared';
 
 export interface OrgTreeNode {
   unit: OrgUnit;

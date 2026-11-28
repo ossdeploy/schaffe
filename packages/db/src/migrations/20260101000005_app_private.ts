@@ -6,10 +6,10 @@ export async function up(knex: Knex): Promise<void> {
     create table app_private.sessions (
       id text primary key,
       sub text not null,
-      person_id uuid references kollege.people (id) on delete set null,
+      person_id uuid references schaffe.people (id) on delete set null,
       email text,
       name text,
-      role text not null check (role in ('kollege_employee', 'kollege_hr')),
+      role text not null check (role in ('schaffe_employee', 'schaffe_hr')),
       groups text[] not null default '{}',
       id_token text,
       data jsonb not null default '{}',
@@ -20,7 +20,7 @@ export async function up(knex: Knex): Promise<void> {
     create index sessions_expires_at on app_private.sessions (expires_at);
     create index sessions_sub on app_private.sessions (sub);
     create trigger sessions_set_updated_at before update on app_private.sessions
-      for each row execute function kollege.set_updated_at();
+      for each row execute function schaffe.set_updated_at();
     revoke all on app_private.sessions from public;
   `);
 }

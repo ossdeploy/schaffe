@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { HeadcountPoint } from '@kollege/shared';
+import type { HeadcountPoint } from '@schaffe/shared';
 import { rest } from './client';
 import { qk } from './keys';
 

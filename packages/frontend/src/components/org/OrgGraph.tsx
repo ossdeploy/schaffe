@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useMemo } from 'react';
-import { ORG_UNIT_KINDS, type OrgUnit, type OrgUnitEdge, type OrgUnitKind } from '@kollege/shared';
+import { ORG_UNIT_KINDS, type OrgUnit, type OrgUnitEdge, type OrgUnitKind } from '@schaffe/shared';
 import { LayeredGraph, type GraphEdge, type GraphNode } from '@/components/charts/LayeredGraph';
 import { KIND_META } from '@/lib/colors';
 import { fmtNumber } from '@/lib/format';

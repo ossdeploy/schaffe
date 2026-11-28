@@ -1,4 +1,4 @@
-import { MOCK_USERS } from '@kollege/shared';
+import { MOCK_USERS } from '@schaffe/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { AppContext } from '../context.js';
@@ -128,7 +128,7 @@ export const authRoutes: FastifyPluginAsyncZod<{ ctx: AppContext }> = async (app
         summary: 'OIDC redirect URI',
         description:
           `Registered at the IdP as \`\${PUBLIC_BASE_URL}${env.OIDC_CALLBACK_PATH}\`. Verifies state, nonce and PKCE, creates the ` +
-          'server-side session (cookie `kollege_session`) and redirects to `returnTo`. On any failure it redirects to ' +
+          'server-side session (cookie `schaffe_session`) and redirects to `returnTo`. On any failure it redirects to ' +
           '`/login?error=<code>` (codes: `login_expired`, `idp_error`, `login_failed`, `not_enabled`).',
         querystring: callbackQuerySchema,
         response: { 302: redirectSchema, 500: errors[500] },
@@ -184,9 +184,9 @@ export const authRoutes: FastifyPluginAsyncZod<{ ctx: AppContext }> = async (app
         tags: ['auth'],
         summary: 'Demo login (AUTH_MODE=mock only)',
         description:
-          'Logs in as one of the MOCK_USERS (role taken from that list) and sets the `kollege_session` cookie. ' +
-          'Requires `X-Requested-With: kollege` (CSRF). 404 when AUTH_MODE=oidc.',
-        headers: z.object({ 'x-requested-with': z.string().optional().describe('must be `kollege` (CSRF protection)') }).loose(),
+          'Logs in as one of the MOCK_USERS (role taken from that list) and sets the `schaffe_session` cookie. ' +
+          'Requires `X-Requested-With: schaffe` (CSRF). 404 when AUTH_MODE=oidc.',
+        headers: z.object({ 'x-requested-with': z.string().optional().describe('must be `schaffe` (CSRF protection)') }).loose(),
         body: mockLoginBodySchema,
         response: { 200: mockLoginResponseSchema, 400: errors[400], 403: errors[403], 404: errors[404], 500: errors[500] },
       },
@@ -223,8 +223,8 @@ export const authRoutes: FastifyPluginAsyncZod<{ ctx: AppContext }> = async (app
         description:
           'Deletes the server-side session and clears the cookie. Returns where the browser should navigate next: the IdP ' +
           '`end_session_endpoint` with `id_token_hint` + `post_logout_redirect_uri=${PUBLIC_BASE_URL}/login` (oidc, RP-initiated ' +
-          'logout) or `/login` (mock). Requires `X-Requested-With: kollege` (CSRF). Idempotent.',
-        headers: z.object({ 'x-requested-with': z.string().optional().describe('must be `kollege` (CSRF protection)') }).loose(),
+          'logout) or `/login` (mock). Requires `X-Requested-With: schaffe` (CSRF). Idempotent.',
+        headers: z.object({ 'x-requested-with': z.string().optional().describe('must be `schaffe` (CSRF protection)') }).loose(),
         response: { 200: logoutResponseSchema, 403: errors[403], 500: errors[500] },
       },
     },

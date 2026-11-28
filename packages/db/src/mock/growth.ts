@@ -7,13 +7,13 @@
  * — series created by the manager, talks inserted (as the recurrence trigger would: by whoever completed /
  * cancelled the previous talk), preps by person and host, completion by the host, mood / acknowledgement by the
  * person, misses flipped by the HR admin, action items resolved by their owner — through a temporary plpgsql
- * function that sets kollege.actor / kollege.occurred_at per event. So the real audit trigger writes a backdated
+ * function that sets schaffe.actor / schaffe.occurred_at per event. So the real audit trigger writes a backdated
  * change log with the right actors (private note bodies redacted), at a few thousand events per round trip.
- * The automatic recurrence is switched off for the seed (kollege.skip_growth_recurrence) because the plan
+ * The automatic recurrence is switched off for the seed (schaffe.skip_growth_recurrence) because the plan
  * already contains every talk.
  */
 import type { Knex } from 'knex';
-import type { GrowthCadence } from '@kollege/shared';
+import type { GrowthCadence } from '@schaffe/shared';
 import { UNITS, type Discipline } from './data.js';
 import {
   FAMILIES,
@@ -89,7 +89,7 @@ const isoMin = (a: string, b: string) => (a < b ? a : b);
 const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 /** Sat → Fri, Sun → Mon */
 const weekdayOnly = (date: string) => (weekday(date) === 6 ? addDays(date, -1) : weekday(date) === 0 ? addDays(date, 1) : date);
-/** date + months, moved to the same weekday (±3 days) — mirrors kollege.next_growth_occurrence */
+/** date + months, moved to the same weekday (±3 days) — mirrors schaffe.next_growth_occurrence */
 const shiftSameWeekday = (date: string, months: number) => {
   const d = addMonths(date, months);
   return addDays(d, ((weekday(date) - weekday(d) + 10) % 7) - 3);
@@ -330,25 +330,25 @@ export async function seedGrowthTalks(trx: Knex.Transaction, input: GrowthSeedIn
   const managerId = demo['manager@nordlicht.example']!;
 
   const actors = new Map<string, Actor>();
-  for (const r of (await trx.raw(`select id, given_name, email::text as email from kollege.people`)).rows as { id: string; given_name: string; email: string }[]) {
+  for (const r of (await trx.raw(`select id, given_name, email::text as email from schaffe.people`)).rows as { id: string; given_name: string; email: string }[]) {
     actors.set(r.id, { id: r.id, email: r.email, given: r.given_name });
   }
   const hr = actors.get(input.hrAdmin.id)!;
   const people: Person[] = ((await trx.raw(`
     select p.id, p.start_date::text as start_date, r.manager_id, r.valid_from::text as line_from, u.code as unit_code,
       coalesce(m.role = 'lead', false) as is_lead
-    from kollege.people p
-    join kollege.reporting_lines r on r.person_id = p.id and r.line_type = 'solid' and kollege.is_current(r.valid_from, r.valid_to)
-    left join kollege.memberships m on m.person_id = p.id and m.is_primary and kollege.is_current(m.valid_from, m.valid_to)
-    left join kollege.org_units u on u.id = m.org_unit_id
-    where kollege.person_status(p.start_date, p.end_date) in ('active', 'leaving') and p.worker_type <> 'contractor'
+    from schaffe.people p
+    join schaffe.reporting_lines r on r.person_id = p.id and r.line_type = 'solid' and schaffe.is_current(r.valid_from, r.valid_to)
+    left join schaffe.memberships m on m.person_id = p.id and m.is_primary and schaffe.is_current(m.valid_from, m.valid_to)
+    left join schaffe.org_units u on u.id = m.org_unit_id
+    where schaffe.person_status(p.start_date, p.end_date) in ('active', 'leaving') and p.worker_type <> 'contractor'
     order by p.employee_number`)).rows as { id: string; start_date: string; manager_id: string; line_from: string; unit_code: string | null; is_lead: boolean }[])
     .map((r) => ({
       ...actors.get(r.id)!, startDate: r.start_date, managerId: r.manager_id, lineFrom: r.line_from, unitCode: r.unit_code,
       isLead: r.is_lead, family: FAMILY_OF[unitDiscipline(r.unit_code)],
     }));
   const prevLine = (await trx.raw(
-    `select manager_id, valid_from::text as valid_from, valid_to::text as valid_to from kollege.reporting_lines
+    `select manager_id, valid_from::text as valid_from, valid_to::text as valid_to from schaffe.reporting_lines
      where person_id = ? and line_type = 'solid' and valid_to < current_date order by valid_to desc limit 1`,
     [employeeId],
   )).rows[0] as { manager_id: string; valid_from: string; valid_to: string } | undefined;
@@ -407,10 +407,10 @@ export async function seedGrowthTalks(trx: Knex.Transaction, input: GrowthSeedIn
 
   // templates (HR admin, before the oldest series)
   const firstEvent = plan.events.reduce((min, e) => (e.t < min ? e.t : min), plan.limit);
-  await trx.raw(`select set_config('kollege.actor', ?, true), set_config('kollege.actor_email', ?, true), set_config('kollege.occurred_at', ?, true)`, [
+  await trx.raw(`select set_config('schaffe.actor', ?, true), set_config('schaffe.actor_email', ?, true), set_config('schaffe.occurred_at', ?, true)`, [
     hr.id, hr.email, plusMinutes(firstEvent, -60 * 24 * 14),
   ]);
-  await trx('kollege.growth_talk_templates').insert(
+  await trx('schaffe.growth_talk_templates').insert(
     (Object.keys(GROWTH_TEMPLATES) as TemplateKey[]).map((key) => ({
       id: plan.templateIds[key], name: GROWTH_TEMPLATES[key].name, description: GROWTH_TEMPLATES[key].description,
       sections: JSON.stringify(GROWTH_TEMPLATES[key].sections), is_default: GROWTH_TEMPLATES[key].isDefault, archived: false,
@@ -418,9 +418,9 @@ export async function seedGrowthTalks(trx: Knex.Transaction, input: GrowthSeedIn
     })),
   );
 
-  await trx.raw(`select set_config('kollege.skip_growth_recurrence', 'on', true)`);
+  await trx.raw(`select set_config('schaffe.skip_growth_recurrence', 'on', true)`);
   await trx.raw(String.raw`
-    create or replace function pg_temp.kollege_growth_seed(events jsonb) returns void
+    create or replace function pg_temp.schaffe_growth_seed(events jsonb) returns void
       language plpgsql
       as $$
       declare
@@ -428,53 +428,53 @@ export async function seedGrowthTalks(trx: Knex.Transaction, input: GrowthSeedIn
         r jsonb;
       begin
         for e in select value from jsonb_array_elements(events) loop
-          perform set_config('kollege.actor', e ->> 'a', true), set_config('kollege.actor_email', e ->> 'm', true),
-                  set_config('kollege.occurred_at', e ->> 't', true);
+          perform set_config('schaffe.actor', e ->> 'a', true), set_config('schaffe.actor_email', e ->> 'm', true),
+                  set_config('schaffe.occurred_at', e ->> 't', true);
           r := (e -> 'r') || jsonb_build_object('created_at', e ->> 't', 'updated_at', e ->> 't');
           case e ->> 'k'
             when 'series' then
-              insert into kollege.growth_talk_series select * from jsonb_populate_record(null::kollege.growth_talk_series, r);
+              insert into schaffe.growth_talk_series select * from jsonb_populate_record(null::schaffe.growth_talk_series, r);
             when 'talk' then
-              insert into kollege.growth_talks select * from jsonb_populate_record(null::kollege.growth_talks, r);
+              insert into schaffe.growth_talks select * from jsonb_populate_record(null::schaffe.growth_talks, r);
             when 'item' then
-              insert into kollege.growth_talk_action_items select * from jsonb_populate_record(null::kollege.growth_talk_action_items, r);
+              insert into schaffe.growth_talk_action_items select * from jsonb_populate_record(null::schaffe.growth_talk_action_items, r);
             when 'note' then
-              insert into kollege.growth_talk_private_notes select * from jsonb_populate_record(null::kollege.growth_talk_private_notes, r);
+              insert into schaffe.growth_talk_private_notes select * from jsonb_populate_record(null::schaffe.growth_talk_private_notes, r);
             when 'talk_u' then
-              update kollege.growth_talks t
+              update schaffe.growth_talks t
               set (status, completed_at, person_prep, host_prep, shared_notes, summary, mood, person_ack_at) = (
                 select x.status, x.completed_at, x.person_prep, x.host_prep, x.shared_notes, x.summary, x.mood, x.person_ack_at
                 from jsonb_populate_record(t, e -> 'r') x)
               where t.id = (e ->> 'id')::uuid;
             when 'item_u' then
-              update kollege.growth_talk_action_items a
+              update schaffe.growth_talk_action_items a
               set (status, done_at) = (select x.status, x.done_at from jsonb_populate_record(a, e -> 'r') x)
               where a.id = (e ->> 'id')::uuid;
             when 'series_u' then
-              update kollege.growth_talk_series s
+              update schaffe.growth_talk_series s
               set (active, ends_on) = (select x.active, x.ends_on from jsonb_populate_record(s, e -> 'r') x)
               where s.id = (e ->> 'id')::uuid;
           end case;
         end loop;
       end $$`);
   for (let i = 0; i < plan.events.length; i += EVENT_BATCH) {
-    await trx.raw(`select pg_temp.kollege_growth_seed(?::jsonb)`, [JSON.stringify(plan.events.slice(i, i + EVENT_BATCH))]);
+    await trx.raw(`select pg_temp.schaffe_growth_seed(?::jsonb)`, [JSON.stringify(plan.events.slice(i, i + EVENT_BATCH))]);
   }
-  await trx.raw(`drop function pg_temp.kollege_growth_seed(jsonb)`);
-  await trx.raw(`select set_config('kollege.skip_growth_recurrence', '', true)`);
+  await trx.raw(`drop function pg_temp.schaffe_growth_seed(jsonb)`);
+  await trx.raw(`select set_config('schaffe.skip_growth_recurrence', '', true)`);
 
   const n = async (sql: string) => Number(((await trx.raw(sql)) as { rows: { n: string }[] }).rows[0]!.n);
   return {
     growth_events: plan.events.length,
-    growth_series: await n(`select count(*) n from kollege.growth_talk_series`),
-    growth_talks: await n(`select count(*) n from kollege.growth_talks`),
-    completed: await n(`select count(*) n from kollege.growth_talks where status = 'completed'`),
-    cancelled: await n(`select count(*) n from kollege.growth_talks where status = 'cancelled'`),
-    missed: await n(`select count(*) n from kollege.growth_talks where status = 'missed'`),
-    scheduled: await n(`select count(*) n from kollege.growth_talks where status = 'scheduled'`),
-    overdue: await n(`select count(*) n from kollege.growth_talks where status = 'scheduled' and scheduled_at < now() - interval '14 days'`),
-    action_items: await n(`select count(*) n from kollege.growth_talk_action_items`),
-    open_items: await n(`select count(*) n from kollege.growth_talk_action_items where status = 'open'`),
-    private_notes: await n(`select count(*) n from kollege.growth_talk_private_notes`),
+    growth_series: await n(`select count(*) n from schaffe.growth_talk_series`),
+    growth_talks: await n(`select count(*) n from schaffe.growth_talks`),
+    completed: await n(`select count(*) n from schaffe.growth_talks where status = 'completed'`),
+    cancelled: await n(`select count(*) n from schaffe.growth_talks where status = 'cancelled'`),
+    missed: await n(`select count(*) n from schaffe.growth_talks where status = 'missed'`),
+    scheduled: await n(`select count(*) n from schaffe.growth_talks where status = 'scheduled'`),
+    overdue: await n(`select count(*) n from schaffe.growth_talks where status = 'scheduled' and scheduled_at < now() - interval '14 days'`),
+    action_items: await n(`select count(*) n from schaffe.growth_talk_action_items`),
+    open_items: await n(`select count(*) n from schaffe.growth_talk_action_items where status = 'open'`),
+    private_notes: await n(`select count(*) n from schaffe.growth_talk_private_notes`),
   };
 }

@@ -22,7 +22,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { Alert, App, Button, Card, Col, Dropdown, Row, Skeleton, Space, Tag, Tooltip } from 'antd';
 import type { MenuProps } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
-import type { GrowthTalk, GrowthTalkTemplate, GrowthTalkTextField, GrowthTemplateSection } from '@kollege/shared';
+import type { GrowthTalk, GrowthTalkTemplate, GrowthTalkTextField, GrowthTemplateSection } from '@schaffe/shared';
 import { useMe } from '@/api/auth';
 import { usePatchTalk, useSeries, useSeriesTalks, useTalk, useTalkActionItems, useTemplates } from '@/api/growth';
 import { ActionItems } from '@/components/growth/ActionItems';

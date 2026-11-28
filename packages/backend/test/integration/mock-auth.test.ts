@@ -18,7 +18,7 @@ describe.skipIf(!hasLiveEnv)('mock auth + PostgREST proxy (live stack)', () => {
     const res = await app.inject({ method: 'POST', url: '/api/auth/mock-login', headers: CSRF, payload: { email } });
     expect(res.statusCode, res.body).toBe(200);
     const cookie = cookieHeader(cookiesFrom(res));
-    expect(cookie).toMatch(/^kollege_session=/);
+    expect(cookie).toMatch(/^schaffe_session=/);
     return { cookie, personId: res.json().me.personId };
   }
 
@@ -45,7 +45,7 @@ describe.skipIf(!hasLiveEnv)('mock auth + PostgREST proxy (live stack)', () => {
       sub: 'mock:employee@nordlicht.example',
       email: 'employee@nordlicht.example',
       name: 'Mia Schulz',
-      role: 'kollege_employee',
+      role: 'schaffe_employee',
       authMethod: 'session',
     });
     expect(me.json().personId).toMatch(/^[0-9a-f-]{36}$/);
@@ -91,7 +91,7 @@ describe.skipIf(!hasLiveEnv)('mock auth + PostgREST proxy (live stack)', () => {
     expect(rest.headers['www-authenticate']).toContain('Bearer');
     expect((await app.inject({ method: 'GET', url: '/api/me' })).statusCode).toBe(401);
     // tampered cookie signature
-    const tampered = await app.inject({ method: 'GET', url: '/api/me', headers: { cookie: 'kollege_session=abc.def' } });
+    const tampered = await app.inject({ method: 'GET', url: '/api/me', headers: { cookie: 'schaffe_session=abc.def' } });
     expect(tampered.statusCode).toBe(401);
     // invalid bearer never falls back to the cookie
     const bad = await app.inject({ method: 'GET', url: '/api/rest/people?limit=1', headers: { authorization: 'Bearer nope' } });
@@ -129,7 +129,7 @@ describe.skipIf(!hasLiveEnv)('mock auth + PostgREST proxy (live stack)', () => {
   it('hr.admin PATCH succeeds and change_log records hr.admin as actor', async () => {
     const { cookie, personId: hrPersonId } = await login('hr.admin@nordlicht.example');
     const me = await app.inject({ method: 'GET', url: '/api/me', headers: { cookie } });
-    expect(me.json().role).toBe('kollege_hr');
+    expect(me.json().role).toBe('schaffe_hr');
     const newTitle = `${originalTitle} (test ${Date.now()})`;
     try {
       const res = await app.inject({
@@ -183,19 +183,19 @@ describe.skipIf(!hasLiveEnv)('mock auth + PostgREST proxy (live stack)', () => {
     const out = await app.inject({ method: 'POST', url: '/api/auth/logout', headers: { cookie, ...CSRF } });
     expect(out.statusCode).toBe(200);
     expect(out.json()).toEqual({ redirectUrl: 'http://localhost:6744/login' });
-    expect(String(out.headers['set-cookie'])).toMatch(/kollege_session=;/);
+    expect(String(out.headers['set-cookie'])).toMatch(/schaffe_session=;/);
     expect((await app.inject({ method: 'GET', url: '/api/me', headers: { cookie } })).statusCode).toBe(401);
     expect((await app.inject({ method: 'GET', url: '/api/rest/people?limit=1', headers: { cookie } })).statusCode).toBe(401);
   });
 
   it('mock mode accepts a PostgREST JWT as bearer (dev convenience), no CSRF needed', async () => {
-    const token = signPostgrestJwt(process.env.PGRST_JWT_SECRET!, { role: 'kollege_service', sub: 'service:test' }, 60);
+    const token = signPostgrestJwt(process.env.PGRST_JWT_SECRET!, { role: 'schaffe_service', sub: 'service:test' }, 60);
     const res = await app.inject({ method: 'GET', url: '/api/rest/org_units?limit=1&select=id,code', headers: { authorization: `Bearer ${token}` } });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toHaveLength(1);
     const me = await app.inject({ method: 'GET', url: '/api/me', headers: { authorization: `Bearer ${token}` } });
-    expect(me.json()).toMatchObject({ sub: 'service:test', role: 'kollege_service', personId: null, authMethod: 'postgrest_bearer' });
-    const wrong = signPostgrestJwt('z'.repeat(48), { role: 'kollege_hr', sub: 'x' }, 60);
+    expect(me.json()).toMatchObject({ sub: 'service:test', role: 'schaffe_service', personId: null, authMethod: 'postgrest_bearer' });
+    const wrong = signPostgrestJwt('z'.repeat(48), { role: 'schaffe_hr', sub: 'x' }, 60);
     expect((await app.inject({ method: 'GET', url: '/api/me', headers: { authorization: `Bearer ${wrong}` } })).statusCode).toBe(401);
   });
 
@@ -222,7 +222,7 @@ describe.skipIf(!hasLiveEnv)('mock auth + PostgREST proxy (live stack)', () => {
   });
 
   it('sets Secure on the session cookie when PUBLIC_BASE_URL is https', async () => {
-    const httpsApp = await testApp({ PUBLIC_BASE_URL: 'https://kollege.example.com' });
+    const httpsApp = await testApp({ PUBLIC_BASE_URL: 'https://schaffe.example.com' });
     try {
       const res = await httpsApp.inject({ method: 'POST', url: '/api/auth/mock-login', headers: CSRF, payload: { email: 'ceo@nordlicht.example' } });
       expect(String(res.headers['set-cookie'])).toContain('Secure');

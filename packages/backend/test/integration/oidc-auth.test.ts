@@ -1,13 +1,13 @@
 /**
  * Full OIDC flow against an in-test OpenID Provider (Keycloak-shaped): login → IdP authorize → callback
- * (state + nonce + PKCE S256) → session → /api/me, groups → kollege_hr, RP-initiated logout, bearer access tokens.
+ * (state + nonce + PKCE S256) → session → /api/me, groups → schaffe_hr, RP-initiated logout, bearer access tokens.
  */
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cookieHeader, cookiesFrom, CSRF, hasLiveEnv, testApp } from '../helpers/app.js';
 import { startFakeOidc, type FakeOidc, type FakeUser } from '../helpers/fake-oidc.js';
 
-const HR_USER: FakeUser = { sub: 'kc-hr-1', email: 'HR.Admin@nordlicht.example', name: 'Lena Hoffmann', groups: ['/kollege-hr', 'other'] };
+const HR_USER: FakeUser = { sub: 'kc-hr-1', email: 'HR.Admin@nordlicht.example', name: 'Lena Hoffmann', groups: ['/schaffe-hr', 'other'] };
 const STRANGER: FakeUser = { sub: 'kc-x-2', email: 'stranger@elsewhere.example', name: 'Stranger', groups: [] };
 
 describe.skipIf(!hasLiveEnv)('OIDC login (fake IdP + live stack)', () => {
@@ -37,8 +37,8 @@ describe.skipIf(!hasLiveEnv)('OIDC login (fake IdP + live stack)', () => {
     expect(login.statusCode).toBe(302);
     const authorizeUrl = new URL(login.headers.location as string);
     const txCookie = cookiesFrom(login);
-    expect(txCookie.kollege_oidc).toBeDefined();
-    expect(String(login.headers['set-cookie'])).toMatch(/kollege_oidc=.*Path=\/api\/auth\/callback.*HttpOnly/);
+    expect(txCookie.schaffe_oidc).toBeDefined();
+    expect(String(login.headers['set-cookie'])).toMatch(/schaffe_oidc=.*Path=\/api\/auth\/callback.*HttpOnly/);
 
     const authorize = await fetch(authorizeUrl, { redirect: 'manual' });
     expect(authorize.status).toBe(302);
@@ -50,7 +50,7 @@ describe.skipIf(!hasLiveEnv)('OIDC login (fake IdP + live stack)', () => {
       url: `${callbackUrl.pathname}${callbackUrl.search}`,
       headers: { cookie: cookieHeader(txCookie) },
     });
-    return { authorizeUrl, callback, cookie: cookieHeader({ kollege_session: cookiesFrom(callback).kollege_session ?? '' }) };
+    return { authorizeUrl, callback, cookie: cookieHeader({ schaffe_session: cookiesFrom(callback).schaffe_session ?? '' }) };
   }
 
   it('GET /api/auth/config shows the SSO button label', async () => {
@@ -64,7 +64,7 @@ describe.skipIf(!hasLiveEnv)('OIDC login (fake IdP + live stack)', () => {
     expect(url.origin + url.pathname).toBe(`${idp.issuer}/protocol/openid-connect/auth`);
     const p = url.searchParams;
     expect(p.get('response_type')).toBe('code');
-    expect(p.get('client_id')).toBe('kollege');
+    expect(p.get('client_id')).toBe('schaffe');
     expect(p.get('redirect_uri')).toBe('http://localhost:6744/api/auth/callback');
     expect(p.get('scope')).toBe('openid profile email');
     expect(p.get('code_challenge_method')).toBe('S256');
@@ -73,7 +73,7 @@ describe.skipIf(!hasLiveEnv)('OIDC login (fake IdP + live stack)', () => {
     expect(p.get('nonce')).toBeTruthy();
   });
 
-  it('login → callback → /api/me with HR group → kollege_hr, person matched by lower(email)', async () => {
+  it('login → callback → /api/me with HR group → schaffe_hr, person matched by lower(email)', async () => {
     const { callback, cookie } = await loginAs(HR_USER, '/people/abc?tab=history');
     expect(callback.statusCode).toBe(302);
     expect(callback.headers.location).toBe('http://localhost:6744/people/abc?tab=history');
@@ -86,8 +86,8 @@ describe.skipIf(!hasLiveEnv)('OIDC login (fake IdP + live stack)', () => {
       sub: 'kc-hr-1',
       email: 'hr.admin@nordlicht.example',
       name: 'Lena Hoffmann',
-      role: 'kollege_hr',
-      groups: ['/kollege-hr', 'other'],
+      role: 'schaffe_hr',
+      groups: ['/schaffe-hr', 'other'],
       authMethod: 'session',
     });
     expect(me.json().personId).toMatch(/^[0-9a-f-]{36}$/);
@@ -103,17 +103,17 @@ describe.skipIf(!hasLiveEnv)('OIDC login (fake IdP + live stack)', () => {
     const end = new URL(out.json().redirectUrl);
     expect(end.origin + end.pathname).toBe(`${idp.issuer}/protocol/openid-connect/logout`);
     expect(end.searchParams.get('post_logout_redirect_uri')).toBe('http://localhost:6744/login');
-    expect(end.searchParams.get('client_id')).toBe('kollege');
+    expect(end.searchParams.get('client_id')).toBe('schaffe');
     expect(end.searchParams.get('id_token_hint')?.split('.')).toHaveLength(3);
     expect((await app.inject({ method: 'GET', url: '/api/me', headers: { cookie } })).statusCode).toBe(401);
   });
 
-  it('user without person row and without groups → kollege_employee, personId null', async () => {
+  it('user without person row and without groups → schaffe_employee, personId null', async () => {
     const { callback, cookie } = await loginAs(STRANGER, 'https://evil.example/');
     expect(callback.statusCode).toBe(302);
     expect(callback.headers.location).toBe('http://localhost:6744/');
     const me = await app.inject({ method: 'GET', url: '/api/me', headers: { cookie } });
-    expect(me.json()).toMatchObject({ sub: 'kc-x-2', personId: null, role: 'kollege_employee', email: 'stranger@elsewhere.example' });
+    expect(me.json()).toMatchObject({ sub: 'kc-x-2', personId: null, role: 'schaffe_employee', email: 'stranger@elsewhere.example' });
   });
 
   it('callback without the transaction cookie / with a forged state fails safely', async () => {
@@ -125,7 +125,7 @@ describe.skipIf(!hasLiveEnv)('OIDC login (fake IdP + live stack)', () => {
     const noCookie = await app.inject({ method: 'GET', url: `${cb.pathname}${cb.search}` });
     expect(noCookie.statusCode).toBe(302);
     expect(noCookie.headers.location).toBe('http://localhost:6744/login?error=login_expired');
-    expect(cookiesFrom(noCookie).kollege_session).toBeUndefined();
+    expect(cookiesFrom(noCookie).schaffe_session).toBeUndefined();
 
     const forged = new URL(cb);
     forged.searchParams.set('state', 'attacker-state');
@@ -135,13 +135,13 @@ describe.skipIf(!hasLiveEnv)('OIDC login (fake IdP + live stack)', () => {
       headers: { cookie: cookieHeader(cookiesFrom(login)) },
     });
     expect(wrongState.headers.location).toBe('http://localhost:6744/login?error=login_failed');
-    expect(cookiesFrom(wrongState).kollege_session).toBeUndefined();
+    expect(cookiesFrom(wrongState).schaffe_session).toBeUndefined();
 
     // tampered transaction cookie (signature broken)
     const tampered = await app.inject({
       method: 'GET',
       url: `${cb.pathname}${cb.search}`,
-      headers: { cookie: `kollege_oidc=${cookiesFrom(login).kollege_oidc!.replace(/.$/, 'x')}` },
+      headers: { cookie: `schaffe_oidc=${cookiesFrom(login).schaffe_oidc!.replace(/.$/, 'x')}` },
     });
     expect(tampered.headers.location).toBe('http://localhost:6744/login?error=login_expired');
 
@@ -162,7 +162,7 @@ describe.skipIf(!hasLiveEnv)('OIDC login (fake IdP + live stack)', () => {
     const token = await idp.accessToken(HR_USER);
     const me = await app.inject({ method: 'GET', url: '/api/me', headers: { authorization: `Bearer ${token}` } });
     expect(me.statusCode).toBe(200);
-    expect(me.json()).toMatchObject({ sub: 'kc-hr-1', role: 'kollege_hr', authMethod: 'oidc_bearer' });
+    expect(me.json()).toMatchObject({ sub: 'kc-hr-1', role: 'schaffe_hr', authMethod: 'oidc_bearer' });
     expect(me.json().personId).toMatch(/^[0-9a-f-]{36}$/);
 
     const rest = await app.inject({
@@ -179,7 +179,7 @@ describe.skipIf(!hasLiveEnv)('OIDC login (fake IdP + live stack)', () => {
     expect((await app.inject({ method: 'GET', url: '/api/me', headers: { authorization: `Bearer ${expired}` } })).statusCode).toBe(401);
     // a PostgREST-style HS256 token is not accepted in oidc mode
     const { signPostgrestJwt } = await import('../../src/lib/jwt.js');
-    const hs = signPostgrestJwt(process.env.PGRST_JWT_SECRET!, { role: 'kollege_hr', sub: 'x' });
+    const hs = signPostgrestJwt(process.env.PGRST_JWT_SECRET!, { role: 'schaffe_hr', sub: 'x' });
     expect((await app.inject({ method: 'GET', url: '/api/rest/people?limit=1', headers: { authorization: `Bearer ${hs}` } })).statusCode).toBe(401);
   });
 });

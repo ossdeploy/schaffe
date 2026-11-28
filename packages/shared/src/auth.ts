@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { kollegeRoleSchema, userRoleSchema } from './enums.js';
+import { schaffeRoleSchema, userRoleSchema } from './enums.js';
 
 /**
  * Claims of the HS256 JWT PostgREST accepts (secret PGRST_JWT_SECRET).
  * `sub` is the person uuid for humans or `service:<name>` for services.
  */
 export const postgrestJwtClaimsSchema = z.object({
-  role: kollegeRoleSchema,
+  role: schaffeRoleSchema,
   sub: z.string(),
   email: z.string().optional(),
   name: z.string().optional(),
@@ -30,7 +30,7 @@ export const mockUserSchema = z.object({
 export type MockUser = z.infer<typeof mockUserSchema>;
 
 /**
- * Demo login users (AUTH_MODE=mock). Every entry is a real row in `kollege.people` created by
+ * Demo login users (AUTH_MODE=mock). Every entry is a real row in `schaffe.people` created by
  * `pnpm mock` (looked up by email — `lower(email) = people.email`).
  */
 export const MOCK_USERS = [
@@ -39,7 +39,7 @@ export const MOCK_USERS = [
     name: 'Katharina Brandt',
     givenName: 'Katharina',
     familyName: 'Brandt',
-    role: 'kollege_employee',
+    role: 'schaffe_employee',
     jobTitle: 'Chief Executive Officer',
     orgUnitCode: 'NLG',
     description: 'CEO — top of the solid reporting tree',
@@ -49,7 +49,7 @@ export const MOCK_USERS = [
     name: 'Lena Hoffmann',
     givenName: 'Lena',
     familyName: 'Hoffmann',
-    role: 'kollege_hr',
+    role: 'schaffe_hr',
     jobTitle: 'HR Systems Manager',
     orgUnitCode: 'PPL-HR-BP',
     description: 'HR administrator — can edit people and org units',
@@ -59,7 +59,7 @@ export const MOCK_USERS = [
     name: 'Jonas Becker',
     givenName: 'Jonas',
     familyName: 'Becker',
-    role: 'kollege_employee',
+    role: 'schaffe_employee',
     jobTitle: 'Engineering Team Lead, Web',
     orgUnitCode: 'ENG-APP-WEB',
     description: 'Team lead with direct reports',
@@ -69,7 +69,7 @@ export const MOCK_USERS = [
     name: 'Mia Schulz',
     givenName: 'Mia',
     familyName: 'Schulz',
-    role: 'kollege_employee',
+    role: 'schaffe_employee',
     jobTitle: 'Senior Frontend Engineer',
     orgUnitCode: 'ENG-APP-WEB',
     description: 'Individual contributor, member of the Frontend Guild and Project Aurora',

@@ -69,8 +69,8 @@ export function initials(name: string): string {
 export const humanize = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
 const ROLE_LABELS: Record<string, string> = {
-  kollege_hr: 'HR admin',
-  kollege_employee: 'Employee',
-  kollege_service: 'Service',
+  schaffe_hr: 'HR admin',
+  schaffe_employee: 'Employee',
+  schaffe_service: 'Service',
 };
-export const roleLabel = (role: string) => ROLE_LABELS[role] ?? humanize(role.replace(/^kollege_/, ''));
+export const roleLabel = (role: string) => ROLE_LABELS[role] ?? humanize(role.replace(/^schaffe_/, ''));

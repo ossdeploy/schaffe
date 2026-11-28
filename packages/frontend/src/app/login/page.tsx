@@ -2,7 +2,7 @@ import { ArrowRightOutlined, LoginOutlined, MoonOutlined, SafetyCertificateOutli
 import { Navigate, useNavigate, useSearch } from '@tanstack/react-router';
 import { Alert, Button, Skeleton, Tag } from 'antd';
 import { useState } from 'react';
-import { MOCK_USERS } from '@kollege/shared';
+import { MOCK_USERS } from '@schaffe/shared';
 import { startOidcLogin, useAuthConfig, useMe, useMockLogin } from '@/api/auth';
 import { Logo } from '@/components/layout/Logo';
 import { useThemeMode } from '@/components/providers/theme-context';
@@ -56,7 +56,7 @@ export default function LoginPage() {
           {mode === 'dark' ? <SunOutlined /> : <MoonOutlined />}
         </button>
         <div className="k-login-card">
-          <h2>Sign in to Kollege</h2>
+          <h2>Sign in to Schaffe</h2>
           {error && <Alert type="warning" showIcon title={LOGIN_ERRORS[error] ?? 'Sign-in failed. Please try again.'} style={{ margin: '12px 0' }} />}
           {config.isPending && <Skeleton active paragraph={{ rows: 4 }} />}
           {config.isError && <QueryError error={config.error} onRetry={() => void config.refetch()} compact />}
@@ -84,7 +84,7 @@ export default function LoginPage() {
                       <span className="k-demo-user-text">
                         <span className="k-demo-user-name">
                           {u.name}
-                          <Tag color={u.role === 'kollege_hr' ? 'purple' : 'default'} variant="filled">
+                          <Tag color={u.role === 'schaffe_hr' ? 'purple' : 'default'} variant="filled">
                             {roleLabel(u.role)}
                           </Tag>
                         </span>

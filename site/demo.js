@@ -1,4 +1,4 @@
-/* Kollege marketing site: MCP conversation replay, screenshot tabs, copy buttons. */
+/* Schaffe marketing site: MCP conversation replay, screenshot tabs, copy buttons. */
 (function () {
   'use strict';
 
@@ -143,7 +143,7 @@
   function toolNode(t, pending) {
     var d = el('details', 'tool');
     d.innerHTML =
-      '<summary><span class="tname">kollege · ' + esc(t.name) + '</span>' +
+      '<summary><span class="tname">schaffe · ' + esc(t.name) + '</span>' +
       '<span class="targs">' + esc(argStr(t.args)) + '</span>' +
       '<span class="tres' + (pending ? ' pending' : '') + '">' + (pending ? 'running…' : '✓ ' + esc(t.summary)) + '</span></summary>' +
       '<pre>' + esc(t.result) + '</pre>';

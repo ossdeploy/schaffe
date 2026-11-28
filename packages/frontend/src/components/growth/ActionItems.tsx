@@ -4,7 +4,7 @@ import type { InputRef } from 'antd';
 import { App, Button, Checkbox, DatePicker, Dropdown, Form, Input, Modal, Select, Tag, Tooltip } from 'antd';
 import dayjs from 'dayjs';
 import { useMemo, useRef, useState } from 'react';
-import type { GrowthActionItem, GrowthTalk } from '@kollege/shared';
+import type { GrowthActionItem, GrowthTalk } from '@schaffe/shared';
 import { useActionItemMutations, useCarriedSources, useTalkActionItems, type ActionItemInput } from '@/api/growth';
 import { PersonAvatar } from '@/components/ui/PersonAvatar';
 import { CardSkeleton, EmptyState, QueryError } from '@/components/ui/states';

@@ -1,4 +1,4 @@
-import type { OrgUnitKind, PersonStatus, WorkerType } from '@kollege/shared';
+import type { OrgUnitKind, PersonStatus, WorkerType } from '@schaffe/shared';
 
 /** Deterministic avatar background colours (calm, readable with white text). */
 const AVATAR_COLORS = [

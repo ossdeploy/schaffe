@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { AttributeDefinition, PersonAttribute } from '@kollege/shared';
+import type { AttributeDefinition, PersonAttribute } from '@schaffe/shared';
 import { rest } from './client';
 import { qk } from './keys';
 

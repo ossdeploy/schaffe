@@ -4,7 +4,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { Button, Card, Input, Segmented, Space, Table, Tooltip } from 'antd';
 import type { TableProps } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
-import type { GrowthCoverageRow, GrowthTalkSeries } from '@kollege/shared';
+import type { GrowthCoverageRow, GrowthTalkSeries } from '@schaffe/shared';
 import { rest } from '@/api/client';
 import { qk } from '@/api/keys';
 import { CadenceTag, TalkStatusTag } from '@/components/growth/GrowthTags';

@@ -5,7 +5,7 @@ import { defineConfig, type PluginOption, type ProxyOptions } from 'vite';
 import { directProxy, directStubs, mintDevToken, POSTGREST_DIRECT_URL, repoRootFrom } from './dev/direct';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const BACKEND_URL = process.env.KOLLEGE_BACKEND_URL ?? 'http://127.0.0.1:6743';
+const BACKEND_URL = process.env.SCHAFFE_BACKEND_URL ?? 'http://127.0.0.1:6743';
 
 export default defineConfig(({ command }) => {
   const plugins: PluginOption[] = [react()];
@@ -15,9 +15,9 @@ export default defineConfig(({ command }) => {
   };
 
   // Dev-only: talk to PostgREST directly, stub the BFF auth endpoints (see README).
-  if (command === 'serve' && process.env.KOLLEGE_DEV_DIRECT === '1') {
+  if (command === 'serve' && process.env.SCHAFFE_DEV_DIRECT === '1') {
     const { token, claims } = mintDevToken(repoRootFrom(here));
-    console.log(`[kollege] KOLLEGE_DEV_DIRECT=1 → /api/rest → ${POSTGREST_DIRECT_URL} as ${claims.email ?? claims.sub} (${claims.role})`);
+    console.log(`[schaffe] SCHAFFE_DEV_DIRECT=1 → /api/rest → ${POSTGREST_DIRECT_URL} as ${claims.email ?? claims.sub} (${claims.role})`);
     plugins.push(directStubs(claims));
     proxy = { ...directProxy(token), ...proxy };
   }

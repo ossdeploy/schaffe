@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { OrgUnit, OrgUnitEdge, OrgUnitTreeNode } from '@kollege/shared';
+import type { OrgUnit, OrgUnitEdge, OrgUnitTreeNode } from '@schaffe/shared';
 import { rest, restAll } from './client';
 import { qk } from './keys';
 

@@ -1,5 +1,5 @@
 /**
- * ALL /mcp → MCP streamable HTTP handler from @kollege/mcp (`createMcpHttpHandler` from "@kollege/mcp/http").
+ * ALL /mcp → MCP streamable HTTP handler from @schaffe/mcp (`createMcpHttpHandler` from "@schaffe/mcp/http").
  * The module is imported dynamically: if packages/mcp is not built (yet), the backend still starts and logs why
  * /mcp is not mounted. Auth is identical to /api/rest (bearer or session); the handler receives the minted
  * PostgREST JWT and talks to PostgREST itself.
@@ -14,9 +14,9 @@ import { requirePrincipal } from './rest-proxy.js';
 export type McpHttpHandler = (req: IncomingMessage, res: ServerResponse, parsedBody: unknown, token: string) => Promise<void>;
 type McpModule = { createMcpHttpHandler: (opts: { postgrestUrl: string; enableJsonResponse?: boolean }) => McpHttpHandler };
 
-const MCP_MODULE = '@kollege/mcp/http';
+const MCP_MODULE = '@schaffe/mcp/http';
 
-/** Loads the MCP handler factory; returns null (with a log line) when @kollege/mcp is not available. */
+/** Loads the MCP handler factory; returns null (with a log line) when @schaffe/mcp is not available. */
 export async function loadMcpHandler(ctx: Pick<AppContext, 'env'>, log: FastifyBaseLogger): Promise<McpHttpHandler | null> {
   try {
     // variable specifier: no compile-time dependency on the (possibly unbuilt) package types
@@ -32,7 +32,7 @@ export async function loadMcpHandler(ctx: Pick<AppContext, 'env'>, log: FastifyB
   } catch (err) {
     log.warn(
       `MCP not mounted: could not import ${MCP_MODULE} (${err instanceof Error ? err.message.split('\n')[0] : String(err)}). ` +
-        'Build it with `pnpm --filter @kollege/mcp build` and restart the backend.',
+        'Build it with `pnpm --filter @schaffe/mcp build` and restart the backend.',
     );
     return null;
   }
@@ -40,11 +40,11 @@ export async function loadMcpHandler(ctx: Pick<AppContext, 'env'>, log: FastifyB
 
 export const mcpRoutes: FastifyPluginAsync<{ ctx: AppContext; handler: McpHttpHandler }> = async (app, { ctx, handler }) => {
   const description =
-    'Model Context Protocol (streamable HTTP transport, JSON-RPC 2.0, stateless) with the read-only Kollege tools (search, ' +
+    'Model Context Protocol (streamable HTTP transport, JSON-RPC 2.0, stateless) with the read-only Schaffe tools (search, ' +
     'list_people, get_person, list_org_units, get_org_unit, get_org_unit_tree, get_management_chain, list_changes, ' +
     'headcount_timeline). POST carries JSON-RPC messages (send `Accept: application/json, text/event-stream`); GET/DELETE are ' +
     'answered with 405 by the stateless transport. Auth like /api/rest: `Authorization: Bearer` (OIDC access token in oidc ' +
-    'mode, PostgREST JWT in mock mode) or the session cookie (+ `X-Requested-With: kollege`). Tools run with the caller\'s role.';
+    'mode, PostgREST JWT in mock mode) or the session cookie (+ `X-Requested-With: schaffe`). Tools run with the caller\'s role.';
   const responses = {
     200: z.unknown().describe('JSON-RPC response (application/json) or SSE stream (text/event-stream)'),
     202: z.null().describe('Accepted (notifications)'),

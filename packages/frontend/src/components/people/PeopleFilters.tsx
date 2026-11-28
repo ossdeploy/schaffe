@@ -1,7 +1,7 @@
 import { ClearOutlined, DownloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Checkbox, Input, Select, Tooltip, TreeSelect } from 'antd';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { WORKER_TYPES } from '@kollege/shared';
+import { WORKER_TYPES } from '@schaffe/shared';
 import { useLocations } from '@/api/people';
 import { useOrgUnits } from '@/api/orgUnits';
 import { KindIcon } from '@/components/ui/KindIcon';

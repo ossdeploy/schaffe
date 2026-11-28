@@ -1,5 +1,5 @@
 /** Static definition of the fictional "Nordlicht Group" used by the mock seed. */
-import type { OrgUnitKind } from '@kollege/shared';
+import type { OrgUnitKind } from '@schaffe/shared';
 
 export type Discipline =
   | 'exec' | 'backend' | 'cloud' | 'sre' | 'frontend' | 'mobile' | 'integration' | 'data_eng' | 'ml' | 'analytics'

@@ -1,10 +1,10 @@
 import type { Knex } from 'knex';
-import { KOLLEGE_TABLES } from './20260101000002_tables.js';
+import { SCHAFFE_TABLES } from './20260101000002_tables.js';
 
 /** Row id column per table (default `id`); org_unit_edges has a composite PK → log the child. */
-const ROW_ID_COLUMN: Partial<Record<(typeof KOLLEGE_TABLES)[number], string>> = { org_unit_edges: 'child_id' };
+const ROW_ID_COLUMN: Partial<Record<(typeof SCHAFFE_TABLES)[number], string>> = { org_unit_edges: 'child_id' };
 
-/** Append-only change log + one generic trigger on every kollege table. */
+/** Append-only change log + one generic trigger on every schaffe table. */
 export async function up(knex: Knex): Promise<void> {
   await knex.raw(String.raw`
     create table audit.change_log (
@@ -29,13 +29,13 @@ export async function up(knex: Knex): Promise<void> {
     create index change_log_actor on audit.change_log (actor_sub);
 
     -- Generic AFTER trigger. Actor: JWT claims of the PostgREST request (sub/email), falling back to the
-    -- session settings kollege.actor / kollege.actor_email (direct DB sessions, e.g. the mock seed).
+    -- session settings schaffe.actor / schaffe.actor_email (direct DB sessions, e.g. the mock seed).
     -- TG_ARGV[0] = name of the row id column (default 'id').
     create function audit.log_change() returns trigger
       language plpgsql security definer set search_path = pg_catalog
       as $$
       declare
-        claims jsonb := kollege.jwt_claims();
+        claims jsonb := schaffe.jwt_claims();
         v_old jsonb := case when tg_op in ('UPDATE', 'DELETE') then to_jsonb(old) end;
         v_new jsonb := case when tg_op in ('INSERT', 'UPDATE') then to_jsonb(new) end;
         v_row jsonb := coalesce(v_new, v_old);
@@ -55,14 +55,14 @@ export async function up(knex: Knex): Promise<void> {
           occurred_at, actor_sub, actor_email, table_name, row_id, operation,
           old_data, new_data, changed_fields, subject_person_id, subject_org_unit_id
         ) values (
-          kollege.effective_now(),
+          schaffe.effective_now(),
           coalesce(
             claims ->> 'sub',
-            nullif(current_setting('kollege.actor', true), ''),
+            nullif(current_setting('schaffe.actor', true), ''),
             case when claims ->> 'role' is not null then 'role:' || (claims ->> 'role') end,
             'db:' || session_user
           ),
-          coalesce(claims ->> 'email', nullif(current_setting('kollege.actor_email', true), '')),
+          coalesce(claims ->> 'email', nullif(current_setting('schaffe.actor_email', true), '')),
           tg_table_name,
           (v_row ->> v_id_col)::uuid,
           tg_op,
@@ -92,22 +92,22 @@ export async function up(knex: Knex): Promise<void> {
 
     revoke all on audit.change_log from public;
     revoke all on sequence audit.change_log_id_seq from public;
-    grant usage on schema audit to kollege_employee, kollege_hr, kollege_service;
-    grant select on audit.change_log to kollege_employee, kollege_hr, kollege_service;
+    grant usage on schema audit to schaffe_employee, schaffe_hr, schaffe_service;
+    grant select on audit.change_log to schaffe_employee, schaffe_hr, schaffe_service;
   `);
 
-  for (const table of KOLLEGE_TABLES) {
+  for (const table of SCHAFFE_TABLES) {
     const idColumn = ROW_ID_COLUMN[table] ?? 'id';
     await knex.raw(`
-      create trigger ${table}_audit after insert or update or delete on kollege.${table}
+      create trigger ${table}_audit after insert or update or delete on schaffe.${table}
         for each row execute function audit.log_change('${idColumn}');
     `);
   }
 }
 
 export async function down(knex: Knex): Promise<void> {
-  for (const table of KOLLEGE_TABLES) {
-    await knex.raw(`drop trigger if exists ${table}_audit on kollege.${table}`);
+  for (const table of SCHAFFE_TABLES) {
+    await knex.raw(`drop trigger if exists ${table}_audit on schaffe.${table}`);
   }
   await knex.raw(`
     drop table if exists audit.change_log;

@@ -1,9 +1,9 @@
 {
-  "name": "@kollege/backend",
+  "name": "@schaffe/backend",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Kollege BFF: OIDC (OSS Deploy compatible) + mock login, server-side sessions, PostgREST proxy, MCP mount, OpenAPI",
+  "description": "Schaffe BFF: OIDC (OSS Deploy compatible) + mock login, server-side sessions, PostgREST proxy, MCP mount, OpenAPI",
   "scripts": {
     "dev": "tsx ../../scripts/credentials-cli.ts with-env packages/backend/.env.local -- tsx watch --clear-screen=false src/index.ts",
     "build": "tsup",
@@ -18,8 +18,8 @@
     "@fastify/cookie": "^11.1.5",
     "@fastify/swagger": "^9.9.5",
     "@fastify/swagger-ui": "^6.1.5",
-    "@kollege/mcp": "workspace:*",
-    "@kollege/shared": "workspace:*",
+    "@schaffe/mcp": "workspace:*",
+    "@schaffe/shared": "workspace:*",
     "fastify": "^5.12.8",
     "fastify-plugin": "^5.0.1",
     "fastify-type-provider-zod": "^7.0.0",

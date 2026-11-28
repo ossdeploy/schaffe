@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import type { Person, PersonStatus, WorkerType } from '@kollege/shared';
+import type { Person, PersonStatus, WorkerType } from '@schaffe/shared';
 import { inList, pgQuote, rest, restAll, restCount, type RestParam } from './client';
 import { qk } from './keys';
 import { fetchDescendants } from './orgUnits';

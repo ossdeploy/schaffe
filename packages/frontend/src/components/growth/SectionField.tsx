@@ -8,7 +8,7 @@ import { CheckOutlined, EyeInvisibleOutlined, LoadingOutlined, LockOutlined, War
 import { useQueryClient } from '@tanstack/react-query';
 import { Input, Tooltip } from 'antd';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import type { GrowthTalkTextField } from '@kollege/shared';
+import type { GrowthTalkTextField } from '@schaffe/shared';
 import { applySectionResult, setTalkSection } from '@/api/growth';
 import { fmtTime } from '@/lib/growth';
 

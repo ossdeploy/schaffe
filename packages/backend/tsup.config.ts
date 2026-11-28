@@ -9,5 +9,5 @@ export default defineConfig({
   clean: true,
   splitting: false,
   sourcemap: true,
-  // dependencies (incl. @kollege/shared dist and the dynamically imported @kollege/mcp/http) resolve from node_modules
+  // dependencies (incl. @schaffe/shared dist and the dynamically imported @schaffe/mcp/http) resolve from node_modules
 });

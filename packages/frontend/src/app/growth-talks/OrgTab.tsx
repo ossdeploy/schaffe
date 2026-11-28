@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { Card, Col, Row, Segmented, Table, Tag } from 'antd';
 import type { TableProps } from 'antd';
 import { useMemo } from 'react';
-import type { GrowthCoverageRow } from '@kollege/shared';
+import type { GrowthCoverageRow } from '@schaffe/shared';
 import { useCoverage, useGrowthStats } from '@/api/growth';
 import { useOrgUnitMap } from '@/api/orgUnits';
 import { CoverageByDivisionChart, type DivisionCoverage } from '@/components/charts/CoverageByDivisionChart';

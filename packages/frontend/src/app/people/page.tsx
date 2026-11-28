@@ -59,7 +59,7 @@ export default function PeoplePage() {
         { key: 'location', title: 'Location' },
         { key: 'country_code', title: 'Country' },
       ]);
-      downloadText(`kollege-people-${isoDate()}.csv`, csv);
+      downloadText(`schaffe-people-${isoDate()}.csv`, csv);
       message.success(`Exported ${fmtNumber(rows.length)} people`);
     } catch (e) {
       message.error(e instanceof Error ? e.message : 'Export failed');

@@ -1,20 +1,20 @@
 # Local dev stack. Run through the credentials helper so secrets come from ../credentials/.env.local:
 #   pnpm local:compose:up   /   pnpm local:compose:down
-name: kollege-localhost
+name: schaffe-localhost
 
 services:
   postgres:
     image: postgres:18-alpine
-    container_name: kollege-localhost-postgres
+    container_name: schaffe-localhost-postgres
     environment:
-      POSTGRES_DB: kollege_localhost
-      POSTGRES_USER: kollege
-      POSTGRES_PASSWORD: kollege
+      POSTGRES_DB: schaffe_localhost
+      POSTGRES_USER: schaffe
+      POSTGRES_PASSWORD: schaffe
     ports:
       - "127.0.0.1:6741:5432"
     volumes:
       # postgres 18 images keep PGDATA in /var/lib/postgresql/18/docker → mount the parent
-      - kollege_postgres_data:/var/lib/postgresql
+      - schaffe_postgres_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 3s
@@ -24,15 +24,15 @@ services:
 
   postgrest:
     image: postgrest/postgrest:v13.0.7
-    container_name: kollege-localhost-postgrest
+    container_name: schaffe-localhost-postgrest
     depends_on:
       postgres:
         condition: service_healthy
     environment:
-      # kollege_authenticator is created by the migrations; until then PostgREST keeps retrying.
-      PGRST_DB_URI: postgres://kollege_authenticator:${KOLLEGE_AUTHENTICATOR_PASSWORD:?run pnpm local:credentials:init}@postgres:5432/kollege_localhost
+      # schaffe_authenticator is created by the migrations; until then PostgREST keeps retrying.
+      PGRST_DB_URI: postgres://schaffe_authenticator:${SCHAFFE_AUTHENTICATOR_PASSWORD:?run pnpm local:credentials:init}@postgres:5432/schaffe_localhost
       PGRST_DB_SCHEMAS: api
-      PGRST_DB_ANON_ROLE: kollege_anon
+      PGRST_DB_ANON_ROLE: schaffe_anon
       PGRST_JWT_SECRET: ${PGRST_JWT_SECRET:?run pnpm local:credentials:init}
       PGRST_DB_CHANNEL_ENABLED: "true"
       PGRST_DB_CHANNEL: pgrst
@@ -45,4 +45,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  kollege_postgres_data:
+  schaffe_postgres_data:

@@ -1,5 +1,5 @@
 /**
- * Environment of @kollege/backend — validated with zod at startup (fail fast with a readable message).
+ * Environment of @schaffe/backend — validated with zod at startup (fail fast with a readable message).
  * Real values: ../credentials/packages/backend/.env.local (loaded by the `with-env` wrapper in the package scripts).
  */
 import { z } from 'zod';
@@ -43,7 +43,7 @@ export const envSchema = z
     OIDC_SCOPES: withDefault('openid profile email'),
     OIDC_DISPLAY_NAME: withDefault('OSS Deploy'),
     OIDC_GROUPS_CLAIM: withDefault('groups'),
-    OIDC_GROUP_HR: withDefault('kollege-hr'),
+    OIDC_GROUP_HR: withDefault('schaffe-hr'),
     OIDC_CALLBACK_PATH: withDefault('/api/auth/callback').pipe(z.string().regex(/^\/[^/\\]/, 'must be an absolute path like /api/auth/callback')),
     /** Accepted `aud`/`azp` of OIDC access tokens presented as Bearer (default: OIDC_CLIENT_ID). Comma separated. */
     OIDC_ACCESS_TOKEN_AUDIENCE: optionalString,

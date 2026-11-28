@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import type { ChangeLogEntry } from '@kollege/shared';
+import type { ChangeLogEntry } from '@schaffe/shared';
 import { rest } from './client';
 import { qk } from './keys';
 

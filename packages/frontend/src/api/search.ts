@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { SearchResult } from '@kollege/shared';
+import type { SearchResult } from '@schaffe/shared';
 import { rest } from './client';
 import { qk } from './keys';
 

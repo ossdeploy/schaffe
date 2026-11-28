@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { HeadcountPoint } from '@kollege/shared';
+import type { HeadcountPoint } from '@schaffe/shared';
 import { usePalette } from '@/components/providers/theme-context';
 import { CHART } from '@/lib/colors';
 import { fmtMonth, fmtNumber } from '@/lib/format';

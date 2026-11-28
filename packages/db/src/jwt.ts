@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { KollegeRole, PostgrestJwtClaims } from '@kollege/shared';
+import type { SchaffeRole, PostgrestJwtClaims } from '@schaffe/shared';
 
 const b64url = (input: string | Buffer): string => Buffer.from(input).toString('base64url');
 
@@ -16,6 +16,6 @@ export function signPostgrestJwt(
   return `${head}.${sig}`;
 }
 
-export function serviceJwt(secret: string, role: KollegeRole = 'kollege_service', name = 'kollege-db'): string {
+export function serviceJwt(secret: string, role: SchaffeRole = 'schaffe_service', name = 'schaffe-db'): string {
   return signPostgrestJwt(secret, { role, sub: `service:${name}` }, 300);
 }

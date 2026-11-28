@@ -3,7 +3,7 @@
  * Placeholders: {first} (the person's given name), {host} (the host's given name), {project}, {skill}, {tool},
  * {stakeholder} (family specific nouns).
  */
-import type { GrowthCadence, GrowthTemplateSection } from '@kollege/shared';
+import type { GrowthCadence, GrowthTemplateSection } from '@schaffe/shared';
 import type { Discipline } from './data.js';
 
 export type TemplateKey = 'quarterly' | 'monthly' | 'annual';

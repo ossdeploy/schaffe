@@ -1,16 +1,16 @@
 /**
- * @kollege/db CLI (env from ../credentials/.env.local via the root scripts):
+ * @schaffe/db CLI (env from ../credentials/.env.local via the root scripts):
  *
  *   migrate      knex migrate:latest + reload PostgREST schema cache
  *   rollback     roll back the last migration batch
- *   reset        drop the kollege/api/audit/app_private schemas, then migrate
+ *   reset        drop the schaffe/api/audit/app_private schemas, then migrate
  *   seed:mock    insert the Nordlicht Group mock data (expects freshly migrated, empty tables)
  *   reload       NOTIFY pgrst 'reload schema' and wait until PostgREST serves the api
  *   mock         wait for postgres → reset → migrate → seed:mock → reload (what `pnpm mock` runs)
- *   jwt [role] [sub]   print an HS256 JWT for PostgREST (default kollege_employee, sub = employee@ demo user)
+ *   jwt [role] [sub]   print an HS256 JWT for PostgREST (default schaffe_employee, sub = employee@ demo user)
  */
 import type { Knex } from 'knex';
-import { MOCK_USERS, kollegeRoleSchema } from '@kollege/shared';
+import { MOCK_USERS, schaffeRoleSchema } from '@schaffe/shared';
 import { jwtSecret } from './env.js';
 import { signPostgrestJwt } from './jwt.js';
 import { createKnex, migrationConfig } from './knex.js';
@@ -46,16 +46,16 @@ async function withKnex(fn: (knex: Knex) => Promise<void>): Promise<void> {
 }
 
 async function jwt(args: string[]): Promise<void> {
-  const role = kollegeRoleSchema.parse(args[0] ?? 'kollege_employee');
+  const role = schaffeRoleSchema.parse(args[0] ?? 'schaffe_employee');
   let sub = args[1];
   let email: string | undefined;
   let name: string | undefined;
   if (!sub) {
-    const user = role === 'kollege_hr' ? MOCK_USERS[1] : MOCK_USERS[3];
+    const user = role === 'schaffe_hr' ? MOCK_USERS[1] : MOCK_USERS[3];
     email = user.email;
     name = user.name;
     await withKnex(async (knex) => {
-      const row = (await knex('kollege.people').where({ email }).first('id')) as { id: string } | undefined;
+      const row = (await knex('schaffe.people').where({ email }).first('id')) as { id: string } | undefined;
       sub = row?.id ?? `service:cli`;
     });
   }
@@ -79,7 +79,7 @@ async function main(): Promise<void> {
     case 'reset':
       return withKnex(async (knex) => {
         await resetDatabase(knex);
-        console.log('Dropped schemas kollege, api, audit, app_private');
+        console.log('Dropped schemas schaffe, api, audit, app_private');
         await migrate(knex);
         await reloadPostgrest(knex);
       });
@@ -94,7 +94,7 @@ async function main(): Promise<void> {
       return withKnex(async (knex) => {
         await waitForPostgres(knex);
         await resetDatabase(knex);
-        console.log('Dropped schemas kollege, api, audit, app_private');
+        console.log('Dropped schemas schaffe, api, audit, app_private');
         await migrate(knex);
         await seedMock(knex);
         await reloadPostgrest(knex);

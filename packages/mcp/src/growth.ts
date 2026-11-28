@@ -1,8 +1,8 @@
 /**
  * Growth talk tools (milestone 2, docs/00_implementation_plan.md §10.5). Read-only, metadata first:
- * - lists / coverage / stats use the `_meta` views and the coverage / stats RPCs (readable by every role, incl. kollege_service);
+ * - lists / coverage / stats use the `_meta` views and the coverage / stats RPCs (readable by every role, incl. schaffe_service);
  * - only `get_growth_talk` tries the content view `api.growth_talks` and falls back to metadata when the caller's token may not
- *   read it (403 for kollege_service, no row for unrelated employees).
+ *   read it (403 for schaffe_service, no row for unrelated employees).
  * Private notes (`api.growth_talk_private_notes`) are never read.
  */
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -15,7 +15,7 @@ import {
   growthTalkSchema,
   growthTalkStatsPointSchema,
   growthTalkStatusSchema,
-} from '@kollege/shared';
+} from '@schaffe/shared';
 import type {
   GrowthActionItem,
   GrowthActionItemMeta,
@@ -27,7 +27,7 @@ import type {
   GrowthTalkTemplate,
   OrgUnit,
   Person,
-} from '@kollege/shared';
+} from '@schaffe/shared';
 import { z } from 'zod';
 import { PostgrestError, op } from './postgrest.js';
 import type { Filters, PostgrestClient } from './postgrest.js';

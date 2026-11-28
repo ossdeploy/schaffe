@@ -1,5 +1,5 @@
 /**
- * HTTP layer. Every request carries `X-Requested-With: kollege` (CSRF guard of the BFF) and
+ * HTTP layer. Every request carries `X-Requested-With: schaffe` (CSRF guard of the BFF) and
  * same-origin cookies. A 401 from a data endpoint sends the user to /login (returnTo preserved).
  */
 
@@ -37,7 +37,7 @@ export interface FetchOptions extends Omit<RequestInit, 'body'> {
 export async function apiFetch(path: string, opts: FetchOptions = {}): Promise<Response> {
   const { body, redirectOn401 = true, headers, ...init } = opts;
   const h = new Headers(headers);
-  h.set('X-Requested-With', 'kollege');
+  h.set('X-Requested-With', 'schaffe');
   if (!h.has('Accept')) h.set('Accept', 'application/json');
   if (body !== undefined) h.set('Content-Type', 'application/json');
   const res = await fetch(path, {

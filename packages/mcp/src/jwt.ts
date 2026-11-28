@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { KollegeRole } from '@kollege/shared';
+import type { SchaffeRole } from '@schaffe/shared';
 
 const b64url = (input: string | Buffer): string => Buffer.from(input).toString('base64url');
 
@@ -12,7 +12,7 @@ export interface MintedJwt {
 /** HS256 JWT for PostgREST (claims per docs/00_implementation_plan.md §5; same as packages/db/src/jwt.ts). */
 export function signPostgrestJwt(
   secret: string,
-  claims: { role: KollegeRole; sub: string; email?: string; name?: string; groups?: string[] },
+  claims: { role: SchaffeRole; sub: string; email?: string; name?: string; groups?: string[] },
   ttlSeconds = 3600,
 ): MintedJwt {
   const now = Math.floor(Date.now() / 1000);
@@ -24,8 +24,8 @@ export function signPostgrestJwt(
 }
 
 /**
- * Token provider that mints a `kollege_service` JWT and re-mints it shortly before it expires.
- * Suitable as `ctx.token` of `createKollegeMcpServer`.
+ * Token provider that mints a `schaffe_service` JWT and re-mints it shortly before it expires.
+ * Suitable as `ctx.token` of `createSchaffeMcpServer`.
  */
 export function serviceTokenProvider(
   secret: string,
@@ -35,7 +35,7 @@ export function serviceTokenProvider(
   return () => {
     const now = Math.floor(Date.now() / 1000);
     if (!current || current.exp - now <= refreshBeforeSeconds) {
-      current = signPostgrestJwt(secret, { role: 'kollege_service', sub, name: 'Kollege MCP (stdio)' }, ttlSeconds);
+      current = signPostgrestJwt(secret, { role: 'schaffe_service', sub, name: 'Schaffe MCP (stdio)' }, ttlSeconds);
     }
     return current.token;
   };

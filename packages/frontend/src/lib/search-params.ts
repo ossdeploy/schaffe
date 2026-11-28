@@ -1,5 +1,5 @@
 /** URL search-param parsing for routes (TanStack Router `validateSearch`). Arrays are comma-separated. */
-import { PERSON_STATUSES, WORKER_TYPES, type WorkerType } from '@kollege/shared';
+import { PERSON_STATUSES, WORKER_TYPES, type WorkerType } from '@schaffe/shared';
 import { PEOPLE_SORT_FIELDS, type PeopleFilters, type PeopleSortField, type StatusFilter } from '@/api/people';
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() !== '' ? v : typeof v === 'number' ? String(v) : undefined);

@@ -2,7 +2,7 @@ import { RightOutlined, StarFilled } from '@ant-design/icons';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Card, Col, Input, Row, Segmented, Skeleton, Table, Tag, Tooltip } from 'antd';
 import { useMemo, useState } from 'react';
-import { ORG_UNIT_KINDS, type OrgUnit, type OrgUnitKind } from '@kollege/shared';
+import { ORG_UNIT_KINDS, type OrgUnit, type OrgUnitKind } from '@schaffe/shared';
 import { useOrgUnitHistory } from '@/api/changeLog';
 import { useHeadcountTimeline } from '@/api/headcount';
 import { useUnitMembers, type UnitMember } from '@/api/memberships';

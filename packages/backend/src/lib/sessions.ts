@@ -5,7 +5,7 @@
  */
 import crypto from 'node:crypto';
 import knexFactory, { type Knex } from 'knex';
-import type { UserRole } from '@kollege/shared';
+import type { UserRole } from '@schaffe/shared';
 import { sha256 } from './jwt.js';
 
 export function createKnex(databaseUrl: string): Knex {
@@ -60,7 +60,7 @@ export class SessionStore {
   /** Person for an e-mail (`lower(email) = people.email`, people.email is citext). */
   async findPersonIdByEmail(email: string | null | undefined): Promise<string | null> {
     if (!email) return null;
-    const row = await this.db('kollege.people').select('id').whereRaw('email = lower(?)::citext', [email]).first<{ id: string } | undefined>();
+    const row = await this.db('schaffe.people').select('id').whereRaw('email = lower(?)::citext', [email]).first<{ id: string } | undefined>();
     return row?.id ?? null;
   }
 

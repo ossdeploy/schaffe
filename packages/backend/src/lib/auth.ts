@@ -3,11 +3,11 @@
  *   1. `Authorization: Bearer <token>` — oidc mode: OIDC access token (issuer JWKS);
  *      mock mode: a valid PostgREST JWT signed with PGRST_JWT_SECRET (dev convenience, `pnpm local:jwt`).
  *      A present but invalid bearer is a 401 — there is no fallback to the cookie.
- *   2. Signed `kollege_session` cookie → row in app_private.sessions.
+ *   2. Signed `schaffe_session` cookie → row in app_private.sessions.
  */
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import type { KollegeRole } from '@kollege/shared';
+import type { SchaffeRole } from '@schaffe/shared';
 import type { Env } from '../env.js';
 import { isHttps } from '../env.js';
 import { JwtCache, sha256, verifyPostgrestJwt } from './jwt.js';
@@ -15,10 +15,10 @@ import type { OidcService } from './oidc.js';
 import { roleFromGroups } from './roles.js';
 import type { Session, SessionStore } from './sessions.js';
 
-export const SESSION_COOKIE = 'kollege_session';
-export const OIDC_TX_COOKIE = 'kollege_oidc';
+export const SESSION_COOKIE = 'schaffe_session';
+export const OIDC_TX_COOKIE = 'schaffe_oidc';
 export const CSRF_HEADER = 'x-requested-with';
-export const CSRF_HEADER_VALUE = 'kollege';
+export const CSRF_HEADER_VALUE = 'schaffe';
 
 export interface Principal {
   kind: 'session' | 'oidc_bearer' | 'postgrest_bearer';
@@ -28,7 +28,7 @@ export interface Principal {
   personId: string | null;
   email: string | null;
   name: string | null;
-  role: KollegeRole;
+  role: SchaffeRole;
   groups: string[];
   session?: Session;
   /** mock-mode bearer: forwarded to PostgREST unchanged */

@@ -4,7 +4,7 @@
  * `javascript:…` and anything with control characters fall back to `/`.
  */
 const MAX_LENGTH = 2048;
-const DUMMY_ORIGIN = 'http://kollege.invalid';
+const DUMMY_ORIGIN = 'http://schaffe.invalid';
 
 export function sanitizeReturnTo(value: unknown, fallback = '/'): string {
   if (typeof value !== 'string' || value.length === 0 || value.length > MAX_LENGTH) return fallback;

@@ -3,7 +3,7 @@ import { PoweroffOutlined } from '@ant-design/icons';
 import { App, Alert, Button, DatePicker, Form, InputNumber, Modal, Select, Space } from 'antd';
 import dayjs from 'dayjs';
 import { useState } from 'react';
-import type { GrowthCadence, GrowthTalkSeries } from '@kollege/shared';
+import type { GrowthCadence, GrowthTalkSeries } from '@schaffe/shared';
 import { rest } from '@/api/client';
 import { usePatchSeries, useStartSeries, useTemplates } from '@/api/growth';
 import { PersonAvatar } from '@/components/ui/PersonAvatar';

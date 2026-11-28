@@ -14,7 +14,7 @@ export default function GrowthTalksPage() {
   const search = growthTalksRoute.useSearch();
   const navigate = useNavigate();
   const { data: me } = useMe();
-  const isHr = me?.role === 'kollege_hr';
+  const isHr = me?.role === 'schaffe_hr';
   const coverage = useCoverage(null, Boolean(me));
   // "My team": my solid reports at any depth (for HR the RPC returns everyone; depth is set only inside my own tree)
   const teamRows = useMemo(() => (coverage.data ?? []).filter((r) => r.depth != null), [coverage.data]);

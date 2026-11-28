@@ -29,7 +29,7 @@ const timestamps = {
 
 // ─── people ────────────────────────────────────────────────────────────
 
-/** Columns of `kollege.people` (writable through `api.people`, except id/display_name/timestamps). */
+/** Columns of `schaffe.people` (writable through `api.people`, except id/display_name/timestamps). */
 export const personBaseSchema = z.object({
   id: uuidSchema,
   employee_number: z.string(),
@@ -69,7 +69,7 @@ export const personSchema = personBaseSchema.extend({
 });
 export type Person = z.infer<typeof personSchema>;
 
-/** Body for POST/PATCH `api.people` (kollege_hr only). */
+/** Body for POST/PATCH `api.people` (schaffe_hr only). */
 export const personWriteSchema = personBaseSchema
   .omit({ id: true, display_name: true, created_at: true, updated_at: true })
   .partial({

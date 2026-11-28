@@ -1,4 +1,4 @@
-/* Kollege — global styles. Theme tokens mirror components/providers/theme-context.ts (PALETTE). */
+/* Schaffe — global styles. Theme tokens mirror components/providers/theme-context.ts (PALETTE). */
 :root,
 [data-theme='light'] {
   --k-bg: #f6f7f9;

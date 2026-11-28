@@ -1,4 +1,4 @@
-/** Env of @kollege/db — loaded from ../credentials/.env.local by the root scripts (with-env helper). */
+/** Env of @schaffe/db — loaded from ../credentials/.env.local by the root scripts (with-env helper). */
 export function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value || value.trim() === '') {
@@ -10,6 +10,6 @@ export function requireEnv(name: string): string {
 export const databaseUrl = (): string => requireEnv('DATABASE_URL');
 export const postgrestUrl = (): string => process.env.POSTGREST_URL || 'http://localhost:6742';
 export const jwtSecret = (): string => requireEnv('PGRST_JWT_SECRET');
-export const authenticatorPassword = (): string => requireEnv('KOLLEGE_AUTHENTICATOR_PASSWORD');
+export const authenticatorPassword = (): string => requireEnv('SCHAFFE_AUTHENTICATOR_PASSWORD');
 
-export const POSTGREST_CONTAINER = 'kollege-localhost-postgrest';
+export const POSTGREST_CONTAINER = 'schaffe-localhost-postgrest';

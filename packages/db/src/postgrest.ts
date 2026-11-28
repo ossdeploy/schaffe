@@ -29,7 +29,7 @@ async function waitReady(timeoutMs: number): Promise<boolean> {
 
 /**
  * NOTIFY pgrst 'reload schema' and wait until PostgREST serves `api.people`. PostgREST may still be in its
- * connection back-off (e.g. on the very first run, before kollege_authenticator existed) → restart it once.
+ * connection back-off (e.g. on the very first run, before schaffe_authenticator existed) → restart it once.
  */
 export async function reloadPostgrest(knex: Knex): Promise<void> {
   await knex.raw(`notify pgrst, 'reload schema'`);

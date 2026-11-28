@@ -11,7 +11,7 @@ export function UserMenu({ compact }: { compact?: boolean }) {
   const logout = useLogout();
   const navigate = useNavigate();
   if (!me) return null;
-  const isHr = me.role === 'kollege_hr';
+  const isHr = me.role === 'schaffe_hr';
 
   const items: MenuProps['items'] = [
     {

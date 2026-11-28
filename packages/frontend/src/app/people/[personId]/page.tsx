@@ -9,7 +9,7 @@ import {
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Card, Col, Descriptions, Row, Segmented, Skeleton, Table, Tag, Tooltip } from 'antd';
 import { useMemo, useState } from 'react';
-import type { ManagementChainEntry, Membership, Person, PersonAttribute, ReportingLine } from '@kollege/shared';
+import type { ManagementChainEntry, Membership, Person, PersonAttribute, ReportingLine } from '@schaffe/shared';
 import { usePersonAttributes } from '@/api/attributes';
 import { usePersonHistory } from '@/api/changeLog';
 import { usePersonMemberships } from '@/api/memberships';

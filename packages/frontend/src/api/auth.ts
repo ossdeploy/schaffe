@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { UserRole } from '@kollege/shared';
+import type { UserRole } from '@schaffe/shared';
 import { ApiError, apiJson } from './client';
 import { qk } from './keys';
 

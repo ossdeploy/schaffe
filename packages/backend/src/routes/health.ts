@@ -20,7 +20,7 @@ export const healthRoutes: FastifyPluginAsyncZod<{ ctx: AppContext }> = async (a
       schema: {
         tags: ['system'],
         summary: 'Liveness + dependencies',
-        description: 'Checks the database (select 1) and PostgREST (GET / with a kollege_service JWT). 503 when one is down.',
+        description: 'Checks the database (select 1) and PostgREST (GET / with a schaffe_service JWT). 503 when one is down.',
         response: { 200: healthSchema, 503: healthSchema.describe('degraded'), 500: errors[500] },
       },
     },
@@ -30,7 +30,7 @@ export const healthRoutes: FastifyPluginAsyncZod<{ ctx: AppContext }> = async (a
           await ctx.db.raw('select 1');
         }),
         timed(async () => {
-          const token = signPostgrestJwt(ctx.env.PGRST_JWT_SECRET, { role: 'kollege_service', sub: 'service:kollege-backend-health' }, 60);
+          const token = signPostgrestJwt(ctx.env.PGRST_JWT_SECRET, { role: 'schaffe_service', sub: 'service:schaffe-backend-health' }, 60);
           const res = await fetch(`${ctx.env.POSTGREST_URL}/`, {
             headers: { authorization: `Bearer ${token}`, accept: 'application/openapi+json' },
             signal: AbortSignal.timeout(3000),

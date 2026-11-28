@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { ManagementChainEntry, ReportingLine } from '@kollege/shared';
+import type { ManagementChainEntry, ReportingLine } from '@schaffe/shared';
 import { rest } from './client';
 import { qk } from './keys';
 

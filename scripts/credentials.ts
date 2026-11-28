@@ -3,7 +3,7 @@
  * NEXT TO the repo, so it is outside `git` and outside every `docker build .` context.
  *
  *   <parent>/src           ← this repo
- *   <parent>/credentials   ← KOLLEGE_CREDENTIALS_DIR (mirrors the repo paths, e.g. packages/backend/.env.local)
+ *   <parent>/credentials   ← SCHAFFE_CREDENTIALS_DIR (mirrors the repo paths, e.g. packages/backend/.env.local)
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,7 +21,7 @@ export function repoRoot(): string {
 }
 
 export function credentialsDir(): string {
-  const value = process.env.KOLLEGE_CREDENTIALS_DIR;
+  const value = process.env.SCHAFFE_CREDENTIALS_DIR;
   return path.resolve(repoRoot(), value && value.trim() !== '' ? value : '../credentials');
 }
 
@@ -36,7 +36,7 @@ export function missingFileMessage(relPath: string): string {
   return [
     `Missing credentials file: ${credentialsPath(relPath)}`,
     `  Create it with:  pnpm local:credentials:init   (copies ${exampleFor(relPath)} as a starting point)`,
-    `  Or point KOLLEGE_CREDENTIALS_DIR at your credentials directory (currently ${credentialsDir()}).`,
+    `  Or point SCHAFFE_CREDENTIALS_DIR at your credentials directory (currently ${credentialsDir()}).`,
   ].join('\n');
 }
 
@@ -70,8 +70,8 @@ export const GENERATE_PLACEHOLDER = '__GENERATE__';
 export const SHARED_KEYS = ['PGRST_JWT_SECRET'];
 
 export const ENV_FILES: EnvFile[] = [
-  // docker compose (postgres + postgrest) and @kollege/db (migrations, mock seed)
-  { path: '.env.local', required: ['DATABASE_URL', 'KOLLEGE_AUTHENTICATOR_PASSWORD', 'PGRST_JWT_SECRET', 'POSTGREST_URL'] },
+  // docker compose (postgres + postgrest) and @schaffe/db (migrations, mock seed)
+  { path: '.env.local', required: ['DATABASE_URL', 'SCHAFFE_AUTHENTICATOR_PASSWORD', 'PGRST_JWT_SECRET', 'POSTGREST_URL'] },
   {
     path: 'packages/backend/.env.local',
     required: ['DATABASE_URL', 'POSTGREST_URL', 'PGRST_JWT_SECRET', 'SESSION_SECRET', 'PUBLIC_BASE_URL', 'AUTH_MODE'],

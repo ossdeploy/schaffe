@@ -8,33 +8,33 @@ const decode = (token: string) => JSON.parse(Buffer.from(token.split('.')[1]!, '
 describe('signPostgrestJwt', () => {
   it('produces a valid HS256 JWT with the PostgREST claims', () => {
     const now = Date.UTC(2026, 10, 28, 12, 0, 0);
-    const token = signPostgrestJwt(SECRET, { role: 'kollege_hr', sub: 'p-1', email: 'a@b.c', name: 'A', groups: ['kollege-hr'] }, 300, now);
+    const token = signPostgrestJwt(SECRET, { role: 'schaffe_hr', sub: 'p-1', email: 'a@b.c', name: 'A', groups: ['schaffe-hr'] }, 300, now);
     const [h, p, s] = token.split('.') as [string, string, string];
     expect(JSON.parse(Buffer.from(h, 'base64url').toString())).toEqual({ alg: 'HS256', typ: 'JWT' });
     expect(crypto.createHmac('sha256', SECRET).update(`${h}.${p}`).digest('base64url')).toBe(s);
     expect(decode(token)).toEqual({
-      role: 'kollege_hr',
+      role: 'schaffe_hr',
       sub: 'p-1',
       email: 'a@b.c',
       name: 'A',
-      groups: ['kollege-hr'],
+      groups: ['schaffe-hr'],
       iat: now / 1000,
       exp: now / 1000 + 300,
     });
   });
 
   it('defaults groups to []', () => {
-    expect(decode(signPostgrestJwt(SECRET, { role: 'kollege_employee', sub: 's' })).groups).toEqual([]);
+    expect(decode(signPostgrestJwt(SECRET, { role: 'schaffe_employee', sub: 's' })).groups).toEqual([]);
   });
 });
 
 describe('verifyPostgrestJwt', () => {
   it('accepts own tokens and rejects tampering, wrong secret, expiry, alg none', () => {
-    const token = signPostgrestJwt(SECRET, { role: 'kollege_employee', sub: 'p-1' }, 60);
+    const token = signPostgrestJwt(SECRET, { role: 'schaffe_employee', sub: 'p-1' }, 60);
     expect(verifyPostgrestJwt(SECRET, token)?.sub).toBe('p-1');
     expect(verifyPostgrestJwt('y'.repeat(40), token)).toBeNull();
     const [h, , s] = token.split('.');
-    const forged = Buffer.from(JSON.stringify({ role: 'kollege_hr', sub: 'p-1', exp: 9999999999 })).toString('base64url');
+    const forged = Buffer.from(JSON.stringify({ role: 'schaffe_hr', sub: 'p-1', exp: 9999999999 })).toString('base64url');
     expect(verifyPostgrestJwt(SECRET, `${h}.${forged}.${s}`)).toBeNull();
     expect(verifyPostgrestJwt(SECRET, token, Date.now() + 61_000)).toBeNull();
     const none = Buffer.from(JSON.stringify({ alg: 'none' })).toString('base64url');
@@ -54,7 +54,7 @@ describe('JwtCache', () => {
     let calls = 0;
     const claims = () => {
       calls++;
-      return { role: 'kollege_employee' as const, sub: 'a' };
+      return { role: 'schaffe_employee' as const, sub: 'a' };
     };
     const a1 = cache.get('k1', claims);
     const a2 = cache.get('k1', claims);

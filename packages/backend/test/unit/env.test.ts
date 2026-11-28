@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EnvError, loadEnv } from '../../src/env.js';
 
 const base = {
-  DATABASE_URL: 'postgres://kollege:kollege@localhost:6741/kollege_localhost',
+  DATABASE_URL: 'postgres://schaffe:schaffe@localhost:6741/schaffe_localhost',
   POSTGREST_URL: 'http://localhost:6742/',
   PGRST_JWT_SECRET: 'a'.repeat(48),
   SESSION_SECRET: 'b'.repeat(48),
@@ -17,7 +17,7 @@ describe('loadEnv', () => {
     expect(env.POSTGREST_URL).toBe('http://localhost:6742');
     expect(env.OIDC_SCOPES).toBe('openid profile email');
     expect(env.OIDC_CALLBACK_PATH).toBe('/api/auth/callback');
-    expect(env.OIDC_GROUP_HR).toBe('kollege-hr');
+    expect(env.OIDC_GROUP_HR).toBe('schaffe-hr');
     expect(env.OIDC_ISSUER).toBeUndefined();
   });
 
@@ -41,7 +41,7 @@ describe('loadEnv', () => {
       ...base,
       AUTH_MODE: 'oidc',
       OIDC_ISSUER: 'https://auth.example.com/realms/acme',
-      OIDC_CLIENT_ID: 'kollege',
+      OIDC_CLIENT_ID: 'schaffe',
       OIDC_CLIENT_SECRET: 's3cret',
     });
     expect(env.OIDC_ISSUER).toBe('https://auth.example.com/realms/acme');

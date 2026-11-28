@@ -171,7 +171,7 @@ function withEnv(args: string[]): Promise<number> {
   return new Promise((resolve) => {
     const child = spawn('dotenvx', dotenvxArgs, {
       stdio: 'inherit',
-      env: { ...process.env, KOLLEGE_CREDENTIALS_DIR: credentialsDir() },
+      env: { ...process.env, SCHAFFE_CREDENTIALS_DIR: credentialsDir() },
     });
     child.on('error', (err) => {
       console.error(`Could not start dotenvx: ${err.message}`);

@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
-    <title>Kollege</title>
+    <title>Schaffe</title>
     <meta name="robots" content="noindex, nofollow" />
     <script>
       // Apply the persisted theme before React mounts to avoid a flash.
       try {
-        var t = localStorage.getItem('kollege.theme');
+        var t = localStorage.getItem('schaffe.theme');
         if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.dataset.theme = t;
       } catch (e) {}
@@ -17,7 +17,7 @@
   </head>
   <body>
     <div id="root"></div>
-    <noscript><p>Please enable JavaScript to use Kollege.</p></noscript>
+    <noscript><p>Please enable JavaScript to use Schaffe.</p></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

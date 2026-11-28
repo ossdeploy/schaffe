@@ -32,7 +32,7 @@ process.once('SIGTERM', () => void shutdown('SIGTERM'));
 
 try {
   await app.listen({ port: env.PORT, host: env.HOST });
-  app.log.info(`Kollege backend (AUTH_MODE=${env.AUTH_MODE}) — API docs at http://localhost:${env.PORT}/api/docs`);
+  app.log.info(`Schaffe backend (AUTH_MODE=${env.AUTH_MODE}) — API docs at http://localhost:${env.PORT}/api/docs`);
 } catch (err) {
   app.log.error({ err }, 'failed to start');
   process.exit(1);

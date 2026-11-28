@@ -1,9 +1,9 @@
 {
-  "name": "@kollege/db",
+  "name": "@schaffe/db",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Kollege database: knex migrations (schemas kollege/api/audit/app_private) and the mock data generator",
+  "description": "Schaffe database: knex migrations (schemas schaffe/api/audit/app_private) and the mock data generator",
   "scripts": {
     "migrate": "tsx src/cli.ts migrate",
     "rollback": "tsx src/cli.ts rollback",
@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@faker-js/faker": "^10.6.0",
-    "@kollege/shared": "workspace:*",
+    "@schaffe/shared": "workspace:*",
     "knex": "^3.3.0",
     "pg": "^8.23.1"
   },

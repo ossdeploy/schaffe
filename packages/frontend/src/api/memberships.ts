@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { Membership, Person } from '@kollege/shared';
+import type { Membership, Person } from '@schaffe/shared';
 import { inList, rest, restAll } from './client';
 import { qk } from './keys';
 

@@ -2,7 +2,7 @@ import { ApartmentOutlined, BgColorsOutlined, EnterOutlined, LoadingOutlined, Me
 import { useNavigate } from '@tanstack/react-router';
 import { App, Modal } from 'antd';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { OrgUnitKind, SearchResult } from '@kollege/shared';
+import type { OrgUnitKind, SearchResult } from '@schaffe/shared';
 import { useMe } from '@/api/auth';
 import { useOrgUnitMap } from '@/api/orgUnits';
 import { findPersonTalk } from '@/api/growth';

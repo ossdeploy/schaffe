@@ -1,7 +1,7 @@
 /**
- * Dev-only fallback (KOLLEGE_DEV_DIRECT=1): run the SPA without the backend.
+ * Dev-only fallback (SCHAFFE_DEV_DIRECT=1): run the SPA without the backend.
  *
- * - mints a PostgREST JWT once at startup via `pnpm -s local:jwt kollege_hr` (repo root)
+ * - mints a PostgREST JWT once at startup via `pnpm -s local:jwt schaffe_hr` (repo root)
  * - proxies /api/rest/* straight to PostgREST (http://127.0.0.1:6742) with that token
  * - stubs /api/auth/config (mock mode), /api/me (hr.admin@ demo user), mock-login and logout
  *   (one in-memory session shared by all browsers: starts signed in, logout → 401, mock-login → signed in)
@@ -11,9 +11,9 @@
 import { execSync } from 'node:child_process';
 import path from 'node:path';
 import type { Plugin, ProxyOptions } from 'vite';
-import { MOCK_USERS } from '@kollege/shared';
+import { MOCK_USERS } from '@schaffe/shared';
 
-export const POSTGREST_DIRECT_URL = process.env.KOLLEGE_POSTGREST_URL ?? 'http://127.0.0.1:6742';
+export const POSTGREST_DIRECT_URL = process.env.SCHAFFE_POSTGREST_URL ?? 'http://127.0.0.1:6742';
 
 interface JwtClaims {
   sub: string;
@@ -24,7 +24,7 @@ interface JwtClaims {
 }
 
 export function mintDevToken(repoRoot: string): { token: string; claims: JwtClaims } {
-  const token = execSync('pnpm -s local:jwt kollege_hr', { cwd: repoRoot, encoding: 'utf8' }).trim().split('\n').pop()!;
+  const token = execSync('pnpm -s local:jwt schaffe_hr', { cwd: repoRoot, encoding: 'utf8' }).trim().split('\n').pop()!;
   const payload = token.split('.')[1];
   if (!payload) throw new Error(`local:jwt returned no JWT: ${token}`);
   const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as JwtClaims;
@@ -54,13 +54,13 @@ export function directStubs(claims: JwtClaims): Plugin {
   const config = {
     mode: 'mock',
     displayName: 'OSS Deploy',
-    // every demo user is listed, but the stub session is always the kollege_hr token's user
+    // every demo user is listed, but the stub session is always the schaffe_hr token's user
     mockUsers: MOCK_USERS.map((u) => ({ email: u.email, name: u.name, role: u.role })),
   };
   // in-memory "session": starts signed in; logout → /api/me 401 until mock-login
   let signedIn = true;
   return {
-    name: 'kollege-dev-direct',
+    name: 'schaffe-dev-direct',
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {

@@ -33,7 +33,7 @@ export const growthTemplateSectionSchema = z.object({
 });
 export type GrowthTemplateSection = z.infer<typeof growthTemplateSectionSchema>;
 
-/** Row of `api.growth_talk_templates` (read: all roles; write: kollege_hr). */
+/** Row of `api.growth_talk_templates` (read: all roles; write: schaffe_hr). */
 export const growthTalkTemplateSchema = z.object({
   id: uuidSchema,
   name: z.string(),
@@ -112,12 +112,12 @@ const growthTalkMetaFields = {
   open_action_items: z.number().int(),
 };
 
-/** Row of `api.growth_talks_meta` — no content; the only talk view kollege_service can read. */
+/** Row of `api.growth_talks_meta` — no content; the only talk view schaffe_service can read. */
 export const growthTalkMetaSchema = z.object(growthTalkMetaFields);
 export type GrowthTalkMeta = z.infer<typeof growthTalkMetaSchema>;
 
 /**
- * Row of `api.growth_talks` (kollege_employee / kollege_hr; RLS: person, host, current solid manager, HR).
+ * Row of `api.growth_talks` (schaffe_employee / schaffe_hr; RLS: person, host, current solid manager, HR).
  * `person_prep` / `host_prep` are null for everyone but their author until `prep_shared_at`.
  */
 export const growthTalkSchema = z.object({
@@ -188,7 +188,7 @@ const growthActionItemMetaFields = {
   host_id: uuidSchema,
 };
 
-/** Row of `api.growth_talk_action_items_meta` (no details; readable by kollege_service). */
+/** Row of `api.growth_talk_action_items_meta` (no details; readable by schaffe_service). */
 export const growthActionItemMetaSchema = z.object(growthActionItemMetaFields);
 export type GrowthActionItemMeta = z.infer<typeof growthActionItemMetaSchema>;
 

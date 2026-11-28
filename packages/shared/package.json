@@ -1,9 +1,9 @@
 {
-  "name": "@kollege/shared",
+  "name": "@schaffe/shared",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Zod schemas + TS types for the Kollege API (PostgREST rows), shared by all packages",
+  "description": "Zod schemas + TS types for the Schaffe API (PostgREST rows), shared by all packages",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

@@ -7,7 +7,7 @@ import {
   RocketOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
-import type { OrgUnitKind } from '@kollege/shared';
+import type { OrgUnitKind } from '@schaffe/shared';
 import type { CSSProperties } from 'react';
 
 const ICONS: Record<OrgUnitKind, typeof BankOutlined> = {

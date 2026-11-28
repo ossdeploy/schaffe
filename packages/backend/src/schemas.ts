@@ -1,6 +1,6 @@
 /** Zod schemas of the BFF's own endpoints — they drive validation and the OpenAPI document (/api/docs). */
 import { z } from 'zod';
-import { kollegeRoleSchema, userRoleSchema } from '@kollege/shared';
+import { schaffeRoleSchema, userRoleSchema } from '@schaffe/shared';
 
 export const errorSchema = z
   .object({
@@ -16,7 +16,7 @@ const err = (statusCode: number, error: string, message: string) =>
 export const errors = {
   400: err(400, 'Bad Request', 'body/email Invalid email address'),
   401: err(401, 'Unauthorized', 'authentication required'),
-  403: err(403, 'Forbidden', 'missing X-Requested-With: kollege header (CSRF protection)'),
+  403: err(403, 'Forbidden', 'missing X-Requested-With: schaffe header (CSRF protection)'),
   404: err(404, 'Not Found', 'mock login is disabled (AUTH_MODE=oidc)'),
   500: err(500, 'Internal Server Error', 'Internal Server Error'),
   502: err(502, 'Bad Gateway', 'PostgREST is not reachable'),
@@ -47,7 +47,7 @@ export const authConfigSchema = z
         {
           email: 'employee@nordlicht.example',
           name: 'Mia Schulz',
-          role: 'kollege_employee',
+          role: 'schaffe_employee',
           jobTitle: 'Senior Frontend Engineer',
           description: 'Individual contributor, member of the Frontend Guild and Project Aurora',
         },
@@ -58,10 +58,10 @@ export const authConfigSchema = z
 export const meSchema = z
   .object({
     sub: z.string().describe('IdP subject (oidc), `mock:<email>` (mock login) or the JWT sub (bearer)'),
-    personId: z.uuid().nullable().describe('kollege.people.id matched by lower(email); null if there is no person row'),
+    personId: z.uuid().nullable().describe('schaffe.people.id matched by lower(email); null if there is no person row'),
     email: z.string().nullable(),
     name: z.string().nullable(),
-    role: kollegeRoleSchema,
+    role: schaffeRoleSchema,
     groups: z.array(z.string()),
     authMethod: z.enum(['session', 'oidc_bearer', 'postgrest_bearer']),
     expiresAt: z.string().nullable().describe('Session expiry (sliding), null for bearer tokens'),
@@ -72,7 +72,7 @@ export const meSchema = z
       personId: '6f1c2a8e-3b7d-4c55-9a51-0d2e8f4b7c10',
       email: 'employee@nordlicht.example',
       name: 'Mia Schulz',
-      role: 'kollege_employee',
+      role: 'schaffe_employee',
       groups: [],
       authMethod: 'session',
       expiresAt: '2026-11-28T18:00:00.000Z',
@@ -95,7 +95,7 @@ export const mockLoginResponseSchema = z
         personId: '0b7d6c1e-2f4a-4d3b-8e9f-5a6b7c8d9e0f',
         email: 'hr.admin@nordlicht.example',
         name: 'Lena Hoffmann',
-        role: 'kollege_hr',
+        role: 'schaffe_hr',
         groups: [],
         authMethod: 'session',
         expiresAt: '2026-11-28T18:00:00.000Z',
@@ -126,7 +126,7 @@ export const logoutResponseSchema = z
   .meta({
     example: {
       redirectUrl:
-        'https://auth.example.com/realms/acme/protocol/openid-connect/logout?post_logout_redirect_uri=https%3A%2F%2Fkollege.example.com%2Flogin&client_id=kollege&id_token_hint=eyJ…',
+        'https://auth.example.com/realms/acme/protocol/openid-connect/logout?post_logout_redirect_uri=https%3A%2F%2Fschaffe.example.com%2Flogin&client_id=schaffe&id_token_hint=eyJ…',
     },
   });
 

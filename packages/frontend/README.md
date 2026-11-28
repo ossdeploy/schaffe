@@ -1,43 +1,43 @@
-# @kollege/frontend
+# @schaffe/frontend
 
-Kollege web app — Vite 7 + React 19 + TypeScript (strict) + TanStack Query/Router + Ant Design 6 + echarts.
+Schaffe web app — Vite 7 + React 19 + TypeScript (strict) + TanStack Query/Router + Ant Design 6 + echarts.
 Spec: `docs/00_implementation_plan.md` §9 (backend contract §7, data contract §5).
 
 ```bash
-pnpm --filter @kollege/frontend dev         # http://localhost:6744, proxies /api + /mcp → http://127.0.0.1:6743
-pnpm --filter @kollege/frontend typecheck
-pnpm --filter @kollege/frontend lint
-pnpm --filter @kollege/frontend build       # → dist/
-pnpm --filter @kollege/frontend screenshots # Playwright → docs/screenshots/ (needs a running dev server)
+pnpm --filter @schaffe/frontend dev         # http://localhost:6744, proxies /api + /mcp → http://127.0.0.1:6743
+pnpm --filter @schaffe/frontend typecheck
+pnpm --filter @schaffe/frontend lint
+pnpm --filter @schaffe/frontend build       # → dist/
+pnpm --filter @schaffe/frontend screenshots # Playwright → docs/screenshots/ (needs a running dev server)
 ```
 
-## Dev without the backend: `KOLLEGE_DEV_DIRECT=1`
+## Dev without the backend: `SCHAFFE_DEV_DIRECT=1`
 
 When the BFF (`packages/backend`, port 6743) is not running, the SPA can talk to PostgREST directly:
 
 ```bash
 pnpm mock                                           # once: postgres + postgrest + mock data
-pnpm --filter @kollege/frontend dev:direct          # = KOLLEGE_DEV_DIRECT=1 vite
+pnpm --filter @schaffe/frontend dev:direct          # = SCHAFFE_DEV_DIRECT=1 vite
 ```
 
 What it does (dev server only, `dev/direct.ts`, never in a build):
 
-- at startup runs `pnpm -s local:jwt kollege_hr` in the repo root (child_process) and keeps the token in memory
+- at startup runs `pnpm -s local:jwt schaffe_hr` in the repo root (child_process) and keeps the token in memory
   (8 h lifetime — restart the dev server after that);
-- proxies `/api/rest/*` → `http://127.0.0.1:6742/*` (override with `KOLLEGE_POSTGREST_URL`) with
+- proxies `/api/rest/*` → `http://127.0.0.1:6742/*` (override with `SCHAFFE_POSTGREST_URL`) with
   `Authorization: Bearer <token>`;
 - stubs `GET /api/auth/config` (mock mode, all demo users listed), `GET /api/me` (the `hr.admin@` demo user from the token),
   `POST /api/auth/mock-login`, `POST /api/auth/logout` and `GET /api/health`. The stub keeps one in-memory session for all
   browsers: it starts signed in, logout makes `/api/me` return 401, any demo-user card signs in again (always as hr.admin).
 
-`KOLLEGE_BACKEND_URL` overrides the normal proxy target (default `http://127.0.0.1:6743`).
+`SCHAFFE_BACKEND_URL` overrides the normal proxy target (default `http://127.0.0.1:6743`).
 
 ## Structure
 
 ```
 index.html                  theme bootstrap (no flash), mounts src/main.tsx
 vite.config.ts              port 6744, proxy, dev-direct switch, manual chunks (antd / echarts)
-dev/direct.ts               KOLLEGE_DEV_DIRECT=1 proxy + auth stubs
+dev/direct.ts               SCHAFFE_DEV_DIRECT=1 proxy + auth stubs
 scripts/screenshots.mjs     Playwright screenshots (BASE_URL, OUT_DIR, LOGIN_EMAIL, PERSON_EMAIL, UNIT_CODE, ONLY,
                             EMPLOYEE_EMAIL / MANAGER_EMAIL / HR_EMAIL for the growth talk shots) — read-only
 src/
@@ -71,7 +71,7 @@ src/
     format.ts colors.ts csv.ts org-tree.ts search-params.ts useDebounced.ts
 ```
 
-Row types come from `@kollege/shared` (never redefined here).
+Row types come from `@schaffe/shared` (never redefined here).
 
 ## PostgREST helper
 

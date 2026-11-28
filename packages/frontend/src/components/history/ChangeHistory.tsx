@@ -6,7 +6,7 @@
 import { ApartmentOutlined, EditOutlined, PlusCircleOutlined, TagsOutlined, UserSwitchOutlined } from '@ant-design/icons';
 import { Button, Timeline, Tooltip } from 'antd';
 import type { ReactNode } from 'react';
-import type { ChangeLogEntry } from '@kollege/shared';
+import type { ChangeLogEntry } from '@schaffe/shared';
 import { useAttributeDefinitions } from '@/api/attributes';
 import { useOrgUnitMap } from '@/api/orgUnits';
 import { usePeopleNames } from '@/api/people';

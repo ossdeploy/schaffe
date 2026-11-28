@@ -7,7 +7,7 @@ import { ErrorBoundary } from '@/components/ui/states';
 import { Header } from './Header';
 import { SidebarContent } from './Sidebar';
 
-const COLLAPSE_KEY = 'kollege.sider.collapsed';
+const COLLAPSE_KEY = 'schaffe.sider.collapsed';
 
 export default function Shell({ children }: { children: ReactNode }) {
   const screens = Grid.useBreakpoint();

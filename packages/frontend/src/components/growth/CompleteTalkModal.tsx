@@ -2,7 +2,7 @@
 import { CheckCircleOutlined } from '@ant-design/icons';
 import { Alert, Input, Modal } from 'antd';
 import { useState } from 'react';
-import type { GrowthTalk } from '@kollege/shared';
+import type { GrowthTalk } from '@schaffe/shared';
 import { useCompleteTalk } from '@/api/growth';
 import { CADENCE_META, firstName } from '@/lib/growth';
 

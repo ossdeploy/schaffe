@@ -20,7 +20,7 @@ import {
   fakerPT_PT,
   fakerSV,
 } from '@faker-js/faker';
-import { MOCK_USERS, type LineType, type MembershipRole, type OrgEdgeType, type OrgUnitKind, type WorkerType } from '@kollege/shared';
+import { MOCK_USERS, type LineType, type MembershipRole, type OrgEdgeType, type OrgUnitKind, type WorkerType } from '@schaffe/shared';
 import {
   ATTRIBUTE_DEFINITIONS,
   CONTRACTOR_COMPANIES,
@@ -41,7 +41,7 @@ export const TARGET_PEOPLE = 900;
 export const SEED = 20_260_101;
 export const MOCK_DOMAIN = 'nordlicht.example';
 
-// ─── row types (columns of the kollege tables) ─────────────────────────
+// ─── row types (columns of the schaffe tables) ─────────────────────────
 
 export type OrgUnitRow = {
   id: string; code: string; name: string; kind: OrgUnitKind; description: string; cost_center: string | null;

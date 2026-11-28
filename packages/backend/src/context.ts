@@ -9,6 +9,6 @@ export interface AppContext {
   db: Knex;
   auth: Authenticator;
   oidc: OidcService | null;
-  /** true when /mcp is mounted (the @kollege/mcp/http import succeeded) */
+  /** true when /mcp is mounted (the @schaffe/mcp/http import succeeded) */
   mcpMounted: boolean;
 }

@@ -11,7 +11,7 @@ export interface ThemeContextValue {
 export const ThemeContext = createContext<ThemeContextValue>({ mode: 'light', setMode: () => {}, toggle: () => {} });
 export const useThemeMode = () => useContext(ThemeContext);
 
-export const THEME_STORAGE_KEY = 'kollege.theme';
+export const THEME_STORAGE_KEY = 'schaffe.theme';
 
 export function initialThemeMode(): ThemeMode {
   try {

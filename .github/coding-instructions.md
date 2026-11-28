@@ -5,7 +5,7 @@
 - Frontend: Vite + React 19, TanStack Router, Ant Design 6, echarts
 - NON-NEGOTIABLE: Always use TanStack Query to make API calls. (Do not use SWR, plain fetch in components, or any other data fetching library.)
 - Backend: Fastify 5, knex, zod; database Postgres 18 + PostgREST (schema `api` only)
-- Shared types and zod schemas live in `@kollege/shared` — reuse them instead of redefining API shapes.
+- Shared types and zod schemas live in `@schaffe/shared` — reuse them instead of redefining API shapes.
 
 # Secrets and .env
 
@@ -28,7 +28,7 @@
 
 - NON-NEGOTIABLE: The code follows the description in the `./docs` folder.
 - NON-NEGOTIABLE: Ask for clarification if there are discrepancies.
-- Database changes only via knex migrations in `packages/db/src/migrations` (raw SQL via `knex.raw`). Every table in schema `kollege` gets RLS, the `updated_at` trigger and the audit trigger.
+- Database changes only via knex migrations in `packages/db/src/migrations` (raw SQL via `knex.raw`). Every table in schema `schaffe` gets RLS, the `updated_at` trigger and the audit trigger.
 
 # Git Workflow
 

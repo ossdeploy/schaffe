@@ -10,7 +10,7 @@ import type { Env } from '../env.js';
 import { isLocalHttpUrl } from '../env.js';
 import { extractGroups } from './roles.js';
 
-/** Short-lived login transaction, stored in the signed httpOnly `kollege_oidc` cookie. */
+/** Short-lived login transaction, stored in the signed httpOnly `schaffe_oidc` cookie. */
 export interface LoginTransaction {
   state: string;
   nonce: string;

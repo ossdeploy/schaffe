@@ -1,5 +1,5 @@
-export { createKollegeMcpServer, SERVER_NAME, SERVER_VERSION, TOOL_NAMES } from './server.js';
-export type { KollegeMcpContext } from './server.js';
+export { createSchaffeMcpServer, SERVER_NAME, SERVER_VERSION, TOOL_NAMES } from './server.js';
+export type { SchaffeMcpContext } from './server.js';
 export { createMcpHttpHandler } from './http.js';
 export type { McpHttpHandler, McpHttpHandlerOptions } from './http.js';
 export { PostgrestClient, PostgrestError, op, quote } from './postgrest.js';

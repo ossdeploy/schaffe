@@ -1,6 +1,6 @@
 import { ClockCircleOutlined, SyncOutlined, WarningFilled } from '@ant-design/icons';
 import { Tag, Tooltip } from 'antd';
-import type { GrowthCadence, GrowthTalkStatus } from '@kollege/shared';
+import type { GrowthCadence, GrowthTalkStatus } from '@schaffe/shared';
 import { CADENCE_META, moodMeta, TALK_STATUS_META } from '@/lib/growth';
 
 const tagStyle = { marginInlineEnd: 0 };

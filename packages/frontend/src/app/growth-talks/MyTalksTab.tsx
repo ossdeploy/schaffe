@@ -2,7 +2,7 @@ import { ArrowRightOutlined, CalendarOutlined, CheckSquareOutlined, EditOutlined
 import { Link, useNavigate } from '@tanstack/react-router';
 import { App, Button, Card, Checkbox, Col, Progress, Row, Segmented, Tag, Tooltip } from 'antd';
 import { useMemo, useState } from 'react';
-import type { GrowthActionItem, GrowthTalk, GrowthTalkTemplate } from '@kollege/shared';
+import type { GrowthActionItem, GrowthTalk, GrowthTalkTemplate } from '@schaffe/shared';
 import { useHostedUpcoming, useMyActionItems, useMyTalks, useTalk, useTemplates, useToggleActionItem, type TalkListRow } from '@/api/growth';
 import { MoodTrendChart } from '@/components/charts/MoodTrendChart';
 import { CadenceTag, MoodBadge, TalkStatusTag } from '@/components/growth/GrowthTags';
