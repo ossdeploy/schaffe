@@ -34,6 +34,7 @@ import type {
 import { z } from 'zod';
 import { PostgrestClient, ilikeAny, op, quote } from './postgrest.js';
 import type { Filters, TokenProvider } from './postgrest.js';
+import { GOAL_TOOL_NAMES, registerGoalTools } from './goals.js';
 import { GROWTH_TOOL_NAMES, registerGrowthTools } from './growth.js';
 import { READ_ONLY, asArray, columns, dateRange, nextDay, ok, project, rangeFilters, today, uuid } from './util.js';
 import type { Row } from './util.js';
@@ -50,9 +51,10 @@ export interface SchaffeMcpContext {
 export const SERVER_NAME = 'schaffe';
 export const SERVER_VERSION = '0.1.0';
 
-const INSTRUCTIONS = `Schaffe is the HR directory of the company (people, org units, reporting lines, change history, growth talks). All tools are read-only.
+const INSTRUCTIONS = `Schaffe is the HR directory of the company (people, org units, reporting lines, change history, growth talks, goals & OKRs). All tools are read-only.
 Data model: people (employees, contractors, interns, working students) with status preboarding|active|leaving|left; org units (company > division > department > team, plus chapters/guilds/projects) form a DAG: each unit has at most one primary parent and may have secondary parents; memberships link people to units (role member|lead|deputy, one primary membership per person); reporting lines are solid (disciplinary manager, a tree up to the CEO) or dotted (matrix/project lead). Everything is time-bounded (valid_from/valid_to, both inclusive); "current" means valid today.
 Growth talks: recurring 1:1 development conversations between a person and a host (normally their solid manager), organised in series with a cadence (monthly … annual); talks are scheduled|completed|cancelled|missed, "overdue" = still scheduled more than 14 days after the date; talks have action items (open|done|dropped, open ones are carried over to the next talk). Growth talks are SENSITIVE: the database decides what this caller may see. Metadata (dates, status, coverage, stats, action item titles) is broadly available; talk content (prep, shared notes, summary, mood, action item details) is only returned by get_growth_talk when the caller is the person, the host, their manager or HR — otherwise the tool says so. Never guess or invent content that is not returned; private notes are never available through this server. Use growth_talk_coverage for "who has no talks / is overdue", growth_talk_stats for trends.
+Goals & OKRs: objectives per year / quarter / month owned by a person or an org unit, with numeric key results (progress 0..1) and an alignment tree (company → division → team → person). Visibility is public / shared / private and enforced by the database; never guess about goals that are not returned. Use list_goals (default: periods containing today) and get_goal.
 Start with \`search\` to turn a name, e-mail, employee number, job title or unit code into an id, then use the get_* tools. Dates are YYYY-MM-DD, timestamps ISO 8601.`;
 
 // ─── output shapes (projections of the shared row schemas) ──────────────
@@ -718,6 +720,7 @@ export function createSchaffeMcpServer(ctx: SchaffeMcpContext): McpServer {
   );
 
   registerGrowthTools(server, pg, { resolvePerson, resolveUnit });
+  registerGoalTools(server, pg, { resolvePerson, resolveUnit });
 
   return server;
 }
@@ -733,4 +736,5 @@ export const TOOL_NAMES = [
   'list_changes',
   'headcount_timeline',
   ...GROWTH_TOOL_NAMES,
+  ...GOAL_TOOL_NAMES,
 ] as const;

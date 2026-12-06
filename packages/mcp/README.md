@@ -22,6 +22,8 @@ Spec: `docs/00_implementation_plan.md` §8.
 | `growth_talk_coverage` | `api.growth_talk_coverage` by `org_unit_id`/`code`: summary over the scope (people, with/without series, coverage %, overdue, never completed) + rows filtered by `overdue_only` / `has_series`, capped by `limit`/`offset` (overdue first) |
 | `growth_talk_stats` | `api.growth_talk_stats`: monthly completed / cancelled / missed / scheduled + avg mood, totals and completion rate; `months`, `org_unit_id`/`code` |
 | `list_action_items` | growth talk action items (`api.growth_talk_action_items_meta`, no details): `person_id`/`person_email`, `owner_id`/`owner_email`, `status`, `talk_id`, `due_before`, `latest_only` (default: each carried-over item once); returns `total` |
+| `list_goals` | `api.goals`: goals whose period contains `date` (default today) or exactly `period_start`; `period`, `owner_person_id`/`owner_email`, `owner_org_unit_id`/`unit_code`, `parent_id`, `top_level_only`, `status`, `q`; returns `total`. Service role: public goals only |
+| `get_goal` | one goal + key results, parent, visible aligned children, `shared_with` |
 
 All tools are annotated `readOnlyHint`, return compact JSON as text **and** `structuredContent`
 (each tool declares an `outputSchema` built from the `@schaffe/shared` row schemas).

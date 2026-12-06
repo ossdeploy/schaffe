@@ -171,7 +171,7 @@ export async function seedGoals(trx: Knex.Transaction, input: GoalsSeedInput): P
       unitGoals.set(`${t.id}|${q}`, rng.shuffle([...UNIT]).slice(0, isDemoTeam ? 2 : rng.int(1, 2)).map((tpl) =>
         goal({
           tpl, period: 'quarter', start: q, owner: { unit: t.id }, parent: parents.length ? rng.pick(parents).id : null,
-          visibility: rng.chance(0.85) ? 'public' : 'shared', creator: t.lead!, updater: t.lead!, createdOn: addDays(q, -7 + rng.int(0, 5)),
+          visibility: isDemoTeam || rng.chance(0.85) ? 'public' : 'shared', creator: t.lead!, updater: t.lead!, createdOn: addDays(q, -7 + rng.int(0, 5)),
         })));
     }
   }
