@@ -19,7 +19,8 @@ Implemented now:
 
 Later milestones (do NOT implement yet, but keep the nav entries as disabled "coming soon"):
 open positions + job board sync (LinkedIn, StepStone, …), goals & OKRs
-(yearly/quarterly/monthly, top-down/bottom-up, visibility public/private/shared), change-log UI.
+(yearly/quarterly/monthly, top-down/bottom-up, visibility public/private/shared).
+Change-log UI: done (`/changes`, see §9).
 
 ## 1. Tech stack (non-negotiable)
 
@@ -316,7 +317,12 @@ Ant Design 6, light + dark theme toggle, echarts for all charts. Routes:
 - `/org-units/$orgUnitId` — details, parents (multiple), children, lead, members table,
   sub-graph, headcount chart, history.
 - Ctrl+K / Cmd+K command palette (global) using `api.search` RPC + quick navigation.
-- Sidebar nav: People, Org units, then disabled "coming soon": Growth talks, Open positions, Goals & OKRs, Change log.
+- Sidebar nav: Directory (People, Org units, Change log), Development (Growth talks), then disabled "coming soon":
+  Goals & OKRs, Open positions.
+- `/changes` (change log): global `api.change_log` timeline (the `ChangeHistory` component with `showSubject`: each
+  entry names its person / unit; transactions are split per subject), area filter `?area=people|org|growth`
+  (default directory = all non-growth tables). Visibility is the DB's (growth rows: HR and the actor only). Ctrl+K action
+  "Go to change log"; screenshot `changes.png`.
 
 ### Implementation notes (frontend)
 

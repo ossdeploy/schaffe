@@ -125,6 +125,12 @@ if (want('org-unit')) {
 }
 
 // 6. command palette
+if (want('changes')) {
+  await page.goto(`${BASE}/changes`);
+  await settle(1200);
+  await shot('changes');
+}
+
 if (want('search')) {
   await page.goto(`${BASE}/people`);
   await settle(800);

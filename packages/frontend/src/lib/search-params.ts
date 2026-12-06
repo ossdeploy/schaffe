@@ -1,5 +1,6 @@
 /** URL search-param parsing for routes (TanStack Router `validateSearch`). Arrays are comma-separated. */
 import { PERSON_STATUSES, WORKER_TYPES, type WorkerType } from '@schaffe/shared';
+import { CHANGE_LOG_AREAS, type ChangeLogArea } from '@/api/changeLog';
 import { PEOPLE_SORT_FIELDS, type PeopleFilters, type PeopleSortField, type StatusFilter } from '@/api/people';
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() !== '' ? v : typeof v === 'number' ? String(v) : undefined);
@@ -81,6 +82,15 @@ export function validateOrgUnitsSearch(raw: Record<string, unknown>): OrgUnitsSe
   const hide = list(raw.hide);
   if (hide.length) out.hide = hide.join(',');
   return out;
+}
+
+export interface ChangesSearch {
+  /** default `directory` */
+  area?: Exclude<ChangeLogArea, 'directory'>;
+}
+export function validateChangesSearch(raw: Record<string, unknown>): ChangesSearch {
+  const area = str(raw.area);
+  return area && area !== 'directory' && (CHANGE_LOG_AREAS as readonly string[]).includes(area) ? { area: area as ChangesSearch['area'] } : {};
 }
 
 export const splitList = list;

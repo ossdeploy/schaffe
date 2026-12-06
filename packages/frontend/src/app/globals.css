@@ -989,6 +989,10 @@ a.k-contact:hover {
 .k-history-meta .k-dot-sep {
   margin: 0 6px;
 }
+.k-history-subject {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
 .k-history-line {
   line-height: 1.6;
 }

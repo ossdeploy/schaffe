@@ -43,6 +43,7 @@ export const qk = {
     all: ['change-log'] as const,
     person: (id: string) => ['change-log', 'person', id] as const,
     orgUnit: (id: string) => ['change-log', 'org-unit', id] as const,
+    feed: (area: string) => ['change-log', 'feed', area] as const,
   },
   headcount: {
     timeline: (months: number, orgUnitId: string | null) => ['headcount', months, orgUnitId] as const,

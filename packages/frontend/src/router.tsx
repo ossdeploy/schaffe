@@ -7,9 +7,10 @@ import OrgUnitsPage from './app/org-units/page';
 import OrgUnitPage from './app/org-units/[orgUnitId]/page';
 import GrowthTalksPage from './app/growth-talks/page';
 import GrowthTalkPage from './app/growth-talks/[talkId]/page';
+import ChangesPage from './app/changes/page';
 import { RequireAuth } from './components/auth/RequireAuth';
 import Shell from './components/layout/Shell';
-import { validateGrowthSearch, validateLoginSearch, validateOrgUnitsSearch, validatePeopleSearch } from './lib/search-params';
+import { validateChangesSearch, validateGrowthSearch, validateLoginSearch, validateOrgUnitsSearch, validatePeopleSearch } from './lib/search-params';
 
 const rootRoute = createRootRoute({
   component: Outlet,
@@ -82,9 +83,16 @@ export const growthTalkRoute = createRoute({
   component: GrowthTalkPage,
 });
 
+export const changesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/changes',
+  validateSearch: validateChangesSearch,
+  component: ChangesPage,
+});
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([indexRoute, peopleRoute, personRoute, orgUnitsRoute, orgUnitRoute, growthTalksRoute, growthTalkRoute]),
+  appRoute.addChildren([indexRoute, peopleRoute, personRoute, orgUnitsRoute, orgUnitRoute, growthTalksRoute, growthTalkRoute, changesRoute]),
 ]);
 
 export const router = createRouter({

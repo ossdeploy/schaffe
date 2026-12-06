@@ -71,6 +71,10 @@ interface Ctx {
   subjectId: string;
 }
 
+/** "updated: Summary, Shared notes" — growth content values are not shown in the log */
+const fieldList = (e: ChangeLogEntry) =>
+  e.operation === 'UPDATE' ? `updated: ${(e.changed_fields ?? []).map((f) => FIELD_LABELS[f] ?? humanize(f)).join(', ')}` : e.operation.toLowerCase();
+
 const Diff = ({ from, to }: { from: string; to: string }) => (
   <>
     <span className="k-diff-old">{from}</span>
@@ -240,6 +244,26 @@ function describeTx(entries: ChangeLogEntry[], ctx: Ctx): Line[] {
         });
         break;
       }
+      case 'growth_talk_series': {
+        if (e.operation === 'INSERT')
+          lines.push({ key, icon: 'create', node: <><B>Growth series started</B> {humanize(String(n.cadence ?? ''))} with {ctx.personName(n.host_id)}</> });
+        else lines.push({ key, icon: 'edit', node: <><B>Growth series</B> {fieldList(e)}</> });
+        break;
+      }
+      case 'growth_talks': {
+        if (e.operation === 'INSERT') lines.push({ key, icon: 'create', node: <><B>Growth talk scheduled</B> for {fmtValue(n.scheduled_at)}</> });
+        else if (e.changed_fields?.includes('status'))
+          lines.push({ key, icon: 'edit', node: <><B>Growth talk {String(n.status)}</B> · {fmtValue(o.scheduled_at)}</> });
+        else lines.push({ key, icon: 'edit', node: <><B>Growth talk</B> {fieldList(e)}</> });
+        break;
+      }
+      case 'growth_talk_action_items': {
+        const title = String(d.title ?? '');
+        if (e.operation === 'INSERT') lines.push({ key, icon: 'create', node: <><B>Action item</B> {title}{n.carried_over_from_id ? ' carried over' : ' added'}</> });
+        else if (e.changed_fields?.includes('status')) lines.push({ key, icon: 'edit', node: <><B>Action item</B> {title} <Diff from={humanize(String(o.status))} to={humanize(String(n.status))} /></> });
+        else lines.push({ key, icon: 'edit', node: <><B>Action item</B> {title} {e.operation === 'DELETE' ? 'removed' : fieldList(e)}</> });
+        break;
+      }
       default:
         lines.push({ key, icon: 'edit', node: <>{humanize(e.table_name)} {e.operation.toLowerCase()}</> });
     }
@@ -264,7 +288,10 @@ function actorLabel(e: ChangeLogEntry): ReactNode {
 }
 
 interface Props {
+  /** person / unit whose history this is; empty for the global log */
   subjectId: string;
+  /** global log: name the person / unit of each entry (and split transactions per subject) */
+  showSubject?: boolean;
   pages: Array<{ rows: ChangeLogEntry[]; total: number }> | undefined;
   isPending: boolean;
   error: unknown;
@@ -274,12 +301,14 @@ interface Props {
   isFetchingNextPage: boolean;
 }
 
-export function ChangeHistory({ subjectId, pages, isPending, error, onRetry, hasNextPage, fetchNextPage, isFetchingNextPage }: Props) {
+export function ChangeHistory({ subjectId, showSubject, pages, isPending, error, onRetry, hasNextPage, fetchNextPage, isFetchingNextPage }: Props) {
   const rows = pages?.flatMap((p) => p.rows) ?? [];
   const total = pages?.[0]?.total ?? 0;
   const units = useOrgUnitMap();
   const defs = useAttributeDefinitions();
-  const personIds = rows.flatMap((r) => [r.old_data, r.new_data].flatMap((d) => [d?.manager_id, d?.person_id])).filter((x): x is string => typeof x === 'string');
+  const personIds = rows
+    .flatMap((r) => [r.subject_person_id, ...[r.old_data, r.new_data].flatMap((d) => [d?.manager_id, d?.person_id, d?.host_id])])
+    .filter((x): x is string => typeof x === 'string');
   const names = usePeopleNames(personIds);
 
   if (isPending) return <CardSkeleton rows={6} />;
@@ -301,11 +330,12 @@ export function ChangeHistory({ subjectId, pages, isPending, error, onRetry, has
     attrLabel: (key) => defs.data?.find((d) => d.key === key)?.label ?? humanize(String(key ?? '')),
   };
 
-  // group rows of one transaction
+  // group rows of one transaction (per subject in the global log, so a bulk import is not one giant entry)
+  const subjectOf = (r: ChangeLogEntry) => (showSubject ? (r.subject_person_id ?? r.subject_org_unit_id ?? r.row_id) : null);
   const groups: ChangeLogEntry[][] = [];
   for (const r of rows) {
     const last = groups[groups.length - 1];
-    if (last && last[0]!.txid === r.txid) last.push(r);
+    if (last && last[0]!.txid === r.txid && subjectOf(last[0]!) === subjectOf(r)) last.push(r);
     else groups.push([r]);
   }
 
@@ -313,8 +343,8 @@ export function ChangeHistory({ subjectId, pages, isPending, error, onRetry, has
     <div className="k-history">
       <Timeline
         items={groups.map((g) => {
-          const lines = describeTx(g, ctx);
           const first = g[0]!;
+          const lines = describeTx(g, showSubject ? { ...ctx, subjectId: subjectOf(first) ?? '' } : ctx);
           const icon = lines[0]?.icon ?? 'edit';
           return {
             key: String(first.id),
@@ -329,6 +359,11 @@ export function ChangeHistory({ subjectId, pages, isPending, error, onRetry, has
                   <span className="k-dot-sep">·</span>
                   <span>{actorLabel(first)}</span>
                 </div>
+                {showSubject && (first.subject_person_id || first.subject_org_unit_id) && (
+                  <div className="k-history-subject">
+                    {first.subject_person_id ? ctx.personName(first.subject_person_id) : ctx.unitName(first.subject_org_unit_id)}
+                  </div>
+                )}
                 {lines.map((l) => (
                   <div key={l.key} className="k-history-line">
                     {l.node}
