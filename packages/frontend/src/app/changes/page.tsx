@@ -11,6 +11,7 @@ const AREAS: Array<{ value: ChangeLogArea; label: string }> = [
   { value: 'people', label: 'People' },
   { value: 'org', label: 'Org units' },
   { value: 'growth', label: 'Growth talks' },
+  { value: 'goals', label: 'Goals' },
 ];
 
 /** Global change log — what the database lets the caller see (growth rows: HR and own changes only). */
@@ -22,7 +23,7 @@ export default function ChangesPage() {
 
   return (
     <div className="k-page">
-      <PageHeader title="Change log" subtitle="Every change to the directory, newest first" />
+      <PageHeader title="Change log" subtitle="Every recorded change, newest first" />
       <Card
         title={
           <Segmented

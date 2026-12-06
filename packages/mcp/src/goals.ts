@@ -33,7 +33,6 @@ const goalSummarySchema = goalSchema.pick({
   status: true,
   progress: true,
   key_result_count: true,
-  child_count: true,
 });
 const goalDetailSchema = goalSchema.omit({ created_at: true, can_edit: true });
 const keyResultSchema = goalKeyResultSchema.omit({ goal_id: true, created_at: true, sort_order: true });

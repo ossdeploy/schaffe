@@ -28,8 +28,9 @@ const AREA_TABLES: Record<ChangeLogArea, string> = {
   people: 'in.(people,memberships,reporting_lines,person_attributes)',
   org: 'in.(org_units,org_unit_edges)',
   growth: `in.(${GROWTH})`,
+  goals: 'in.(goals,goal_key_results,goal_shares)',
 };
-export const CHANGE_LOG_AREAS = ['directory', 'people', 'org', 'growth'] as const;
+export const CHANGE_LOG_AREAS = ['directory', 'people', 'org', 'growth', 'goals'] as const;
 export type ChangeLogArea = (typeof CHANGE_LOG_AREAS)[number];
 
 /** Growth talk / goal rows (they carry subject_person_id too) stay out of the directory history. */
@@ -39,3 +40,14 @@ export const usePersonHistory = (personId: string) =>
   useChangeLog(qk.changeLog.person(personId), { subject_person_id: `eq.${personId}`, table_name: DIRECTORY_TABLES });
 export const useOrgUnitHistory = (unitId: string) => useChangeLog(qk.changeLog.orgUnit(unitId), { subject_org_unit_id: `eq.${unitId}`, table_name: DIRECTORY_TABLES });
 export const useChangeLogFeed = (area: ChangeLogArea) => useChangeLog(qk.changeLog.feed(area), { table_name: AREA_TABLES[area] });
+/**
+ * A goal's own rows and those of its key results / shares (keyed under `goals`, so goal mutations refresh it).
+ * The indexed subject (= the owner) narrows the scan; the jsonb match alone cannot use an index under RLS.
+ * shortcut: rows from before an owner change are not shown; store goal_id on change_log rows if that matters.
+ */
+export const useGoalHistory = (goalId: string, owner: { person?: string | null; unit?: string | null }) =>
+  useChangeLog(qk.goals.history(goalId), {
+    table_name: AREA_TABLES.goals,
+    ...(owner.person ? { subject_person_id: `eq.${owner.person}` } : { subject_org_unit_id: `eq.${owner.unit}` }),
+    or: `(row_id.eq.${goalId},new_data->>goal_id.eq.${goalId},old_data->>goal_id.eq.${goalId})`,
+  });

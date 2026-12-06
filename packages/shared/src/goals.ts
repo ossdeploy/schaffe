@@ -29,11 +29,9 @@ export const goalSchema = z.object({
   owner_name: z.string(),
   /** null if there is no parent or the caller cannot see it */
   parent_title: z.string().nullable(),
-  /** 0..1, average of the key results; null without key results */
+  /** 0..1, average of the key results; null without key results (maintained by the database) */
   progress: z.number().nullable(),
   key_result_count: z.number().int(),
-  /** aligned goals visible to the caller */
-  child_count: z.number().int(),
   my_access: goalAccessSchema,
   can_edit: z.boolean(),
 });

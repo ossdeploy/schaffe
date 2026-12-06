@@ -125,6 +125,19 @@ if (want('org-unit')) {
 }
 
 // 6. command palette
+if (want('goals') || want('goal')) {
+  await login(process.env.EMPLOYEE_EMAIL ?? 'employee@nordlicht.example');
+  await page.goto(`${BASE}/goals`);
+  await settle(1200);
+  if (want('goals')) await shot('goals');
+  if (want('goal')) {
+    await page.locator('.ant-table-row a.k-link').filter({ hasText: 'mentoring' }).first().click();
+    await settle(1500);
+    await shot('goal', { fullPage: true });
+  }
+  await login(EMAIL);
+}
+
 if (want('changes')) {
   await page.goto(`${BASE}/changes`);
   await settle(1200);

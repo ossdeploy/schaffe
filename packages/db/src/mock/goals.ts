@@ -131,7 +131,8 @@ export async function seedGoals(trx: Knex.Transaction, input: GoalsSeedInput): P
       const krId = rng.uuid();
       const reached = Math.max(0, Math.min(1.05, (past ? 1 : elapsed) * pace * (0.8 + rng.next() * 0.4)));
       sum += Math.min(1, reached);
-      const value = (f: number) => Number((startValue + (target - startValue) * f).toFixed(Math.abs(target - startValue) < 20 ? 1 : 0));
+      // counts stay whole numbers; 4.8 EUR / 99.5 % keep one decimal
+      const value = (f: number) => Number((startValue + (target - startValue) * f).toFixed(Number.isInteger(startValue) && Number.isInteger(target) ? 0 : 1));
       ev(at(created, 9), o.creator, 'kr', { id: krId, goal_id: id, title, start_value: startValue, target_value: target, current_value: startValue, unit, sort_order: i });
       // check-ins: about every 4 weeks of the elapsed part (monthly goals: twice), last one ≤ today
       const lastDay = minDate(past ? addDays(end, 2) : addDays(today, -1), addDays(today, -1));

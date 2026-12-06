@@ -588,7 +588,7 @@ role incl. schaffe_service) · null = invisible.
 ### 11.3 API (api schema)
 
 - `api.goals` (auto-updatable) + `owner_kind` (`person|org_unit`), `owner_name`, `parent_title`, `progress`
-  (avg of the key results, null without), `key_result_count`, `child_count` (visible children), `my_access`,
+  (avg of the key results, null without — stored, maintained by a trigger), `key_result_count`, `my_access`,
   `can_edit`.
 - `api.goal_key_results` (auto-updatable) + `progress`. `api.goal_shares` (auto-updatable) + `person_name`.
 - No RPCs: the frontend loads the goals of a period and builds the alignment tree itself.
@@ -612,18 +612,27 @@ children). The service role sees public goals only; over HTTP the user's token d
 - Sidebar: "Goals & OKRs" enabled (Development). `/goals?period=2026-Q4&scope=mine|team|all` — period picker
   (year / quarter / month), scope: **Mine** (owner = me), **Team** (my reports' goals and goals of units I lead),
   **All** (everything visible) — rendered as the alignment tree (progress bar, owner, visibility icon, status),
-  "New goal" modal (title, description, period, owner person / unit, parent, visibility, shares, key results).
+  "New goal" modal (title, description, period, owner person / unit, parent, visibility, key results; shares are
+  managed on the goal page).
 - `/goals/$goalId`: header, progress, key results (inline current value edit for editors, add / remove),
   description, parent and children, shares, edit / delete.
-- Person profile: "Goals" card (visible goals of the current quarter, only if any). Ctrl+K "Go to goals".
+- Person profile: "Goals" card (visible goals whose period contains today, only if any). Ctrl+K "Go to goals".
+  "My team" = `my_access = manager`, or unit goals with `my_access = owner` (decided by the database).
 - Change log: area `goals`, goal rows described in sentences. Screenshots `goals.png`, `goal.png`.
 
 ### Implementation notes (goals DB — binding for MCP / frontend)
 
-- Migration `20260301000001_goals.ts` (`GOAL_TABLES`). `schaffe.goal_access(id, owner_person_id, owner_org_unit_id,
-  created_by, visibility)` (security definer, caller from the JWT), `goal_access_by_id(id)`, `goal_access_can_edit(access)`
-  (owner|manager|creator|hr), `leads_unit(p, u)`, `leads_unit_above(p, u)` (lead/deputy of any ancestor, primary or
-  secondary edges), `key_result_progress(start, target, current)`.
+- Migration `20260301000001_goals.ts` (`GOAL_TABLES`). The access rule is one SQL expression (`goalAccessSql` in the
+  migration) used by the goals policies, `api.goals.my_access / can_edit` and `schaffe.goal_access(...)`; it tests the
+  owner against id sets of the caller — `my_report_ids()`, `my_led_unit_ids()`, `my_led_subunit_ids()` (any edge type,
+  transitively), `my_shared_goal_ids()` (security definer) — as uncorrelated sub-selects, so they are computed once per
+  query. Also `goal_access_by_id(id)`, `goal_access_can_edit(access)` (owner|manager|creator|hr), `key_result_progress`.
+- **Performance (measured on the mock, ~2k goals)**: per-row access *functions* in RLS made the change log take seconds.
+  Key results / shares policies use a per-row `exists` on the goal (a primary-key lookup under the goals RLS); the
+  change log uses `goal_id in (select id from goals)` (once per query — it is not nested in a correlated sub-select).
+  `goals.progress` / `key_result_count` are stored and maintained by `schaffe.goal_rollup()` (AFTER trigger on key
+  results; callers cannot write them; the audit ignores them), so `api.goals` has no correlated sub-selects on key
+  results. Child counts are not in the view (lists build the tree client-side).
 - **Insert / owner change**: "creator" does not count — the caller must be owner, manager or HR for the *new* owner
   (RLS `goals_insert` passes `created_by = null`; the BEFORE trigger raises 42501 on an owner change).
   `created_by` is always set by the trigger (immutable). An invisible parent is reported as missing (23503); period

@@ -42,6 +42,12 @@ const FIELD_LABELS: Record<string, string> = {
   is_primary: 'Primary',
   line_type: 'Line type',
   edge_type: 'Edge type',
+  title: 'Title',
+  visibility: 'Visibility',
+  status: 'Status',
+  period_start: 'Period',
+  owner_person_id: 'Owner',
+  owner_org_unit_id: 'Owner unit',
 };
 
 function fmtValue(v: unknown, field?: string): string {
@@ -264,6 +270,32 @@ function describeTx(entries: ChangeLogEntry[], ctx: Ctx): Line[] {
         else lines.push({ key, icon: 'edit', node: <><B>Action item</B> {title} {e.operation === 'DELETE' ? 'removed' : fieldList(e)}</> });
         break;
       }
+      case 'goals': {
+        const title = String(d.title ?? '');
+        if (e.operation === 'INSERT') lines.push({ key, icon: 'create', node: <><B>Goal created</B> {title} · {humanize(String(n.visibility ?? ''))}</> });
+        else if (e.operation === 'DELETE') lines.push({ key, icon: 'edit', node: <><B>Goal deleted</B> {title}</> });
+        else
+          for (const f of e.changed_fields ?? [])
+            lines.push({
+              key: `${key}${f}`,
+              icon: 'edit',
+              node: f === 'parent_id' ? <><B>Goal</B> {title} re-aligned</> : <><B>{FIELD_LABELS[f] ?? humanize(f)}</B> <Diff from={fmtValue(o[f], f)} to={fmtValue(n[f], f)} /></>,
+            });
+        break;
+      }
+      case 'goal_key_results': {
+        const title = String(d.title ?? '');
+        const unit = d.unit ? ` ${String(d.unit)}` : '';
+        if (e.operation === 'INSERT') lines.push({ key, icon: 'create', node: <><B>Key result added</B> {title} · target {fmtValue(n.target_value)}{unit}</> });
+        else if (e.operation === 'DELETE') lines.push({ key, icon: 'edit', node: <><B>Key result removed</B> {title}</> });
+        else if (e.changed_fields?.length === 1 && e.changed_fields[0] === 'current_value')
+          lines.push({ key, icon: 'edit', node: <><B>{title}</B> <Diff from={`${fmtValue(o.current_value)}${unit}`} to={`${fmtValue(n.current_value)}${unit}`} /></> });
+        else lines.push({ key, icon: 'edit', node: <><B>Key result</B> {title} {fieldList(e)}</> });
+        break;
+      }
+      case 'goal_shares':
+        lines.push({ key, icon: 'manager', node: <><B>{e.operation === 'DELETE' ? 'No longer shared with' : 'Shared with'}</B> {ctx.personName(d.person_id)}</> });
+        break;
       default:
         lines.push({ key, icon: 'edit', node: <>{humanize(e.table_name)} {e.operation.toLowerCase()}</> });
     }
@@ -335,7 +367,8 @@ export function ChangeHistory({ subjectId, showSubject, pages, isPending, error,
   const groups: ChangeLogEntry[][] = [];
   for (const r of rows) {
     const last = groups[groups.length - 1];
-    if (last && last[0]!.txid === r.txid && subjectOf(last[0]!) === subjectOf(r)) last.push(r);
+    // same occurred_at too: the mock seed writes years of backdated history in one transaction
+    if (last && last[0]!.txid === r.txid && last[0]!.occurred_at === r.occurred_at && subjectOf(last[0]!) === subjectOf(r)) last.push(r);
     else groups.push([r]);
   }
 

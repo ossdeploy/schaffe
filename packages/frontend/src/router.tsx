@@ -8,9 +8,11 @@ import OrgUnitPage from './app/org-units/[orgUnitId]/page';
 import GrowthTalksPage from './app/growth-talks/page';
 import GrowthTalkPage from './app/growth-talks/[talkId]/page';
 import ChangesPage from './app/changes/page';
+import GoalsPage from './app/goals/page';
+import GoalPage from './app/goals/[goalId]/page';
 import { RequireAuth } from './components/auth/RequireAuth';
 import Shell from './components/layout/Shell';
-import { validateChangesSearch, validateGrowthSearch, validateLoginSearch, validateOrgUnitsSearch, validatePeopleSearch } from './lib/search-params';
+import { validateChangesSearch, validateGoalsSearch, validateGrowthSearch, validateLoginSearch, validateOrgUnitsSearch, validatePeopleSearch } from './lib/search-params';
 
 const rootRoute = createRootRoute({
   component: Outlet,
@@ -90,9 +92,22 @@ export const changesRoute = createRoute({
   component: ChangesPage,
 });
 
+export const goalsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/goals',
+  validateSearch: validateGoalsSearch,
+  component: GoalsPage,
+});
+
+export const goalRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/goals/$goalId',
+  component: GoalPage,
+});
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([indexRoute, peopleRoute, personRoute, orgUnitsRoute, orgUnitRoute, growthTalksRoute, growthTalkRoute, changesRoute]),
+  appRoute.addChildren([indexRoute, peopleRoute, personRoute, orgUnitsRoute, orgUnitRoute, growthTalksRoute, growthTalkRoute, changesRoute, goalsRoute, goalRoute]),
 ]);
 
 export const router = createRouter({

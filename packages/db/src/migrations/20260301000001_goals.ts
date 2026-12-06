@@ -10,6 +10,26 @@ import type { Knex } from 'knex';
 
 export const GOAL_TABLES = ['goals', 'goal_key_results', 'goal_shares'] as const;
 
+type GoalCols = Record<'id' | 'owner_person_id' | 'owner_org_unit_id' | 'created_by' | 'visibility', string>;
+const GOAL_COLUMNS: GoalCols = { id: 'id', owner_person_id: 'owner_person_id', owner_org_unit_id: 'owner_org_unit_id', created_by: 'created_by', visibility: 'visibility' };
+const G_COLUMNS: GoalCols = { id: 'g.id', owner_person_id: 'g.owner_person_id', owner_org_unit_id: 'g.owner_org_unit_id', created_by: 'g.created_by', visibility: 'g.visibility' };
+
+/**
+ * The caller's relation to a goal, first match wins: owner | manager | creator | shared | hr | public | null (invisible).
+ * owner = owner person, or lead/deputy of the owner unit; manager = solid manager of the owner person, or lead/deputy of a
+ * unit above the owner unit (not for private goals). One expression for the RLS policies, api.goals and
+ * schaffe.goal_access(): the id sets and the caller (`(select …)`) are uncorrelated sub-selects, computed once per query.
+ */
+const goalAccessSql = (c: GoalCols) => `(case
+          when ${c.owner_person_id} = (select schaffe.current_person_id()) or ${c.owner_org_unit_id} in (select schaffe.my_led_unit_ids()) then 'owner'
+          when ${c.visibility} <> 'private' and (${c.owner_person_id} in (select schaffe.my_report_ids())
+            or ${c.owner_org_unit_id} in (select schaffe.my_led_subunit_ids())) then 'manager'
+          when ${c.created_by} = (select schaffe.current_person_id()) then 'creator'
+          when ${c.visibility} = 'shared' and ${c.id} in (select schaffe.my_shared_goal_ids()) then 'shared'
+          when ${c.visibility} <> 'private' and (select schaffe.is_hr()) then 'hr'
+          when ${c.visibility} = 'public' then 'public'
+        end)`;
+
 /** audit.log_change() as of the growth talks migration + goal subjects (marked ▶). */
 const auditFunction = (withGoals: boolean) => String.raw`
     create or replace function audit.log_change() returns trigger
@@ -28,7 +48,8 @@ const auditFunction = (withGoals: boolean) => String.raw`
         if tg_op = 'UPDATE' then
           select array_agg(n.key order by n.key) into v_changed
           from jsonb_each(v_new) n
-          where n.key <> 'updated_at' and n.value is distinct from (v_old -> n.key);
+          where n.key <> 'updated_at' and n.value is distinct from (v_old -> n.key)${withGoals ? `
+            and not (tg_table_name = 'goals' and n.key in ('progress', 'key_result_count'))` : ''};
           if v_changed is null then
             return null; -- nothing but updated_at changed
           end if;
@@ -134,6 +155,9 @@ export async function up(knex: Knex): Promise<void> {
       parent_id uuid references schaffe.goals (id) on delete set null,
       visibility schaffe.goal_visibility not null default 'public',
       status schaffe.goal_status not null default 'active',
+      -- maintained from the key results by schaffe.goal_rollup() (read-only for callers, not in the change log)
+      progress numeric,
+      key_result_count int not null default 0,
       created_by uuid default schaffe.current_person_id() references schaffe.people (id) on delete set null,
       created_at timestamptz not null default now(),
       updated_at timestamptz not null default now(),
@@ -171,50 +195,49 @@ export async function up(knex: Knex): Promise<void> {
 
     -- ── access ─────────────────────────────────────────────────────────────
 
-    create function schaffe.leads_unit(person_id uuid, unit_id uuid) returns boolean
+    -- The caller's relations as id sets (security definer: no RLS on goal_shares). Used as uncorrelated
+    -- "x in (select …)" sub-selects, so each set is computed once per query, not once per goal row.
+    create function schaffe.my_report_ids() returns setof uuid
       language sql stable security definer
       set search_path = pg_catalog
       as $$
-        select $1 is not null and exists (
-          select 1 from schaffe.memberships m
-          where m.person_id = $1 and m.org_unit_id = $2 and m.role in ('lead', 'deputy') and schaffe.is_current(m.valid_from, m.valid_to)
-        )
+        select r.person_id from schaffe.reporting_lines r
+        where r.manager_id = schaffe.current_person_id() and r.line_type = 'solid' and schaffe.is_current(r.valid_from, r.valid_to)
       $$;
 
-    -- lead / deputy of any unit above (primary or secondary parents, transitively)
-    create function schaffe.leads_unit_above(person_id uuid, unit_id uuid) returns boolean
+    create function schaffe.my_led_unit_ids() returns setof uuid
       language sql stable security definer
       set search_path = pg_catalog
       as $$
-        with recursive up (id) as (
-          select e.parent_id from schaffe.org_unit_edges e where e.child_id = $2
+        select m.org_unit_id from schaffe.memberships m
+        where m.person_id = schaffe.current_person_id() and m.role in ('lead', 'deputy') and schaffe.is_current(m.valid_from, m.valid_to)
+      $$;
+
+    -- units strictly below the units I lead (primary or secondary edges, transitively)
+    create function schaffe.my_led_subunit_ids() returns setof uuid
+      language sql stable security definer
+      set search_path = pg_catalog
+      as $$
+        with recursive down (id) as (
+          select e.child_id from schaffe.org_unit_edges e where e.parent_id in (select schaffe.my_led_unit_ids())
           union
-          select e.parent_id from schaffe.org_unit_edges e join up on e.child_id = up.id
+          select e.child_id from schaffe.org_unit_edges e join down on e.parent_id = down.id
         )
-        select $1 is not null and exists (
-          select 1 from schaffe.memberships m join up on m.org_unit_id = up.id
-          where m.person_id = $1 and m.role in ('lead', 'deputy') and schaffe.is_current(m.valid_from, m.valid_to)
-        )
+        select id from down
       $$;
 
-    -- Relation of the caller to a goal, first match wins (security definer: reads goal_shares without RLS;
-    -- the caller comes from the JWT, so it is still the real caller).
+    create function schaffe.my_shared_goal_ids() returns setof uuid
+      language sql stable security definer
+      set search_path = pg_catalog
+      as $$ select s.goal_id from schaffe.goal_shares s where s.person_id = schaffe.current_person_id() $$;
+
+    -- Relation of the caller to a goal (same expression as the RLS policy and api.goals — see goalAccessSql).
     create function schaffe.goal_access(
       goal_id uuid, owner_person_id uuid, owner_org_unit_id uuid, created_by uuid, visibility schaffe.goal_visibility
     ) returns text
-      language sql stable security definer
+      language sql stable
       set search_path = pg_catalog
-      as $$
-        select case
-          when c.me is not null and (c.me = $2 or ($3 is not null and schaffe.leads_unit(c.me, $3))) then 'owner'
-          when $5 <> 'private' and (schaffe.is_solid_manager_of(c.me, $2) or ($3 is not null and schaffe.leads_unit_above(c.me, $3))) then 'manager'
-          when c.me is not null and c.me = $4 then 'creator'
-          when $5 = 'shared' and exists (select 1 from schaffe.goal_shares s where s.goal_id = $1 and s.person_id = c.me) then 'shared'
-          when $5 <> 'private' and schaffe.is_hr() then 'hr'
-          when $5 = 'public' then 'public'
-        end
-        from (select schaffe.current_person_id() as me) c
-      $$;
+      as $$ select ${goalAccessSql({ id: '$1', owner_person_id: '$2', owner_org_unit_id: '$3', created_by: '$4', visibility: '$5' })} $$;
 
     create function schaffe.goal_access_can_edit(access text) returns boolean
       language sql immutable
@@ -242,8 +265,10 @@ export async function up(knex: Knex): Promise<void> {
         hops int := 0;
         cur uuid;
       begin
-        if not trusted then
+        if not trusted and coalesce(current_setting('schaffe.goal_rollup', true), '') <> 'on' then
           new.created_by := case when tg_op = 'INSERT' then schaffe.current_person_id() else old.created_by end;
+          new.progress := case when tg_op = 'INSERT' then null else old.progress end;
+          new.key_result_count := case when tg_op = 'INSERT' then 0 else old.key_result_count end;
           -- moving a goal to another owner needs rights on the new owner (as for insert: "creator" does not count)
           if tg_op = 'UPDATE' and (new.owner_person_id is distinct from old.owner_person_id or new.owner_org_unit_id is distinct from old.owner_org_unit_id)
               and not schaffe.goal_access_can_edit(schaffe.goal_access(new.id, new.owner_person_id, new.owner_org_unit_id, null, new.visibility)) then
@@ -283,6 +308,31 @@ export async function up(knex: Knex): Promise<void> {
       for each row execute function schaffe.goals_check();
   `);
 
+  await knex.raw(String.raw`
+    -- goals.progress / key_result_count from the key results (security definer: the caller may lack RLS rights on
+    -- the goal row only through visibility it already passed; the flag lets goals_check accept the two columns)
+    create function schaffe.goal_rollup() returns trigger
+      language plpgsql security definer
+      set search_path = pg_catalog
+      as $$
+      declare
+        gid uuid;
+      begin
+        perform set_config('schaffe.goal_rollup', 'on', true);
+        for gid in select distinct x from unnest(array[
+            case when tg_op <> 'INSERT' then old.goal_id end, case when tg_op <> 'DELETE' then new.goal_id end]) x where x is not null loop
+          update schaffe.goals g set (progress, key_result_count) = (
+            select round(avg(schaffe.key_result_progress(k.start_value, k.target_value, k.current_value)), 4), count(*)::int
+            from schaffe.goal_key_results k where k.goal_id = gid)
+          where g.id = gid;
+        end loop;
+        perform set_config('schaffe.goal_rollup', '', true);
+        return null;
+      end $$;
+    create trigger goal_key_results_rollup after insert or update or delete on schaffe.goal_key_results
+      for each row execute function schaffe.goal_rollup();
+  `);
+
   for (const table of GOAL_TABLES) {
     await knex.raw(`
       ${table === 'goal_shares' ? '' : `create trigger ${table}_set_updated_at before update on schaffe.${table} for each row execute function schaffe.set_updated_at();`}
@@ -294,50 +344,52 @@ export async function up(knex: Knex): Promise<void> {
 
   await knex.raw(String.raw`
     create policy goals_read on schaffe.goals for select to schaffe_employee, schaffe_hr, schaffe_service
-      using (schaffe.goal_access(id, owner_person_id, owner_org_unit_id, created_by, visibility) is not null);
+      using (${goalAccessSql(GOAL_COLUMNS)} is not null);
     -- insert: "creator" does not count (else anyone could create goals for anyone)
     create policy goals_insert on schaffe.goals for insert to schaffe_employee, schaffe_hr
-      with check (schaffe.goal_access_can_edit(schaffe.goal_access(id, owner_person_id, owner_org_unit_id, null, visibility)));
+      with check (schaffe.goal_access_can_edit(${goalAccessSql({ ...GOAL_COLUMNS, created_by: 'null' })}));
     create policy goals_update on schaffe.goals for update to schaffe_employee, schaffe_hr
-      using (schaffe.goal_access_can_edit(schaffe.goal_access(id, owner_person_id, owner_org_unit_id, created_by, visibility)))
-      with check (schaffe.goal_access_can_edit(schaffe.goal_access(id, owner_person_id, owner_org_unit_id, created_by, visibility)));
+      using (schaffe.goal_access_can_edit(${goalAccessSql(GOAL_COLUMNS)}))
+      with check (schaffe.goal_access_can_edit(${goalAccessSql(GOAL_COLUMNS)}));
     create policy goals_delete on schaffe.goals for delete to schaffe_employee, schaffe_hr
-      using (schaffe.goal_access_can_edit(schaffe.goal_access(id, owner_person_id, owner_org_unit_id, created_by, visibility)));
+      using (schaffe.goal_access_can_edit(${goalAccessSql(GOAL_COLUMNS)}));
 
+    -- key results / shares follow their goal: a primary-key lookup of the goal under its RLS (cheap per row; a
+    -- "goal_id in (select … from goals)" set would be rebuilt for every row of api.goals' correlated sub-selects).
     create policy goal_key_results_read on schaffe.goal_key_results for select to schaffe_employee, schaffe_hr, schaffe_service
-      using (schaffe.goal_access_by_id(goal_id) is not null);
+      using (exists (select 1 from schaffe.goals g where g.id = goal_key_results.goal_id));
     create policy goal_key_results_write on schaffe.goal_key_results for all to schaffe_employee, schaffe_hr
-      using (schaffe.goal_access_can_edit(schaffe.goal_access_by_id(goal_id)))
-      with check (schaffe.goal_access_can_edit(schaffe.goal_access_by_id(goal_id)));
+      using (exists (select 1 from schaffe.goals g where g.id = goal_key_results.goal_id and schaffe.goal_access_can_edit(${goalAccessSql(G_COLUMNS)})))
+      with check (exists (select 1 from schaffe.goals g where g.id = goal_key_results.goal_id and schaffe.goal_access_can_edit(${goalAccessSql(G_COLUMNS)})));
 
     create policy goal_shares_read on schaffe.goal_shares for select to schaffe_employee, schaffe_hr, schaffe_service
-      using (schaffe.goal_access_by_id(goal_id) is not null);
+      using (exists (select 1 from schaffe.goals g where g.id = goal_shares.goal_id));
     create policy goal_shares_write on schaffe.goal_shares for all to schaffe_employee, schaffe_hr
-      using (schaffe.goal_access_can_edit(schaffe.goal_access_by_id(goal_id)))
-      with check (schaffe.goal_access_can_edit(schaffe.goal_access_by_id(goal_id)));
+      using (exists (select 1 from schaffe.goals g where g.id = goal_shares.goal_id and schaffe.goal_access_can_edit(${goalAccessSql(G_COLUMNS)})))
+      with check (exists (select 1 from schaffe.goals g where g.id = goal_shares.goal_id and schaffe.goal_access_can_edit(${goalAccessSql(G_COLUMNS)})));
 
     grant select on schaffe.goals, schaffe.goal_key_results, schaffe.goal_shares to schaffe_employee, schaffe_hr, schaffe_service;
     grant insert, update, delete on schaffe.goals, schaffe.goal_key_results, schaffe.goal_shares to schaffe_employee, schaffe_hr;
 
     -- ── change log: goal rows only while the goal is visible (or for the actor) ─────────────
+    -- The visible goal ids come from a subquery on schaffe.goals (its RLS applies to the caller), evaluated once per
+    -- query as a hashed set — a per-row access check over ~17k goal rows took seconds.
 
     ${auditFunction(true)}
 
-    create function schaffe.change_log_goal_visible(table_name text, row_id uuid, old_data jsonb, new_data jsonb) returns boolean
-      language sql stable
-      set search_path = pg_catalog
-      as $$
-        select schaffe.goal_access_by_id(case when $1 = 'goals' then $2 else (coalesce($4, $3) ->> 'goal_id')::uuid end) is not null
-      $$;
+    -- the goal a change-log row is about (goals: row_id; goal_shares are audited with id column goal_id)
+    create function schaffe.change_log_goal_id(table_name text, row_id uuid, old_data jsonb, new_data jsonb) returns uuid
+      language sql immutable -- no SET clause: inlined into the change-log policy (built-in operators only)
+      as $$ select case when $1 in ('goals', 'goal_shares') then $2 else (coalesce($4, $3) ->> 'goal_id')::uuid end $$;
 
     drop policy change_log_read on audit.change_log;
     drop policy change_log_hr_read on audit.change_log;
     create policy change_log_read on audit.change_log for select to schaffe_employee, schaffe_service
       using (actor_sub = schaffe.current_person_id()::text or (table_name not like 'growth\_talk%'
-        and (table_name not like 'goal%' or schaffe.change_log_goal_visible(table_name, row_id, old_data, new_data))));
+        and (table_name not like 'goal%' or schaffe.change_log_goal_id(table_name, row_id, old_data, new_data) in (select g.id from schaffe.goals g))));
     create policy change_log_hr_read on audit.change_log for select to schaffe_hr
       using (actor_sub = schaffe.current_person_id()::text or (table_name <> 'growth_talk_private_notes'
-        and (table_name not like 'goal%' or schaffe.change_log_goal_visible(table_name, row_id, old_data, new_data))));
+        and (table_name not like 'goal%' or schaffe.change_log_goal_id(table_name, row_id, old_data, new_data) in (select g.id from schaffe.goals g))));
 
     -- ── api views ──────────────────────────────────────────────────────────
 
@@ -351,12 +403,9 @@ export async function up(knex: Knex): Promise<void> {
         (select u.name from schaffe.org_units u where u.id = g.owner_org_unit_id)
       ) as owner_name,
       (select pg.title from schaffe.goals pg where pg.id = g.parent_id) as parent_title,
-      (select round(avg(schaffe.key_result_progress(k.start_value, k.target_value, k.current_value)), 4)
-        from schaffe.goal_key_results k where k.goal_id = g.id) as progress,
-      (select count(*)::int from schaffe.goal_key_results k where k.goal_id = g.id) as key_result_count,
-      (select count(*)::int from schaffe.goals c where c.parent_id = g.id) as child_count,
-      schaffe.goal_access(g.id, g.owner_person_id, g.owner_org_unit_id, g.created_by, g.visibility) as my_access,
-      schaffe.goal_access_can_edit(schaffe.goal_access(g.id, g.owner_person_id, g.owner_org_unit_id, g.created_by, g.visibility)) as can_edit
+      g.progress, g.key_result_count,
+      ${goalAccessSql(G_COLUMNS)} as my_access,
+      schaffe.goal_access_can_edit(${goalAccessSql(G_COLUMNS)}) as can_edit
     from schaffe.goals g; -- single table + scalar subqueries → auto-updatable
 
     create view api.goal_key_results with (security_invoker = true) as
@@ -387,13 +436,13 @@ export async function down(knex: Knex): Promise<void> {
       using (table_name not like 'growth\_talk%' or actor_sub = schaffe.current_person_id()::text);
     create policy change_log_hr_read on audit.change_log for select to schaffe_hr
       using (table_name <> 'growth_talk_private_notes' or actor_sub = schaffe.current_person_id()::text);
-    drop function if exists schaffe.change_log_goal_visible(text, uuid, jsonb, jsonb);
+    drop function if exists schaffe.change_log_goal_id(text, uuid, jsonb, jsonb);
     ${auditFunction(false)}
 
     drop table if exists schaffe.goal_shares, schaffe.goal_key_results, schaffe.goals cascade;
-    drop function if exists schaffe.goals_check(), schaffe.goal_access_by_id(uuid), schaffe.goal_access_can_edit(text),
-      schaffe.goal_access(uuid, uuid, uuid, uuid, schaffe.goal_visibility), schaffe.leads_unit_above(uuid, uuid),
-      schaffe.leads_unit(uuid, uuid), schaffe.key_result_progress(numeric, numeric, numeric),
+    drop function if exists schaffe.goal_rollup(), schaffe.goals_check(), schaffe.goal_access_by_id(uuid), schaffe.goal_access_can_edit(text),
+      schaffe.goal_access(uuid, uuid, uuid, uuid, schaffe.goal_visibility), schaffe.my_shared_goal_ids(), schaffe.my_led_subunit_ids(),
+      schaffe.my_led_unit_ids(), schaffe.my_report_ids(), schaffe.key_result_progress(numeric, numeric, numeric),
       schaffe.valid_goal_period_start(schaffe.goal_period, date), schaffe.goal_period_end(schaffe.goal_period, date);
     drop type if exists schaffe.goal_status, schaffe.goal_visibility, schaffe.goal_period;
   `);

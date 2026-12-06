@@ -66,5 +66,15 @@ export const qk = {
     coverage: (orgUnitId: string | null) => ['growth', 'coverage', orgUnitId] as const,
     stats: (months: number, orgUnitId: string | null) => ['growth', 'stats', months, orgUnitId] as const,
   },
+  goals: {
+    all: ['goals'] as const,
+    range: (start: string, end: string) => ['goals', 'range', start, end] as const,
+    goal: (id: string) => ['goals', 'goal', id] as const,
+    children: (id: string) => ['goals', 'children', id] as const,
+    person: (personId: string, day: string) => ['goals', 'person', personId, day] as const,
+    keyResults: (goalId: string) => ['goals', 'key-results', goalId] as const,
+    shares: (goalId: string) => ['goals', 'shares', goalId] as const,
+    history: (goalId: string) => ['goals', 'history', goalId] as const,
+  },
   search: (q: string) => ['search', q] as const,
 };

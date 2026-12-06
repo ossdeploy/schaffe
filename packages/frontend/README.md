@@ -49,6 +49,7 @@ src/
     org-units/page.tsx, org-units/[orgUnitId]/page.tsx
     growth-talks/page.tsx (+ MyTalksTab, TeamTab, OrgTab), growth-talks/[talkId]/page.tsx
     changes/page.tsx
+    goals/page.tsx, goals/[goalId]/page.tsx
     Page404.tsx, globals.css
   api/                      all HTTP + TanStack Query hooks
     client.ts               apiFetch (X-Requested-With, 401 → /login?returnTo), rest<T>(), restAll(), restCount()
@@ -97,7 +98,9 @@ Filter values with user input go through `pgQuote()` / `inList()`.
 | `/people/$personId` | header, details, attributes (current + history), reporting (chain breadcrumb, solid vs dotted cards, neighbourhood graph, reports lists), memberships (current/past), change history |
 | `/org-units` | `?tab=` graph (default) / `list` / `tree`; `?hide=chapter,guild` hides kinds; `?q=` highlights/filters |
 | `/org-units/$orgUnitId` | header, parents (primary/secondary), children, sub-graph of all descendants, members (direct or whole subtree), headcount chart, change history |
-| `/changes` | global change log, newest first; `?area=` `people` / `org` / `growth` (default: all directory tables) |
+| `/goals` | goals & OKRs: `?period=` `2026` / `2026-Q4` / `2026-12` (default: current quarter), `scope=team\|all` (default: mine); alignment tree, New goal dialog |
+| `/goals/$goalId` | goal: key results (inline check-ins), aligned goals, shares, history; edit / delete / add aligned goal for editors |
+| `/changes` | global change log, newest first; `?area=` `people` / `org` / `growth` / `goals` (default: all directory tables) |
 | `/growth-talks` | `?tab=` `my` (default) / `team` (only if `growth_talk_coverage` returns rows with a `depth`) / `org` (HR only); team: `scope=all`, `f=overdue\|soon\|none`, `q`; org: `unit`, `months=24` |
 | `/growth-talks/$talkId` | talk workspace: header (person ↔ host, prev/next in series, Complete, reschedule/cancel/series), agenda (person prep / host prep / shared notes per template section, autosave), mood, action items, private notes, series |
 
