@@ -3,7 +3,7 @@
 Schaffe is an API-first HR tool for medium to large enterprises. This file is the single source of
 truth for all contributors (human or agent). If code and this file disagree, fix one of them.
 
-## 0. Scope of milestone 1 (done; milestone 2 = growth talks, see §10)
+## 0. Scope of milestone 1 (done; milestone 2 = growth talks, see §10; milestone 3 = goals & OKRs, see §11)
 
 Implemented now:
 
@@ -18,8 +18,7 @@ Implemented now:
   **org units** (DAG chart + list + detail)
 
 Later milestones (do NOT implement yet, but keep the nav entries as disabled "coming soon"):
-open positions + job board sync (LinkedIn, StepStone, …), goals & OKRs
-(yearly/quarterly/monthly, top-down/bottom-up, visibility public/private/shared).
+open positions + job board sync (LinkedIn, StepStone, …). Goals & OKRs: milestone 3 (§11).
 Change-log UI: done (`/changes`, see §9).
 
 ## 1. Tech stack (non-negotiable)
@@ -547,3 +546,94 @@ Private notes are never read. Over HTTP the end user's token applies (e.g. `empl
   series with `manager@` (9 completed talks with full notes, a cancelled one, open carried-over items, next talk in
   5 days at 10:00 with own prep and hidden host prep); `manager@` — hosts ~20 reports, exactly 3 overdue, one talk today
   15:00 (both preps). Find ids via `api.growth_talks?person_id=eq.<id>` — they are deterministic per day.
+
+## 11. Milestone 3 — Goals & OKRs
+
+Goals (objectives) with measurable key results, per year / quarter / month, owned by a person or an org unit,
+aligned in a tree: **top-down** = a manager / unit lead creates a goal for a report or a sub-unit under their own
+goal; **bottom-up** = a person creates their own goal and aligns it to a goal above. Visibility per goal:
+public / shared / private, enforced in the database. Not in scope: approval workflow for bottom-up goals, check-in
+history (the change log has every value change), progress roll-up from child goals, goal templates.
+
+### 11.1 Data model (schaffe schema, migration `20260301000001_goals.ts`)
+
+- Enums `goal_period` (`year|quarter|month`), `goal_visibility` (`public|shared|private`),
+  `goal_status` (`active|achieved|missed|cancelled`).
+- `goals`: `title`, `description null`, `period`, `period_start date` (first day of the year / quarter / month —
+  check), `period_end date` (generated: last day), exactly one of `owner_person_id` / `owner_org_unit_id`,
+  `parent_id null` (FK self, on delete set null; alignment), `visibility` (default `public`), `status` (default
+  `active`), `created_by uuid null default current_person_id()`. A parent's period must contain the child's period;
+  no cycles (trigger, 23514).
+- `goal_key_results`: `goal_id` (cascade), `title`, `start_value numeric default 0`, `target_value numeric`
+  (≠ start), `current_value numeric default 0`, `unit text null` (e.g. `%`, `EUR`, `customers`), `sort_order int`.
+  Progress = `(current − start) / (target − start)` clamped to 0..1 (works for decreasing targets).
+- `goal_shares`: `(goal_id, person_id)` primary key — the named readers of a `shared` goal.
+
+### 11.2 Visibility and writes (RLS)
+
+`schaffe.goal_access(goal)` → the caller's relation, first match wins:
+`owner` (owner person = me; unit goal: current lead/deputy of the unit) · `manager` (current solid manager of the
+owner person; unit goal: lead/deputy of an ancestor unit) · `creator` (created_by = me) · `shared` (listed in
+goal_shares, visibility ≠ private) · `hr` (schaffe_hr, visibility ≠ private) · `public` (visibility = public, every
+role incl. schaffe_service) · null = invisible.
+- **private**: owner, creator (and the unit's leads for unit goals) — not the manager, not HR.
+- **shared**: + manager, + named people, + HR. **public**: everyone.
+- Edit (goal, its key results, its shares; delete): access ∈ owner|manager|creator, or HR unless private.
+  Insert: the new row must be editable by the caller (own goal, report's goal, goal of a unit I lead or of a unit
+  below it; HR any). The parent must be visible to the caller. schaffe_service is read-only.
+- Change log: goal rows (`goal*` tables) are visible only while the goal is visible to the caller, and to the
+  actor of the change. `subject_person_id` = owner person, `subject_org_unit_id` = owner unit (also for key results
+  and shares).
+
+### 11.3 API (api schema)
+
+- `api.goals` (auto-updatable) + `owner_kind` (`person|org_unit`), `owner_name`, `parent_title`, `progress`
+  (avg of the key results, null without), `key_result_count`, `child_count` (visible children), `my_access`,
+  `can_edit`.
+- `api.goal_key_results` (auto-updatable) + `progress`. `api.goal_shares` (auto-updatable) + `person_name`.
+- No RPCs: the frontend loads the goals of a period and builds the alignment tree itself.
+
+### 11.4 Mock data
+
+Company goals per year (public, 3–4 KRs), division goals per quarter aligned to them, team goals per quarter
+(mostly public), personal quarterly goals for ~55 % of current employees for the current and the two previous
+quarters (aligned to their team's goals, ~60 % shared, ~30 % public, ~10 % private), a few monthly goals. KR values
+follow the elapsed part of the period; past goals are achieved / missed. Created and updated by owners, managers
+and leads (backdated, so the change log has goal history). Demo: `employee@` has 3 goals this quarter (one
+private, one set top-down by `manager@`), `manager@`'s team has team goals and goals for most reports.
+
+### 11.5 MCP tools
+
+`list_goals` (period/date, owner person, owner unit, parent, status, q) and `get_goal` (goal, key results, parent,
+children). The service role sees public goals only; over HTTP the user's token decides.
+
+### 11.6 Frontend
+
+- Sidebar: "Goals & OKRs" enabled (Development). `/goals?period=2026-Q4&scope=mine|team|all` — period picker
+  (year / quarter / month), scope: **Mine** (owner = me), **Team** (my reports' goals and goals of units I lead),
+  **All** (everything visible) — rendered as the alignment tree (progress bar, owner, visibility icon, status),
+  "New goal" modal (title, description, period, owner person / unit, parent, visibility, shares, key results).
+- `/goals/$goalId`: header, progress, key results (inline current value edit for editors, add / remove),
+  description, parent and children, shares, edit / delete.
+- Person profile: "Goals" card (visible goals of the current quarter, only if any). Ctrl+K "Go to goals".
+- Change log: area `goals`, goal rows described in sentences. Screenshots `goals.png`, `goal.png`.
+
+### Implementation notes (goals DB — binding for MCP / frontend)
+
+- Migration `20260301000001_goals.ts` (`GOAL_TABLES`). `schaffe.goal_access(id, owner_person_id, owner_org_unit_id,
+  created_by, visibility)` (security definer, caller from the JWT), `goal_access_by_id(id)`, `goal_access_can_edit(access)`
+  (owner|manager|creator|hr), `leads_unit(p, u)`, `leads_unit_above(p, u)` (lead/deputy of any ancestor, primary or
+  secondary edges), `key_result_progress(start, target, current)`.
+- **Insert / owner change**: "creator" does not count — the caller must be owner, manager or HR for the *new* owner
+  (RLS `goals_insert` passes `created_by = null`; the BEFORE trigger raises 42501 on an owner change).
+  `created_by` is always set by the trigger (immutable). An invisible parent is reported as missing (23503); period
+  containment and cycles → 23514 (also when a parent's period change would leave children outside).
+- Change-log RLS: `goal%` rows need `schaffe.change_log_goal_visible(...)` (goal id = `row_id` for `goals` and
+  `goal_shares` — audited with id column `goal_id` — else `data->>goal_id`), or the caller as actor.
+  `audit.log_change()` sets the subject to the goal's owner for all three tables.
+- Default visibility of a POST is `public` — the UI defaults personal goals to `shared`.
+- Mock (`packages/db/src/mock/goals.ts`): ~2k goals (≈1.9k personal, ≈170 private), ~3.6k key results, ~500 shares,
+  ~17k backdated events (creator inserts, owner / unit lead check-ins, final status 3 days after the period).
+  `employee@`: 2 goals last quarter, 3 this quarter (public aligned to a team goal, shared top-down by `manager@`,
+  private).
+- Frontend change-log filters (directory area, person / unit history) list the directory tables explicitly.

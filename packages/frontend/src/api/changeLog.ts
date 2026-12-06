@@ -24,7 +24,7 @@ function useChangeLog(key: readonly unknown[], filter: Record<string, string>) {
 const GROWTH = 'growth_talk_templates,growth_talk_series,growth_talks,growth_talk_action_items,growth_talk_private_notes';
 /** Table filter per area of the global change log (`/changes`). */
 const AREA_TABLES: Record<ChangeLogArea, string> = {
-  directory: `not.in.(${GROWTH})`,
+  directory: 'in.(people,memberships,reporting_lines,person_attributes,attribute_definitions,org_units,org_unit_edges)',
   people: 'in.(people,memberships,reporting_lines,person_attributes)',
   org: 'in.(org_units,org_unit_edges)',
   growth: `in.(${GROWTH})`,
@@ -32,10 +32,10 @@ const AREA_TABLES: Record<ChangeLogArea, string> = {
 export const CHANGE_LOG_AREAS = ['directory', 'people', 'org', 'growth'] as const;
 export type ChangeLogArea = (typeof CHANGE_LOG_AREAS)[number];
 
-/** Growth talk rows (HR sees them via subject_person_id) stay out of the directory history. */
-const GROWTH_TABLES = AREA_TABLES.directory;
+/** Growth talk / goal rows (they carry subject_person_id too) stay out of the directory history. */
+const DIRECTORY_TABLES = AREA_TABLES.directory;
 
 export const usePersonHistory = (personId: string) =>
-  useChangeLog(qk.changeLog.person(personId), { subject_person_id: `eq.${personId}`, table_name: GROWTH_TABLES });
-export const useOrgUnitHistory = (unitId: string) => useChangeLog(qk.changeLog.orgUnit(unitId), { subject_org_unit_id: `eq.${unitId}` });
+  useChangeLog(qk.changeLog.person(personId), { subject_person_id: `eq.${personId}`, table_name: DIRECTORY_TABLES });
+export const useOrgUnitHistory = (unitId: string) => useChangeLog(qk.changeLog.orgUnit(unitId), { subject_org_unit_id: `eq.${unitId}`, table_name: DIRECTORY_TABLES });
 export const useChangeLogFeed = (area: ChangeLogArea) => useChangeLog(qk.changeLog.feed(area), { table_name: AREA_TABLES[area] });
