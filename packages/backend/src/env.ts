@@ -24,7 +24,7 @@ export const envSchema = z
       (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
       z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     ),
-    HOST: withDefault('0.0.0.0'),
+    HOST: withDefault('127.0.0.1'),
     PORT: intWithDefault(6743),
 
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
