@@ -1,0 +1,53 @@
+product = "schaffe"
+product_name = "Schaffe"
+version = 1
+app_version = "v0.1.0"
+description = "Schaffe is an open-source people directory for growing companies: people, org units and reporting lines with a complete change history, growth talks and goals. Built API-first, with an MCP server for AI assistants."
+stability = "unstable"
+
+capabilities = ["secrets", "oidc", "backup"]
+
+[capacity]
+cpu_milli = 300
+memory_mi = 768
+volumes = 1
+
+[ingress]
+ports = [6743]
+# 503 while the database or PostgREST is down
+health_path = "/api/health"
+
+[power]
+mode = "on_demand"
+idle_minutes = 30
+
+# hex: AUTHENTICATOR_PASSWORD is used inside a connection string
+[secrets]
+AUTHENTICATOR_PASSWORD = "hex32"
+JWT_SECRET = "hex32"
+SESSION_SECRET = "hex32"
+
+[oidc]
+redirect_paths = ["/api/auth/callback"]
+
+# A volume of CloudNativePG: <cluster>-1
+[volumes]
+schaffe-db-1 = "db"
+
+# Owners and contributors can always sign in: they are Schaffe's admins (no HR data until they grant themselves a role).
+[[option_definitions]]
+key = "sign_in"
+label = "Who may sign in"
+type = "select"
+default = "tenant_member"
+choices = [
+  { value = "tenant_member", label = "All members of the organization" },
+  { value = "tenant_owner", label = "Only owners and contributors" },
+]
+
+[[pricing]]
+meter_code = "daily"
+meter_name = "Daily subscription"
+meter_unit = "day"
+unit_price = 1.0
+provider = "hetzner"

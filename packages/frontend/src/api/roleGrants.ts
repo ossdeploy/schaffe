@@ -13,6 +13,6 @@ export function useSetRoleGrant() {
   return useMutation({
     mutationFn: ({ email, role }: { email: string; role: GrantableRole | null }) =>
       apiJson<void>(`${URL}/${encodeURIComponent(email)}`, role ? { method: 'PUT', body: { role } } : { method: 'DELETE' }),
-    onSuccess: () => qc.invalidateQueries(),
+    onSuccess: () => void qc.invalidateQueries(),
   });
 }

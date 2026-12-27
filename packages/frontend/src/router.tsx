@@ -11,6 +11,7 @@ import AccessPage from './app/access/page';
 import ChangesPage from './app/changes/page';
 import GoalsPage from './app/goals/page';
 import GoalPage from './app/goals/[goalId]/page';
+import { hasDataAccess, useMe } from './api/auth';
 import { RequireAuth } from './components/auth/RequireAuth';
 import Shell from './components/layout/Shell';
 import { validateChangesSearch, validateGoalsSearch, validateGrowthSearch, validateLoginSearch, validateOrgUnitsSearch, validatePeopleSearch } from './lib/search-params';
@@ -44,7 +45,9 @@ const appRoute = createRoute({
 const indexRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/',
-  component: () => <Navigate to="/people" replace />,
+  component: function Index() {
+    return <Navigate to={hasDataAccess(useMe().data) ? '/people' : '/access'} replace />;
+  },
 });
 
 export const peopleRoute = createRoute({

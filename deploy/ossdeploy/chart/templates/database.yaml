@@ -1,0 +1,21 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: schaffe-db
+  labels:
+    {{- include "schaffe.labels" (list . "schaffe-db") | nindent 4 }}
+spec:
+  instances: 1
+  imageName: {{ .Values.database.image | quote }}
+  enableSuperuserAccess: false
+  bootstrap:
+    initdb:
+      database: schaffe
+      owner: schaffe
+      # The migrations create the roles PostgREST switches to; row level security hangs on them.
+      postInitApplicationSQL:
+        - ALTER ROLE schaffe CREATEROLE
+  storage:
+    size: {{ .Values.database.storage }}
+  resources:
+    {{- toYaml .Values.database.resources | nindent 4 }}

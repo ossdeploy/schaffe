@@ -26,6 +26,8 @@ export const envSchema = z
     ),
     HOST: withDefault('127.0.0.1'),
     PORT: intWithDefault(6743),
+    /** Built SPA to serve next to the API (container image). Unset: API only, e.g. behind the Vite dev server. */
+    FRONTEND_DIR: optionalString,
 
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     POSTGREST_URL: httpUrl,

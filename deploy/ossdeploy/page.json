@@ -1,0 +1,63 @@
+{
+  "hero": {
+    "title": "Schaffe",
+    "description": "The people directory your whole company can rely on: people, org units and reporting lines with a complete change history, plus growth talks and goals.",
+    "primaryButtonText": "Deploy",
+    "secondaryButtonText": "View on GitHub",
+    "secondaryButtonUrl": "https://github.com/ossdeploy/schaffe"
+  },
+  "featuresTitle": "Features",
+  "features": [
+    {
+      "title": "People directory",
+      "description": "Employees and contractors in one searchable list, with live headcount, status and location.",
+      "screenshotUrl": "/screenshots/schaffe/1/people.png",
+      "screenshotAlt": "People list with headcount figures and filters"
+    },
+    {
+      "title": "Org structure as a graph",
+      "description": "Divisions, teams, guilds and projects with more than one parent, plus solid and dotted reporting lines.",
+      "screenshotUrl": "/screenshots/schaffe/1/org-units-graph.png",
+      "screenshotAlt": "Org units shown as a graph"
+    },
+    {
+      "title": "Growth talks",
+      "description": "Recurring one-on-one development talks with agendas, shared notes and action items. Only the people involved, their manager and HR see the content.",
+      "screenshotUrl": "/screenshots/schaffe/1/growth-talk.png",
+      "screenshotAlt": "A growth talk with notes and action items"
+    },
+    {
+      "title": "Goals and OKRs",
+      "description": "Goals per year, quarter or month with key results, aligned from company to person.",
+      "screenshotUrl": "/screenshots/schaffe/1/goals.png",
+      "screenshotAlt": "Goals of the current period"
+    },
+    {
+      "title": "Complete change log",
+      "description": "Every change to the directory is recorded with who made it and when.",
+      "screenshotUrl": "/screenshots/schaffe/1/changes.png",
+      "screenshotAlt": "Change log, newest first"
+    },
+    {
+      "title": "Admins without access to HR data",
+      "description": "Owners and contributors manage who has which role. They see HR data only after granting themselves a role, and that is logged.",
+      "screenshotUrl": "/screenshots/schaffe/1/access.png",
+      "screenshotAlt": "Access page with granted roles"
+    }
+  ],
+  "includedTitle": "What's Included",
+  "includedItems": [
+    {
+      "title": "Single sign-on",
+      "description": "Your team signs in with their OSS Deploy account."
+    },
+    {
+      "title": "Backup and restore",
+      "description": "All data is in one encrypted archive that restores into a fresh installation."
+    },
+    {
+      "title": "REST API and MCP server",
+      "description": "Read and write through the API, or let an AI assistant look things up with the caller's own rights."
+    }
+  ]
+}

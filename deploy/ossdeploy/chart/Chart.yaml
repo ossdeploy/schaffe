@@ -1,0 +1,7 @@
+apiVersion: v2
+name: schaffe
+description: Schaffe people directory (CloudNativePG PostgreSQL, PostgREST, OpenID Connect)
+type: application
+version: 1.0.0
+appVersion: "0.1.0"
+home: https://github.com/ossdeploy/schaffe

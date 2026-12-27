@@ -1,0 +1,74 @@
+# Runs Schaffe from its container image. Set the variables below in the environment, then:
+#   docker compose -f deploy/compose.yml up -d
+# Put a reverse proxy with HTTPS in front of 127.0.0.1:6743 and register ${PUBLIC_BASE_URL}/api/auth/callback at the
+# identity provider. Hex or alphanumeric secrets only (they are used inside connection strings).
+name: schaffe
+
+x-app: &app
+  image: ghcr.io/ossdeploy/schaffe:0.1.0
+  environment: &env
+    DATABASE_URL: postgres://schaffe:${POSTGRES_PASSWORD:?}@postgres:5432/schaffe
+    SCHAFFE_AUTHENTICATOR_PASSWORD: ${SCHAFFE_AUTHENTICATOR_PASSWORD:?}
+    POSTGREST_URL: http://postgrest:3000
+    PGRST_JWT_SECRET: ${PGRST_JWT_SECRET:?at least 32 characters}
+    SESSION_SECRET: ${SESSION_SECRET:?at least 32 characters}
+    PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?https://schaffe.example.com}
+    AUTH_MODE: oidc
+    OIDC_ISSUER: ${OIDC_ISSUER:?}
+    OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?}
+    OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?}
+    OIDC_GROUPS_ALLOWED: ${OIDC_GROUPS_ALLOWED:-}
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: schaffe
+      POSTGRES_USER: schaffe
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U schaffe -d schaffe"]
+      interval: 3s
+      retries: 30
+    restart: unless-stopped
+
+  migrate:
+    <<: *app
+    command: [migrate]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  postgrest:
+    image: postgrest/postgrest:v13.0.7
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    environment:
+      PGRST_DB_URI: postgres://schaffe_authenticator:${SCHAFFE_AUTHENTICATOR_PASSWORD:?}@postgres:5432/schaffe
+      PGRST_DB_SCHEMAS: api
+      PGRST_DB_ANON_ROLE: schaffe_anon
+      PGRST_JWT_SECRET: ${PGRST_JWT_SECRET:?}
+      PGRST_DB_MAX_ROWS: "1000"
+      PGRST_OPENAPI_MODE: follow-privileges
+      PGRST_LOG_LEVEL: warn
+    restart: unless-stopped
+
+  schaffe:
+    <<: *app
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    ports:
+      - "127.0.0.1:6743:6743"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:6743/api/health"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  postgres:

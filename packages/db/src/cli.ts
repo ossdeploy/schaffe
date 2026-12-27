@@ -2,6 +2,7 @@
  * @schaffe/db CLI (env from ../credentials/.env.local via the root scripts):
  *
  *   migrate      knex migrate:latest + reload PostgREST schema cache
+ *   migrate:deploy  the same without waiting for PostgREST (container image: PostgREST starts after the migrations)
  *   rollback     roll back the last migration batch
  *   reset        drop the schaffe/api/audit/app_private schemas, then migrate
  *   seed:mock    insert the Nordlicht Group mock data (expects freshly migrated, empty tables)
@@ -70,6 +71,12 @@ async function main(): Promise<void> {
         await migrate(knex);
         await reloadPostgrest(knex);
       });
+    case 'migrate:deploy':
+      return withKnex(async (knex) => {
+        await waitForPostgres(knex);
+        await migrate(knex);
+        await knex.raw(`notify pgrst, 'reload schema'`);
+      });
     case 'rollback':
       return withKnex(async (knex) => {
         const [batch, log] = (await knex.migrate.rollback(migrationConfig)) as [number, string[]];
@@ -102,7 +109,7 @@ async function main(): Promise<void> {
     case 'jwt':
       return jwt(args);
     default:
-      throw new Error('Usage: cli.ts <migrate|rollback|reset|seed:mock|reload|mock|jwt [role] [sub]>');
+      throw new Error('Usage: cli.ts <migrate|migrate:deploy|rollback|reset|seed:mock|reload|mock|jwt [role] [sub]>');
   }
 }
 

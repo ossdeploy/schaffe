@@ -6,6 +6,7 @@
   "description": "Schaffe database: knex migrations (schemas schaffe/api/audit/app_private) and the mock data generator",
   "scripts": {
     "migrate": "tsx src/cli.ts migrate",
+    "migrate:deploy": "tsx src/cli.ts migrate:deploy",
     "rollback": "tsx src/cli.ts rollback",
     "reset": "tsx src/cli.ts reset",
     "seed:mock": "tsx src/cli.ts seed:mock",
@@ -19,13 +20,13 @@
     "@faker-js/faker": "^10.6.0",
     "@schaffe/shared": "workspace:*",
     "knex": "^3.3.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "tsx": "^4.23.15"
   },
   "devDependencies": {
     "@types/node": "^24.10.0",
     "@types/pg": "^8.23.1",
     "eslint": "^10.16.0",
-    "tsx": "^4.23.15",
     "typescript": "~6.0.3"
   }
 }

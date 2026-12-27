@@ -6,14 +6,7 @@
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <title>Schaffe</title>
     <meta name="robots" content="noindex, nofollow" />
-    <script>
-      // Apply the persisted theme before React mounts to avoid a flash.
-      try {
-        var t = localStorage.getItem('schaffe.theme');
-        if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        document.documentElement.dataset.theme = t;
-      } catch (e) {}
-    </script>
+    <script src="/theme.js"></script>
   </head>
   <body>
     <div id="root"></div>

@@ -33,6 +33,11 @@ Demo users (mock login): `ceo@nordlicht.example`, `hr.admin@nordlicht.example` (
 | `pnpm local:jwt [role] [sub]` | print a PostgREST JWT, e.g. `curl -H "Authorization: Bearer $(pnpm -s local:jwt)" localhost:6742/people?limit=3` |
 | `pnpm mcp:stdio` | MCP server over stdio |
 
+## Deployment
+
+`deploy/compose.yml` runs the container image behind your own reverse proxy and identity provider; `deploy/ossdeploy/`
+is the package for [OSS Deploy](https://www.ossdeploy.com). Details: [`docs/10_oss_deploy_integration.md`](docs/10_oss_deploy_integration.md).
+
 ## Layout
 
 ```

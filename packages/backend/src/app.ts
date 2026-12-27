@@ -7,6 +7,7 @@ import type { Env } from './env.js';
 import { Authenticator } from './lib/auth.js';
 import { OidcService } from './lib/oidc.js';
 import { createKnex, SessionStore } from './lib/sessions.js';
+import { frontendPlugin, isPageRequest } from './plugins/frontend.js';
 import { DOCS_PREFIX, openApiPlugin } from './plugins/openapi.js';
 import { securityPlugin } from './plugins/security.js';
 import { adminRoutes } from './routes/admin.js';
@@ -76,7 +77,7 @@ export async function buildApp(env: Env, opts: BuildAppOptions = {}): Promise<Fa
     });
   });
   app.setNotFoundHandler((request, reply) =>
-    reply.code(404).send({ statusCode: 404, error: 'Not Found', message: `Route ${request.method} ${redactUrl(request.url)} not found` }),
+    env.FRONTEND_DIR && isPageRequest(request) ? reply.sendFile('index.html') : reply.code(404).send({ statusCode: 404, error: 'Not Found', message: `Route ${request.method} ${redactUrl(request.url)} not found` }),
   );
 
   const db = opts.db ?? createKnex(env.DATABASE_URL);
@@ -90,6 +91,7 @@ export async function buildApp(env: Env, opts: BuildAppOptions = {}): Promise<Fa
   await app.register(securityPlugin, { env, docsPrefix: DOCS_PREFIX });
   await app.register(openApiPlugin, { env });
 
+  if (env.FRONTEND_DIR) await app.register(frontendPlugin, { root: env.FRONTEND_DIR });
   await app.register(authRoutes, { ctx });
   await app.register(adminRoutes, { ctx });
   await app.register(healthRoutes, { ctx });

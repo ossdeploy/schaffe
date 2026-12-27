@@ -1,0 +1,108 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: schaffe
+  labels:
+    {{- include "schaffe.labels" (list . "schaffe") | nindent 4 }}
+spec:
+  replicas: 1
+  # Never two versions at once: the migrations of the new one run before it starts.
+  strategy: { type: Recreate }
+  selector:
+    matchLabels:
+      {{- include "schaffe.labels" (list . "schaffe") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "schaffe.labels" (list . "schaffe") | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      initContainers:
+        # Waits for the database, then migrates it.
+        - name: migrate
+          image: {{ .Values.app.image | quote }}
+          command: [migrate]
+          env:
+            {{- include "schaffe.secretEnv" (list "DATABASE_URL" "schaffe-db-app" "uri") | nindent 12 }}
+            {{- include "schaffe.secretEnv" (list "SCHAFFE_AUTHENTICATOR_PASSWORD" "ossdeploy-secret-app" "AUTHENTICATOR_PASSWORD") | nindent 12 }}
+          {{- include "schaffe.containerSecurity" . | nindent 10 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+          resources:
+            {{- toYaml .Values.app.resources | nindent 12 }}
+      containers:
+        - name: schaffe
+          image: {{ .Values.app.image | quote }}
+          ports:
+            - { name: http, containerPort: 6743 }
+          env:
+            - { name: PUBLIC_BASE_URL, value: "https://{{ .Values.host }}" }
+            - { name: POSTGREST_URL, value: "http://127.0.0.1:3000" }
+            - { name: AUTH_MODE, value: oidc }
+            - { name: OIDC_GROUPS_ALLOWED, value: {{ .Values.app.groupsAllowed | quote }} }
+            {{- include "schaffe.secretEnv" (list "DATABASE_URL" "schaffe-db-app" "uri") | nindent 12 }}
+            {{- include "schaffe.secretEnv" (list "PGRST_JWT_SECRET" "ossdeploy-secret-app" "JWT_SECRET") | nindent 12 }}
+            {{- include "schaffe.secretEnv" (list "SESSION_SECRET" "ossdeploy-secret-app" "SESSION_SECRET") | nindent 12 }}
+            {{- include "schaffe.secretEnv" (list "OIDC_ISSUER" "ossdeploy-oidc" "OPENID_ISSUER") | nindent 12 }}
+            {{- include "schaffe.secretEnv" (list "OIDC_CLIENT_ID" "ossdeploy-oidc" "OPENID_CLIENT_ID") | nindent 12 }}
+            {{- include "schaffe.secretEnv" (list "OIDC_CLIENT_SECRET" "ossdeploy-oidc" "OPENID_CLIENT_SECRET") | nindent 12 }}
+          {{- include "schaffe.containerSecurity" . | nindent 10 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+          readinessProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 20
+          resources:
+            {{- toYaml .Values.app.resources | nindent 12 }}
+        # Reachable inside the pod only.
+        - name: postgrest
+          image: {{ .Values.postgrest.image | quote }}
+          env:
+            {{- include "schaffe.secretEnv" (list "AUTHENTICATOR_PASSWORD" "ossdeploy-secret-app" "AUTHENTICATOR_PASSWORD") | nindent 12 }}
+            {{- include "schaffe.secretEnv" (list "PGRST_JWT_SECRET" "ossdeploy-secret-app" "JWT_SECRET") | nindent 12 }}
+            - { name: PGRST_DB_URI, value: "postgres://schaffe_authenticator:$(AUTHENTICATOR_PASSWORD)@schaffe-db-rw:5432/schaffe" }
+            - { name: PGRST_DB_SCHEMAS, value: api }
+            - { name: PGRST_DB_ANON_ROLE, value: schaffe_anon }
+            - { name: PGRST_DB_MAX_ROWS, value: "1000" }
+            - { name: PGRST_OPENAPI_MODE, value: follow-privileges }
+            - { name: PGRST_SERVER_HOST, value: "127.0.0.1" }
+            - { name: PGRST_LOG_LEVEL, value: warn }
+          {{- include "schaffe.containerSecurity" . | nindent 10 }}
+          resources:
+            {{- toYaml .Values.postgrest.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: schaffe
+  labels:
+    {{- include "schaffe.labels" (list . "schaffe") | nindent 4 }}
+spec:
+  ports:
+    - { name: http, port: 6743, targetPort: http }
+  selector:
+    {{- include "schaffe.labels" (list . "schaffe") | nindent 4 }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: schaffe
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: {{ .Values.host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: schaffe, port: { name: http } } }
