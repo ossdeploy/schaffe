@@ -1,0 +1,55 @@
+# Checks every pull request and master; image.yml runs the same checks before a release.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      # Postgres and PostgREST with generated secrets and the demo data
+      - run: pnpm mock
+      - run: pnpm --filter @schaffe/backend --filter @schaffe/mcp test
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Version is the same everywhere
+        run: echo "VERSION=$(scripts/check-version.sh)" >> "$GITHUB_ENV"
+      - name: Helm chart renders
+        run: |
+          helm lint deploy/ossdeploy/chart
+          helm template schaffe deploy/ossdeploy/chart > /dev/null
+      - run: docker build -t "ghcr.io/ossdeploy/schaffe:$VERSION" .
+      - name: The image migrates an empty database and becomes healthy
+        env:
+          POSTGRES_PASSWORD: ci
+          SCHAFFE_AUTHENTICATOR_PASSWORD: ci
+          PGRST_JWT_SECRET: ci-only-0123456789-0123456789-0123456789
+          SESSION_SECRET: ci-only-0123456789-0123456789-0123456789
+          PUBLIC_BASE_URL: https://schaffe.example.com
+          OIDC_ISSUER: https://idp.example.com
+          OIDC_CLIENT_ID: ci
+          OIDC_CLIENT_SECRET: ci
+        run: |
+          docker compose -f deploy/compose.yml up -d --wait || { docker compose -f deploy/compose.yml logs; exit 1; }
+          curl --fail --silent http://127.0.0.1:6743/api/health
