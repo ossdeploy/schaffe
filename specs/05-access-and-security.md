@@ -1,0 +1,38 @@
+# Access rights and security (Art. 25, 32 GDPR)
+
+## 1. Roles
+
+| Role | Sees | Changes |
+|---|---|---|
+| Employee | directory, open positions, own talks and goals, what is shared with them | own talks and goals |
+| Manager or unit lead | also talks and goals of their reports, coverage of the levels below, drafts of positions in their units | goals, talk series, drafts of positions |
+| HR | everything except private notes and private goals | directory, positions, schedules of talks; not the contents of talks |
+| Admin | no HR data | who has which role |
+| Service (local MCP server) | directory, metadata of talks, public goals, open positions, point-in-time state | nothing |
+
+## 2. Requirements
+
+| Id | Requirement | Status and evidence |
+|---|---|---|
+| ACC-1 | Rights are enforced in the database, not only in the user interface | Done: row level security on every table in `schaffe`; the API runs under the role of the user |
+| ACC-2 | Administrators of the platform have no access to HR data by default | Done: role `schaffe_admin`; granting oneself a role is logged. Operators of the database can still read it |
+| ACC-3 | Employees see only the data of colleagues they need for their work | **Open.** Every employee can read through the API: leaving dates and reasons, all attributes (seniority, employment level, security clearance), people who left, and the change log of the directory |
+| ACC-4 | Preparation for a talk is visible to its author only until 3 days before the talk | **Partial**: the talk itself hides it, but HR can read it in the change log. Checked on 2026-12-28 with the demo data: 10 upcoming talks |
+| ACC-5 | Rights end with the employment | Partial: sign-in ends when the account is removed at the identity provider; a running session lasts up to 7 days. Role grants must be removed by hand |
+| ACC-6 | Rights are reviewed regularly, at least once a year | Operator: page "Access" lists all grants |
+| SEC-1 | Sign-in through the identity provider of the company, with a second factor | Done: OpenID Connect with PKCE. The second factor is the provider's |
+| SEC-2 | Encryption in transit | Done for browsers: HTTPS in the OSS Deploy package, with HSTS. With `deploy/compose.yml` the operator adds the proxy |
+| SEC-3 | Encryption at rest | Operator: disks. OSS Deploy encrypts backup archives before upload |
+| SEC-4 | Sessions: short-lived, protected cookie, no reusable token in the database | Done: 8 hours idle, 7 days at most, HttpOnly, SameSite, only a hash is stored. The ID token of the provider is stored as well, for sign-out |
+| SEC-5 | Protection against forged requests and foreign scripts | Done: `plugins/security.ts`, Content-Security-Policy |
+| SEC-6 | No secrets in the repository or in logs | Done: credentials directory outside the repository; the log hides tokens and cookies |
+| SEC-7 | Containers run without root and with a read-only file system | Done: `deploy/` |
+| SEC-8 | The demo sign-in is never active in production | Operator: `AUTH_MODE=mock` is the default of the backend. The packages in `deploy/` set `oidc` |
+| SEC-9 | Known vulnerabilities are found and fixed | Open: no dependency or image scan in CI |
+| SEC-10 | Public endpoints reveal no internal data | Done: only sign-in, health, API description and job board feeds need no sign-in. The feeds contain open positions that HR selected |
+
+## 3. Proposal for ACC-3
+
+Employees keep name, work contact, job title, unit, manager, location and the fact that somebody is active. HR, the person and their manager also see
+dates, leaving reason and attributes. Attribute definitions get a visibility (`everyone`, `manager`, `hr`). The change log of the directory
+becomes visible to HR, and to each person for their own entries.

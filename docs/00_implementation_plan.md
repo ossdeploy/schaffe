@@ -3,7 +3,7 @@
 Schaffe is an API-first HR tool for medium to large enterprises. This file is the single source of
 truth for all contributors (human or agent). If code and this file disagree, fix one of them.
 
-## 0. Scope of milestone 1 (done; milestone 2 = growth talks, see §10; milestone 3 = goals & OKRs, see §11)
+## 0. Scope of milestone 1 (done; milestone 2 = growth talks, see §10; milestone 3 = goals & OKRs, see §11; milestone 4 = open positions, see §12; point-in-time directory, see §13)
 
 Implemented now:
 
@@ -17,8 +17,7 @@ Implemented now:
 - Frontend: app shell, Ctrl+K search, **global directory** (people list + profile),
   **org units** (DAG chart + list + detail)
 
-Later milestones (do NOT implement yet, but keep the nav entries as disabled "coming soon"):
-open positions + job board sync (LinkedIn, StepStone, …). Goals & OKRs: milestone 3 (§11).
+All planned milestones are implemented. Compliance requirements and their open points: `specs/`.
 Change-log UI: done (`/changes`, see §9).
 
 ## 1. Tech stack (non-negotiable)
@@ -42,6 +41,7 @@ schaffe/
   src/                            ← repo root (pnpm-workspace.yaml lives here)
     package.json  pnpm-workspace.yaml  docker-compose.yml  tsconfig.base.json  .gitignore  README.md
     .env.example                  ← tracked templates next to where the env file "would" live
+    specs/                        ← compliance specifications (GDPR, audit, retention, …) with status per requirement
     docs/                         ← arc42-style docs, mermaid diagrams
     scripts/credentials.ts        ← credentials dir helpers (SCHAFFE_CREDENTIALS_DIR, default ../credentials)
     scripts/credentials-cli.ts    ← init | check | with-env <file>... -- <cmd> | path <file>
@@ -332,10 +332,10 @@ Ant Design 6, light + dark theme toggle, echarts for all charts. Routes:
 - `/org-units/$orgUnitId` — details, parents (multiple), children, lead, members table,
   sub-graph, headcount chart, history.
 - Ctrl+K / Cmd+K command palette (global) using `api.search` RPC + quick navigation.
-- Sidebar nav: Directory (People, Org units, Change log), Development (Growth talks), then disabled "coming soon":
-  Goals & OKRs, Open positions.
+- Sidebar nav: Directory (People, Org units, Open positions, Change log, Point in time for HR), Development (Growth talks,
+  Goals & OKRs), Administration (Access, admins only).
 - `/changes` (change log): global `api.change_log` timeline (the `ChangeHistory` component with `showSubject`: each
-  entry names its person / unit; transactions are split per subject), area filter `?area=people|org|growth`
+  entry names its person / unit; transactions are split per subject), area filter `?area=people|org|growth|goals|positions`
   (default directory = all non-growth tables). Visibility is the DB's (growth rows: HR and the actor only). Ctrl+K action
   "Go to change log"; screenshot `changes.png`.
 
@@ -662,3 +662,55 @@ children). The service role sees public goals only; over HTTP the user's token d
   `employee@`: 2 goals last quarter, 3 this quarter (public aligned to a team goal, shared top-down by `manager@`,
   private).
 - Frontend change-log filters (directory area, person / unit history) list the directory tables explicitly.
+
+## 12. Milestone 4 — Open positions
+
+Positions the company wants to fill, per org unit, and their publication on job boards. Not in scope: applicants (they apply
+on the employer's job page), salary ranges, several openings per position, approval steps beyond draft → open, hits in `api.search`.
+
+### 12.1 Data model (schaffe schema, migration `20260501000001_positions.ts`)
+
+- Enums `position_status` (`draft|open|on_hold|filled|cancelled`), `job_board` (`linkedin|stepstone|indeed`).
+- `positions`: `title`, `org_unit_id`, `hiring_manager_id null`, `worker_type`, `location null` (city or `Remote`), `country_code null`,
+  `description null` (plain text), `target_start_date null`, `status`, `opened_on` (day of the first opening, set by a trigger),
+  `filled_by_person_id null` (only while `filled`), `job_url null` (https), `contact_email null`, `boards job_board[]`.
+  With a board selected, description (≥ 100 characters), location, country, job URL and contact e-mail are mandatory (check).
+
+### 12.2 Visibility and writes (RLS)
+
+- **Read**: open positions everyone (service role included); other statuses HR, the hiring manager, leads / deputies of the unit or
+  of a unit above. The change log follows the position.
+- **Write**: leads / deputies create, edit and delete *drafts* without boards in their units; everything else (opening, publishing,
+  closing) is HR's. A PATCH the caller may not make returns no row (200, empty) or 403.
+
+### 12.3 API and job board sync
+
+- `api.positions` (auto-updatable) + `org_unit_name`, `org_unit_code`, `hiring_manager_name`, `filled_by_name`, `can_edit`.
+- `GET /api/jobs/feed/<board>.xml` (backend, **public**): XML feed the board crawls, with the open positions selected for it. Closing or
+  deselecting a position removes it. `?companyId=` adds the LinkedIn company page id. Formats: LinkedIn Basic Jobs and Indeed Job Sync XML,
+  after their public documentation; StepStone has no public specification and gets the Indeed format until it is known.
+- The feeds are not yet tested with the boards. Each board must accept the feed first: LinkedIn and Indeed approve partners, StepStone requires a
+  contract. LinkedIn wants job URLs that start with `https://www`. Indeed also wants a state / province, which is not recorded (sent empty).
+- OSS Deploy stops idle installations; a crawl has to wake them.
+
+### 12.4 Mock data
+
+~30 positions: every team with a preboarding person has a filled one, others are open, draft, on hold or cancelled. Demo:
+`manager@`'s team has an open position on LinkedIn and StepStone, and a draft.
+
+### 12.5 MCP and frontend
+
+- Tool `list_positions` (status, unit subtree, worker type, location, q, or one `position_id`).
+- `/positions` (list, unit and text filter; HR: feed URLs), `/positions/$positionId` (details, history, edit, delete), card on the org unit page,
+  Ctrl+K action, change log area `positions`. Screenshots `positions.png`, `position.png`.
+
+## 13. Directory at a point in time
+
+Requirements: `specs/03-point-in-time.md`. Migration `20260601000001_directory_as_of.ts`.
+
+- `schaffe.rows_as_of(table_name, as_of)` → the rows of a table with an `id` column as recorded at an instant (latest change-log entry per
+  row; deleted rows left out).
+- `api.directory_as_of(as_of timestamptz)` → one row per employed person and valid membership: person, role, unit, nearest department and
+  division (primary edges of that instant), solid manager. `schaffe_hr` and `schaffe_service` only; future or null → 22023.
+- MCP tool `directory_as_of`; page `/point-in-time?at=YYYY-MM-DDTHH:mm:ssZ` (HR, times in UTC, CSV export).
+- It depends on complete change-log rows: whoever changes `audit.log_change()` or prunes the log must keep that in mind.
