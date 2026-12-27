@@ -5,7 +5,7 @@
  */
 import crypto from 'node:crypto';
 import knexFactory, { type Knex } from 'knex';
-import type { UserRole } from '@schaffe/shared';
+import type { GrantableRole, RoleGrant, UserRole } from '@schaffe/shared';
 import { sha256 } from './jwt.js';
 
 export function createKnex(databaseUrl: string): Knex {
@@ -46,7 +46,15 @@ interface SessionRow {
   expires_at: Date;
 }
 
+interface GrantRow {
+  email: string;
+  role: GrantableRole;
+  granted_by: string;
+  updated_at: Date;
+}
+
 const TABLE = 'app_private.sessions';
+const GRANTS = 'app_private.role_grants';
 /** Do not write the sliding expiry on every request, only when it moved by at least this much. */
 const TOUCH_INTERVAL_MS = 60_000;
 
@@ -62,6 +70,26 @@ export class SessionStore {
     if (!email) return null;
     const row = await this.db('schaffe.people').select('id').whereRaw('email = lower(?)::citext', [email]).first<{ id: string } | undefined>();
     return row?.id ?? null;
+  }
+
+  async listGrants(): Promise<RoleGrant[]> {
+    return (await this.db<GrantRow>(GRANTS).orderBy('email')).map(toGrant);
+  }
+
+  async findGrant(email: string | null | undefined): Promise<RoleGrant | null> {
+    if (!email) return null;
+    const row = await this.db<GrantRow>(GRANTS).where({ email }).first();
+    return row ? toGrant(row) : null;
+  }
+
+  /** Sets (or, with `role: null`, removes) the grant of an e-mail address; the change log names the actor. */
+  async setGrant(email: string, role: GrantableRole | null, actor: { sub: string; email: string }): Promise<boolean> {
+    return this.db.transaction(async (trx) => {
+      await trx.raw(`select set_config('schaffe.actor', ?, true), set_config('schaffe.actor_email', ?, true)`, [actor.sub, actor.email]);
+      if (!role) return (await trx(GRANTS).where({ email }).delete()) > 0;
+      await trx(GRANTS).insert({ email, role, granted_by: actor.email }).onConflict('email').merge(['role', 'granted_by']);
+      return true;
+    });
   }
 
   /** Creates a session and returns the opaque cookie token. */
@@ -116,6 +144,8 @@ export class SessionStore {
     return this.db(TABLE).where('expires_at', '<=', this.db.fn.now()).delete();
   }
 }
+
+const toGrant = (r: GrantRow): RoleGrant => ({ email: r.email, role: r.role, grantedBy: r.granted_by, updatedAt: r.updated_at.toISOString() });
 
 function toSession(row: SessionRow): Session {
   return {

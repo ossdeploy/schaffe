@@ -5,9 +5,12 @@
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cookieHeader, cookiesFrom, CSRF, hasLiveEnv, testApp } from '../helpers/app.js';
+import { createKnex } from '../../src/lib/sessions.js';
 import { startFakeOidc, type FakeOidc, type FakeUser } from '../helpers/fake-oidc.js';
 
 const HR_USER: FakeUser = { sub: 'kc-hr-1', email: 'HR.Admin@nordlicht.example', name: 'Lena Hoffmann', groups: ['/schaffe-hr', 'other'] };
+const OWNER: FakeUser = { sub: 'kc-owner', email: 'owner@admin-test.example', name: 'Owner', groups: ['tenant_owner'] };
+const GRANTS = '/api/admin/role-grants';
 const STRANGER: FakeUser = { sub: 'kc-x-2', email: 'stranger@elsewhere.example', name: 'Stranger', groups: [] };
 
 describe.skipIf(!hasLiveEnv)('OIDC login (fake IdP + live stack)', () => {
@@ -114,6 +117,70 @@ describe.skipIf(!hasLiveEnv)('OIDC login (fake IdP + live stack)', () => {
     expect(callback.headers.location).toBe('http://localhost:6744/');
     const me = await app.inject({ method: 'GET', url: '/api/me', headers: { cookie } });
     expect(me.json()).toMatchObject({ sub: 'kc-x-2', personId: null, role: 'schaffe_employee', email: 'stranger@elsewhere.example' });
+  });
+
+  it('unverified e-mail is not linked to the person with that address', async () => {
+    const { cookie } = await loginAs({ ...HR_USER, sub: 'kc-fake', groups: [], emailVerified: false });
+    const me = await app.inject({ method: 'GET', url: '/api/me', headers: { cookie } });
+    expect(me.json()).toMatchObject({ sub: 'kc-fake', personId: null, email: null, role: 'schaffe_employee' });
+  });
+
+  it('admin: no data by default, grants themselves and others a role, loses the own grant with the admin right', async () => {
+    const db = createKnex(process.env.DATABASE_URL!);
+    const people = async (cookie: string) => (await app.inject({ method: 'GET', url: '/api/rest/people?limit=1&select=id', headers: { cookie } })).statusCode;
+    const role = async (cookie: string) => (await app.inject({ method: 'GET', url: '/api/me', headers: { cookie } })).json().role;
+    const grant = (cookie: string, email: string, payload: unknown = { role: 'schaffe_hr' }) =>
+      app.inject({ method: 'PUT', url: `${GRANTS}/${encodeURIComponent(email)}`, headers: { cookie, ...CSRF }, payload: payload as object });
+    try {
+      const { cookie: owner } = await loginAs(OWNER);
+      const { cookie: member } = await loginAs({ ...STRANGER, groups: ['tenant_member'] });
+      expect((await app.inject({ method: 'GET', url: '/api/me', headers: { cookie: owner } })).json()).toMatchObject({ role: 'schaffe_admin', isAdmin: true });
+      expect(await people(owner)).toBe(403);
+      expect(await people(member)).toBe(200);
+
+      // only admins, only grantable roles, only with the CSRF header
+      expect((await grant(member, STRANGER.email)).statusCode).toBe(403);
+      expect((await app.inject({ method: 'GET', url: GRANTS, headers: { cookie: member } })).statusCode).toBe(403);
+      expect((await app.inject({ method: 'GET', url: GRANTS })).statusCode).toBe(401);
+      expect((await grant(owner, OWNER.email, { role: 'schaffe_admin' })).statusCode).toBe(400);
+      expect((await app.inject({ method: 'PUT', url: `${GRANTS}/${OWNER.email}`, headers: { cookie: owner }, payload: { role: 'schaffe_hr' } })).statusCode).toBe(403);
+
+      expect((await grant(owner, OWNER.email.toUpperCase())).statusCode).toBe(204);
+      expect(await role(owner)).toBe('schaffe_hr');
+      expect(await people(owner)).toBe(200);
+      const { cookie: formerOwner } = await loginAs({ ...OWNER, groups: ['tenant_member'] });
+      expect(await role(formerOwner)).toBe('schaffe_employee');
+
+      // running sessions follow at once, in both directions
+      expect((await grant(owner, STRANGER.email)).statusCode).toBe(204);
+      expect(await role(member)).toBe('schaffe_hr');
+      const list = await app.inject({ method: 'GET', url: GRANTS, headers: { cookie: owner } });
+      expect(list.json()).toContainEqual(expect.objectContaining({ email: STRANGER.email, role: 'schaffe_hr', grantedBy: OWNER.email }));
+      const revoke = () => app.inject({ method: 'DELETE', url: `${GRANTS}/${STRANGER.email}`, headers: { cookie: owner, ...CSRF } });
+      expect((await revoke()).statusCode).toBe(204);
+      expect(await role(member)).toBe('schaffe_employee');
+      expect((await revoke()).statusCode).toBe(404);
+
+      const log = await db('audit.change_log').where({ table_name: 'role_grants', actor_sub: 'oidc:kc-owner', actor_email: OWNER.email });
+      expect(log.map((r: { operation: string }) => r.operation)).toEqual(expect.arrayContaining(['INSERT', 'DELETE']));
+    } finally {
+      await db('app_private.role_grants').whereIn('email', [OWNER.email, STRANGER.email]).delete();
+      await db.destroy();
+    }
+  });
+
+  it('OIDC_GROUPS_ALLOWED keeps other users out, also with a bearer token', async () => {
+    const env = app.schaffe.env;
+    env.OIDC_GROUPS_ALLOWED = 'staff';
+    try {
+      const { callback } = await loginAs(STRANGER);
+      expect(callback.headers.location).toBe('http://localhost:6744/login?error=not_allowed');
+      const token = await idp.accessToken(STRANGER);
+      expect((await app.inject({ method: 'GET', url: '/api/me', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(401);
+      expect((await loginAs(OWNER)).callback.headers.location).toBe('http://localhost:6744/people');
+    } finally {
+      env.OIDC_GROUPS_ALLOWED = undefined;
+    }
   });
 
   it('callback without the transaction cookie / with a forged state fails safely', async () => {

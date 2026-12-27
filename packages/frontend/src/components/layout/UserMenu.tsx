@@ -2,7 +2,7 @@ import { LogoutOutlined, UserOutlined } from '@ant-design/icons';
 import { useNavigate } from '@tanstack/react-router';
 import { Dropdown, Tag } from 'antd';
 import type { MenuProps } from 'antd';
-import { useLogout, useMe } from '@/api/auth';
+import { hasDataAccess, useLogout, useMe } from '@/api/auth';
 import { PersonAvatar } from '@/components/ui/PersonAvatar';
 import { roleLabel } from '@/lib/format';
 
@@ -28,7 +28,7 @@ export function UserMenu({ compact }: { compact?: boolean }) {
       ),
     },
     { type: 'divider' },
-    ...(me.personId
+    ...(hasDataAccess(me) && me.personId
       ? [{ key: 'profile', icon: <UserOutlined />, label: 'My profile', onClick: () => void navigate({ to: '/people/$personId', params: { personId: me.personId! } }) }]
       : []),
     { key: 'logout', icon: <LogoutOutlined />, danger: true, label: 'Sign out', onClick: () => logout.mutate() },

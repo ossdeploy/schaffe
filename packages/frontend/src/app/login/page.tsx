@@ -14,6 +14,7 @@ const LOGIN_ERRORS: Record<string, string> = {
   login_expired: 'The sign-in took too long. Please try again.',
   idp_error: 'The identity provider reported an error.',
   login_failed: 'Sign-in failed. Please try again.',
+  not_allowed: 'Your account is not allowed to use Schaffe. Ask an administrator of your organization.',
   not_enabled: 'This sign-in method is not enabled.',
 };
 
@@ -49,7 +50,7 @@ export default function LoginPage() {
             <li>Solid and dotted reporting lines</li>
           </ul>
         </div>
-        <div className="k-login-foot">Nordlicht Group · demo workspace</div>
+        {config.data?.mode === 'mock' && <div className="k-login-foot">Nordlicht Group · demo workspace</div>}
       </aside>
       <main className="k-login-main">
         <button type="button" className="k-icon-btn k-login-theme" onClick={toggle} aria-label="Toggle theme">

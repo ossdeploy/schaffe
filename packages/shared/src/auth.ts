@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { schaffeRoleSchema, userRoleSchema } from './enums.js';
+import { grantableRoleSchema, schaffeRoleSchema, userRoleSchema } from './enums.js';
 
 /**
  * Claims of the HS256 JWT PostgREST accepts (secret PGRST_JWT_SECRET).
@@ -15,6 +15,15 @@ export const postgrestJwtClaimsSchema = z.object({
   iat: z.number().int().optional(),
 });
 export type PostgrestJwtClaims = z.infer<typeof postgrestJwtClaimsSchema>;
+
+/** A role an admin granted to an e-mail address (`/api/admin/role-grants`). */
+export const roleGrantSchema = z.object({
+  email: z.string(),
+  role: grantableRoleSchema,
+  grantedBy: z.string(),
+  updatedAt: z.string(),
+});
+export type RoleGrant = z.infer<typeof roleGrantSchema>;
 
 export const mockUserSchema = z.object({
   email: z.string(),

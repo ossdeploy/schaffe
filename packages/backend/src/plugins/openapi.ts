@@ -25,6 +25,7 @@ export const openApiPlugin = fp<{ env: Env }>(async (app: FastifyInstance, { env
       servers: [{ url: env.PUBLIC_BASE_URL, description: 'Schaffe' }],
       tags: [
         { name: 'auth', description: 'Login (OIDC / mock), logout, current user' },
+        { name: 'admin', description: 'Role grants (admins only)' },
         { name: 'rest', description: 'PostgREST proxy (schema api)' },
         { name: 'mcp', description: 'Model Context Protocol (streamable HTTP)' },
         { name: 'system', description: 'Health' },

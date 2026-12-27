@@ -99,7 +99,8 @@ Schemas:
 
 Roles: `schaffe_authenticator` (LOGIN, NOINHERIT, used by PostgREST), `schaffe_anon` (nothing),
 `schaffe_employee` (read all directory data), `schaffe_hr` (read + write), `schaffe_service`
-(read all, used by MCP/backend service calls). Role comes from JWT claim `role`.
+(read all, used by MCP/backend service calls), `schaffe_admin` (nothing: manages role grants, sees no data).
+Role comes from JWT claim `role`.
 
 JWT for PostgREST: HS256 with secret `PGRST_JWT_SECRET` (≥ 32 chars), claims:
 `{ role, sub: <person uuid or "service:<name>">, email, name, groups: string[], exp }`.
@@ -186,7 +187,7 @@ Grants: `schaffe_employee`, `schaffe_service`: SELECT on all api views + EXECUTE
   current month); `employees` = everyone except contractors; with `org_unit_id`, people with a membership in that
   unit's subtree valid on the respective day.
 - `app_private.sessions(id text pk, sub, person_id uuid null → people, email, name, role check
-  schaffe_employee|schaffe_hr, groups text[], id_token, data jsonb, created_at, updated_at, expires_at)`.
+  schaffe_employee|schaffe_hr|schaffe_admin, groups text[], id_token, data jsonb, created_at, updated_at, expires_at)`.
 - Errors: cycle violations raise SQLSTATE `23514` (PostgREST → 400), overlap violations `23P01`, unique `23505` (409).
 
 ## 6. Mock data (packages/db)
@@ -223,7 +224,8 @@ Fastify on 6743. Env (`../credentials/packages/backend/.env.local`):
 (http://localhost:6744), `AUTH_MODE` (`oidc|mock`, default `mock` in example),
 `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_SCOPES` (default `openid profile email`),
 `OIDC_DISPLAY_NAME` (default `OSS Deploy`), `OIDC_GROUPS_CLAIM` (default `groups`),
-`OIDC_GROUP_HR` (default `schaffe-hr`), `OIDC_CALLBACK_PATH` (default `/api/auth/callback`).
+`OIDC_GROUP_HR` (default `schaffe-hr`), `OIDC_GROUPS_ADMIN` (default `tenant_owner,tenant_contributor`),
+`OIDC_GROUP_MEMBER` (default `tenant_member`), `OIDC_GROUPS_ALLOWED` (default empty = everyone), `OIDC_CALLBACK_PATH` (default `/api/auth/callback`).
 
 OSS Deploy compatibility (matches other OSS Deploy deployables, e.g. Haben): Keycloak confidential
 client, authorization code flow **with PKCE S256**, discovery via `${OIDC_ISSUER}/.well-known/openid-configuration`,
@@ -235,9 +237,10 @@ Endpoints:
 - `GET /api/auth/login?returnTo=` → redirect to IdP (oidc) ; `POST /api/auth/mock-login {email}` (mock only)
 - `GET /api/auth/callback` → session, redirect to returnTo
 - `POST /api/auth/logout` → `{ redirectUrl }`
-- `GET /api/me` → `{ sub, personId, email, name, role, groups }` or 401
+- `GET /api/me` → `{ sub, personId, email, name, role, isAdmin, groups }` or 401
+- `GET /api/admin/role-grants`, `PUT|DELETE /api/admin/role-grants/:email` (admins only), see "Roles and grants"
 - `ALL /api/rest/*` → proxied to PostgREST with a short-lived JWT minted from the session
-  (role `schaffe_hr` if user in `OIDC_GROUP_HR` group, else `schaffe_employee`). Pass through
+  (role: see "Roles and grants"). Pass through
   query string, `Prefer`, `Range`, `Content-Profile` headers and `Content-Range` response header.
   Also accepts `Authorization: Bearer <OIDC access token>` (validated against issuer JWKS) for API clients.
 - `ALL /mcp` → MCP streamable HTTP (from @schaffe/mcp), same auth as above.
@@ -245,7 +248,20 @@ Endpoints:
 
 Sessions: server-side in `app_private.sessions` (id, sub, person_id, email, name, role, groups, id_token,
 expires_at); httpOnly SameSite=Lax cookie `schaffe_session` signed with `SESSION_SECRET`.
-User → person mapping: lower(email) = people.email.
+User → person mapping: lower(email) = people.email, only when the IdP sends `email_verified: true`.
+
+Roles and grants (`src/lib/roles.ts`):
+
+| Groups | Role | Manages grants |
+|---|---|---|
+| `OIDC_GROUP_HR` | `schaffe_hr` | no |
+| `OIDC_GROUPS_ADMIN` | `schaffe_admin`: no data at all, PostgREST answers 403 | yes |
+| `OIDC_GROUPS_ADMIN` and `OIDC_GROUP_MEMBER` | `schaffe_employee` | yes |
+| anything else (e.g. `tenant_member`) | `schaffe_employee` | no |
+
+Admins grant `schaffe_employee` or `schaffe_hr` to an e-mail address, their own included (`/access` in the SPA). Grants
+live in `app_private.role_grants`, are written to the change log and apply with the next request. A grant to oneself
+only counts while the user is an admin. `OIDC_GROUPS_ALLOWED` limits who may sign in; admins and HR always may.
 
 ### Implementation notes (backend — binding for frontend / MCP)
 
@@ -260,14 +276,14 @@ User → person mapping: lower(email) = people.email.
   `displayName` is `OIDC_DISPLAY_NAME` (oidc) or `Demo users` (mock).
 - `GET /api/auth/login` in mock mode → 302 `${PUBLIC_BASE_URL}/login?returnTo=…`. `returnTo` must be a relative path
   (`/…`, no `//`, no `\`, no control chars/whitespace), otherwise `/`.
-- Callback failures redirect to `${PUBLIC_BASE_URL}/login?error=<login_expired|idp_error|login_failed|not_enabled>`.
+- Callback failures redirect to `${PUBLIC_BASE_URL}/login?error=<login_expired|idp_error|login_failed|not_allowed|not_enabled>`.
   Login transaction (state, nonce, PKCE verifier, returnTo) = signed httpOnly cookie `schaffe_oidc`, Path = callback path, 10 min.
   Token endpoint auth: client_secret_post. Claims: id_token merged with UserInfo (UserInfo wins).
 - `POST /api/auth/mock-login {email, returnTo?}` → `{ me, returnTo }` (+ session cookie); 400 unknown e-mail, 404 in oidc mode.
   Mock sessions have `sub = "mock:<email>"`.
 - `POST /api/auth/logout` → `{ redirectUrl }`: oidc → `end_session_endpoint?post_logout_redirect_uri=${PUBLIC_BASE_URL}/login&client_id&id_token_hint`;
   mock → `${PUBLIC_BASE_URL}/login`. Idempotent.
-- `GET /api/me` → `{ sub, personId, email, name, role, groups, authMethod: session|oidc_bearer|postgrest_bearer, expiresAt|null }`.
+- `GET /api/me` → `{ sub, personId, email, name, role, isAdmin, groups, authMethod: session|oidc_bearer|postgrest_bearer, expiresAt|null }`.
   `role` can be any `SchaffeRole` for mock-mode PostgREST bearers (e.g. `schaffe_service`).
 - Sessions: `app_private.sessions.id` = SHA-256 of the random cookie token (DB dump ≠ usable sessions), `data.authMode`.
   Expiry slides (written at most once a minute), capped at created_at + max age; expired rows are deleted at startup and every 15 min.

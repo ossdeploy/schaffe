@@ -1,6 +1,6 @@
 /** Zod schemas of the BFF's own endpoints — they drive validation and the OpenAPI document (/api/docs). */
 import { z } from 'zod';
-import { schaffeRoleSchema, userRoleSchema } from '@schaffe/shared';
+import { grantableRoleSchema, roleGrantSchema, schaffeRoleSchema, userRoleSchema } from '@schaffe/shared';
 
 export const errorSchema = z
   .object({
@@ -61,7 +61,8 @@ export const meSchema = z
     personId: z.uuid().nullable().describe('schaffe.people.id matched by lower(email); null if there is no person row'),
     email: z.string().nullable(),
     name: z.string().nullable(),
-    role: schaffeRoleSchema,
+    role: schaffeRoleSchema.describe('Effective role; `schaffe_admin` = admin without data access'),
+    isAdmin: z.boolean().describe('May manage role grants (/api/admin/role-grants)'),
     groups: z.array(z.string()),
     authMethod: z.enum(['session', 'oidc_bearer', 'postgrest_bearer']),
     expiresAt: z.string().nullable().describe('Session expiry (sliding), null for bearer tokens'),
@@ -73,6 +74,7 @@ export const meSchema = z
       email: 'employee@nordlicht.example',
       name: 'Mia Schulz',
       role: 'schaffe_employee',
+      isAdmin: false,
       groups: [],
       authMethod: 'session',
       expiresAt: '2026-11-28T18:00:00.000Z',
@@ -96,6 +98,7 @@ export const mockLoginResponseSchema = z
         email: 'hr.admin@nordlicht.example',
         name: 'Lena Hoffmann',
         role: 'schaffe_hr',
+        isAdmin: false,
         groups: [],
         authMethod: 'session',
         expiresAt: '2026-11-28T18:00:00.000Z',
@@ -153,3 +156,13 @@ export const healthSchema = z
   });
 
 export const redirectSchema = z.null().describe('Redirect (see Location header)');
+
+const grantExample = { email: 'hr.admin@nordlicht.example', role: 'schaffe_hr', grantedBy: 'owner@nordlicht.example', updatedAt: '2026-11-28T10:00:00.000Z' };
+
+export const roleGrantsSchema = z.array(roleGrantSchema).meta({ example: [grantExample] });
+
+export const roleGrantParamsSchema = z.object({
+  email: z.email().toLowerCase().describe('E-mail address the user signs in with').meta({ example: grantExample.email }),
+});
+
+export const roleGrantBodySchema = z.object({ role: grantableRoleSchema }).meta({ example: { role: 'schaffe_hr' } });

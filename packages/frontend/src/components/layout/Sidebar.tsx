@@ -1,7 +1,7 @@
 import { DoubleLeftOutlined, DoubleRightOutlined } from '@ant-design/icons';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { Badge, Menu, Tag, Tooltip } from 'antd';
-import { useMe } from '@/api/auth';
+import { hasDataAccess, useAuthConfig, useMe } from '@/api/auth';
 import { useGrowthBadge } from '@/api/growth';
 import type { MenuProps } from 'antd';
 import { Logo } from './Logo';
@@ -19,7 +19,9 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: Props) {
   const selected = NAV_ITEMS.find((i) => i.to && pathname.startsWith(i.to))?.key;
 
   const { data: me } = useMe();
-  const badge = useGrowthBadge(me?.personId).data ?? 0;
+  const demo = useAuthConfig().data?.mode === 'mock';
+  const data = hasDataAccess(me);
+  const badge = useGrowthBadge(data ? me?.personId : null).data ?? 0;
   const badgeTip = `${badge} growth talk${badge === 1 ? '' : 's'} overdue or within 7 days`;
 
   const label = (i: (typeof NAV_ITEMS)[number]) =>
@@ -31,7 +33,7 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: Props) {
     ) : (
       i.label
     );
-  const groupItems = (g: 'Directory' | 'Development') =>
+  const groupItems = (g: 'Directory' | 'Development' | 'Administration') =>
     NAV_ITEMS.filter((i) => i.group === g).map((i) => ({
       key: i.key,
       icon: collapsed && i.key === '/growth-talks' && badge > 0 ? <Badge dot offset={[2, 2]}>{i.icon}</Badge> : i.icon,
@@ -39,8 +41,13 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: Props) {
     }));
   const soon = NAV_ITEMS.filter((i) => i.soon);
   const items: MenuProps['items'] = [
-    { type: 'group', label: collapsed ? null : 'Directory', children: groupItems('Directory') },
-    { type: 'group', label: collapsed ? null : 'Development', children: groupItems('Development') },
+    ...(data
+      ? [
+          { type: 'group' as const, label: collapsed ? null : 'Directory', children: groupItems('Directory') },
+          { type: 'group' as const, label: collapsed ? null : 'Development', children: groupItems('Development') },
+        ]
+      : []),
+    ...(me?.isAdmin ? [{ type: 'group' as const, label: collapsed ? null : 'Administration', children: groupItems('Administration') }] : []),
     {
       type: 'group',
       label: collapsed ? null : 'Coming soon',
@@ -86,7 +93,7 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: Props) {
               {collapsed ? <DoubleRightOutlined /> : <DoubleLeftOutlined />}
             </button>
           </Tooltip>
-          {!collapsed && <span className="k-sider-org">Nordlicht Group</span>}
+          {!collapsed && demo && <span className="k-sider-org">Nordlicht Group</span>}
         </div>
       )}
     </div>

@@ -47,12 +47,20 @@ export const searchResultKindSchema = z.enum(SEARCH_RESULT_KINDS);
 export type SearchResultKind = z.infer<typeof searchResultKindSchema>;
 
 /** Database roles PostgREST switches to (JWT claim `role`). */
-export const SCHAFFE_ROLES = ['schaffe_anon', 'schaffe_employee', 'schaffe_hr', 'schaffe_service'] as const;
+export const SCHAFFE_ROLES = ['schaffe_anon', 'schaffe_employee', 'schaffe_hr', 'schaffe_admin', 'schaffe_service'] as const;
 export const schaffeRoleSchema = z.enum(SCHAFFE_ROLES);
 export type SchaffeRole = z.infer<typeof schaffeRoleSchema>;
 
-/** Roles a human user can have (mapped from the OIDC groups claim or the mock user list). */
-export const USER_ROLES = ['schaffe_employee', 'schaffe_hr'] as const;
+/** Roles an admin can grant in the app (`app_private.role_grants`). */
+export const GRANTABLE_ROLES = ['schaffe_employee', 'schaffe_hr'] as const;
+export const grantableRoleSchema = z.enum(GRANTABLE_ROLES);
+export type GrantableRole = z.infer<typeof grantableRoleSchema>;
+
+/**
+ * Roles a human user can have (OIDC groups claim or mock user list, plus role grants).
+ * `schaffe_admin` has no data access: an admin without a grant.
+ */
+export const USER_ROLES = [...GRANTABLE_ROLES, 'schaffe_admin'] as const;
 export const userRoleSchema = z.enum(USER_ROLES);
 export type UserRole = z.infer<typeof userRoleSchema>;
 
@@ -73,6 +81,7 @@ export const AUDITED_TABLES = [
   'goals',
   'goal_key_results',
   'goal_shares',
+  'role_grants',
 ] as const;
 export const auditedTableSchema = z.enum(AUDITED_TABLES);
 export type AuditedTable = z.infer<typeof auditedTableSchema>;

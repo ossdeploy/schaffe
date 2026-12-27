@@ -7,6 +7,7 @@ import OrgUnitsPage from './app/org-units/page';
 import OrgUnitPage from './app/org-units/[orgUnitId]/page';
 import GrowthTalksPage from './app/growth-talks/page';
 import GrowthTalkPage from './app/growth-talks/[talkId]/page';
+import AccessPage from './app/access/page';
 import ChangesPage from './app/changes/page';
 import GoalsPage from './app/goals/page';
 import GoalPage from './app/goals/[goalId]/page';
@@ -92,6 +93,12 @@ export const changesRoute = createRoute({
   component: ChangesPage,
 });
 
+const accessRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/access',
+  component: AccessPage,
+});
+
 export const goalsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/goals',
@@ -107,7 +114,7 @@ export const goalRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([indexRoute, peopleRoute, personRoute, orgUnitsRoute, orgUnitRoute, growthTalksRoute, growthTalkRoute, changesRoute, goalsRoute, goalRoute]),
+  appRoute.addChildren([indexRoute, peopleRoute, personRoute, orgUnitsRoute, orgUnitRoute, growthTalksRoute, growthTalkRoute, changesRoute, accessRoute, goalsRoute, goalRoute]),
 ]);
 
 export const router = createRouter({

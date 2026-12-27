@@ -76,5 +76,6 @@ export const qk = {
     shares: (goalId: string) => ['goals', 'shares', goalId] as const,
     history: (goalId: string) => ['goals', 'history', goalId] as const,
   },
+  roleGrants: ['role-grants'] as const,
   search: (q: string) => ['search', q] as const,
 };

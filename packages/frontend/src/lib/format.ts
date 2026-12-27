@@ -71,6 +71,7 @@ export const humanize = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) =
 const ROLE_LABELS: Record<string, string> = {
   schaffe_hr: 'HR admin',
   schaffe_employee: 'Employee',
+  schaffe_admin: 'Admin',
   schaffe_service: 'Service',
 };
 export const roleLabel = (role: string) => ROLE_LABELS[role] ?? humanize(role.replace(/^schaffe_/, ''));

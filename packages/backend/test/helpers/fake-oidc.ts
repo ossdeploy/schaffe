@@ -12,6 +12,8 @@ export interface FakeUser {
   email: string;
   name: string;
   groups: string[];
+  /** default true */
+  emailVerified?: boolean;
 }
 
 interface PendingCode {
@@ -77,6 +79,7 @@ export async function startFakeOidc(opts: { clientId?: string; clientSecret?: st
       azp: clientId,
       typ: 'Bearer',
       email: u.email,
+      email_verified: u.emailVerified ?? true,
       name: u.name,
       groups: u.groups,
       ...overrides,
@@ -152,7 +155,7 @@ export async function startFakeOidc(opts: { clientId?: string; clientSecret?: st
           return json(res, 400, { error: 'invalid_grant', error_description: 'PKCE verification failed' });
         }
         const u = pending.user;
-        const idToken = await sign({ sub: u.sub, aud: clientId, azp: clientId, nonce: pending.nonce, email: u.email, name: u.name, groups: u.groups });
+        const idToken = await sign({ sub: u.sub, aud: clientId, azp: clientId, nonce: pending.nonce, email: u.email, email_verified: u.emailVerified ?? true, name: u.name, groups: u.groups });
         return json(res, 200, {
           access_token: await accessToken(u),
           token_type: 'Bearer',
@@ -165,7 +168,7 @@ export async function startFakeOidc(opts: { clientId?: string; clientSecret?: st
         const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1] ?? '';
         const u = accessTokens.get(token);
         if (!u) return json(res, 401, { error: 'invalid_token' });
-        return json(res, 200, { sub: u.sub, email: u.email, name: u.name, groups: u.groups, preferred_username: u.email });
+        return json(res, 200, { sub: u.sub, email: u.email, email_verified: u.emailVerified ?? true, name: u.name, groups: u.groups, preferred_username: u.email });
       }
       if (path === '/protocol/openid-connect/logout') {
         res.writeHead(200, { 'content-type': 'text/plain' });

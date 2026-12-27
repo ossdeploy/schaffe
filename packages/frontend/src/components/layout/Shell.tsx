@@ -1,6 +1,7 @@
 import { Drawer, Grid, Layout } from 'antd';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouterState } from '@tanstack/react-router';
+import { hasDataAccess, useMe } from '@/api/auth';
 import { CommandPalette } from '@/components/search/CommandPalette';
 import { PaletteContext } from '@/components/search/palette-context';
 import { ErrorBoundary } from '@/components/ui/states';
@@ -23,6 +24,8 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
+  const searchable = hasDataAccess(useMe().data);
+
   const toggle = useCallback(() => {
     setCollapsed((c) => {
       try {
@@ -35,6 +38,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (!searchable) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -43,7 +47,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [searchable]);
 
   const paletteCtx = useMemo(() => ({ open: () => setPaletteOpen(true) }), []);
 
@@ -61,13 +65,13 @@ export default function Shell({ children }: { children: ReactNode }) {
           </Drawer>
         )}
         <Layout className="k-main">
-          <Header isMobile={isMobile} onMenu={() => setDrawer(true)} />
+          <Header isMobile={isMobile} searchable={searchable} onMenu={() => setDrawer(true)} />
           <Layout.Content className="k-content">
             <ErrorBoundary key={pathname}>{children}</ErrorBoundary>
           </Layout.Content>
         </Layout>
       </Layout>
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      {searchable && <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />}
     </PaletteContext.Provider>
   );
 }

@@ -9,6 +9,7 @@ import { OidcService } from './lib/oidc.js';
 import { createKnex, SessionStore } from './lib/sessions.js';
 import { DOCS_PREFIX, openApiPlugin } from './plugins/openapi.js';
 import { securityPlugin } from './plugins/security.js';
+import { adminRoutes } from './routes/admin.js';
 import { authRoutes } from './routes/auth.js';
 import { healthRoutes } from './routes/health.js';
 import { loadMcpHandler, mcpRoutes, type McpHttpHandler } from './routes/mcp.js';
@@ -90,6 +91,7 @@ export async function buildApp(env: Env, opts: BuildAppOptions = {}): Promise<Fa
   await app.register(openApiPlugin, { env });
 
   await app.register(authRoutes, { ctx });
+  await app.register(adminRoutes, { ctx });
   await app.register(healthRoutes, { ctx });
   await app.register(restProxyRoutes, { ctx });
   if (mcpHandler) await app.register(mcpRoutes, { ctx, handler: mcpHandler });

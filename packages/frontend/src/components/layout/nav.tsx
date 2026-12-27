@@ -1,12 +1,12 @@
-import { AimOutlined, ApartmentOutlined, HistoryOutlined, MessageOutlined, SolutionOutlined, TeamOutlined } from '@ant-design/icons';
+import { AimOutlined, ApartmentOutlined, HistoryOutlined, MessageOutlined, SafetyCertificateOutlined, SolutionOutlined, TeamOutlined } from '@ant-design/icons';
 import type { ReactNode } from 'react';
 
 export interface NavItem {
   key: string;
   label: string;
   icon: ReactNode;
-  to?: '/people' | '/org-units' | '/growth-talks' | '/changes' | '/goals';
-  group: 'Directory' | 'Development' | 'Coming soon';
+  to?: '/people' | '/org-units' | '/growth-talks' | '/changes' | '/goals' | '/access';
+  group: 'Directory' | 'Development' | 'Administration' | 'Coming soon';
   soon?: boolean;
 }
 
@@ -16,5 +16,6 @@ export const NAV_ITEMS: NavItem[] = [
   { key: '/growth-talks', label: 'Growth talks', icon: <MessageOutlined />, to: '/growth-talks', group: 'Development' },
   { key: '/goals', label: 'Goals & OKRs', icon: <AimOutlined />, to: '/goals', group: 'Development' },
   { key: '/changes', label: 'Change log', icon: <HistoryOutlined />, to: '/changes', group: 'Directory' },
+  { key: '/access', label: 'Access', icon: <SafetyCertificateOutlined />, to: '/access', group: 'Administration' },
   { key: 'positions', label: 'Open positions', icon: <SolutionOutlined />, group: 'Coming soon', soon: true },
 ];

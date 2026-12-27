@@ -12,7 +12,7 @@ import type { Env } from '../env.js';
 import { isHttps } from '../env.js';
 import { JwtCache, sha256, verifyPostgrestJwt } from './jwt.js';
 import type { OidcService } from './oidc.js';
-import { roleFromGroups } from './roles.js';
+import { effectiveRole, isAdmin, maySignIn, roleFromGroups } from './roles.js';
 import type { Session, SessionStore } from './sessions.js';
 
 export const SESSION_COOKIE = 'schaffe_session';
@@ -28,7 +28,10 @@ export interface Principal {
   personId: string | null;
   email: string | null;
   name: string | null;
+  /** effective role: groups plus role grant */
   role: SchaffeRole;
+  /** may manage role grants (independent of `role`) */
+  isAdmin: boolean;
   groups: string[];
   session?: Session;
   /** mock-mode bearer: forwarded to PostgREST unchanged */
@@ -98,6 +101,7 @@ export class Authenticator {
     if (!token) return null;
     const session = await this.sessions.get(token);
     if (!session) return null;
+    const admin = session.authMode === 'oidc' && isAdmin(session.groups, this.env);
     return {
       kind: 'session',
       cacheKey: `s:${session.id}`,
@@ -105,7 +109,8 @@ export class Authenticator {
       personId: session.personId,
       email: session.email,
       name: session.name,
-      role: session.role,
+      role: effectiveRole(session.role, admin, await this.sessions.findGrant(session.email)),
+      isAdmin: admin,
       groups: session.groups,
       session,
     };
@@ -130,6 +135,7 @@ export class Authenticator {
         email: claims.email ?? null,
         name: claims.name ?? null,
         role: claims.role,
+        isAdmin: false,
         groups: claims.groups,
         passthroughToken: token,
       };
@@ -142,6 +148,8 @@ export class Authenticator {
       } catch {
         throw new AuthError('invalid bearer token');
       }
+      if (!maySignIn(identity.groups, this.env)) throw new AuthError('not allowed to use this app');
+      const admin = isAdmin(identity.groups, this.env);
       principal = {
         kind: 'oidc_bearer',
         cacheKey: key,
@@ -149,7 +157,8 @@ export class Authenticator {
         personId: await this.sessions.findPersonIdByEmail(identity.email),
         email: identity.email,
         name: identity.name,
-        role: roleFromGroups(identity.groups, this.env.OIDC_GROUP_HR),
+        role: effectiveRole(roleFromGroups(identity.groups, this.env), admin, await this.sessions.findGrant(identity.email)),
+        isAdmin: admin,
         groups: identity.groups,
       };
       const exp = decodeExp(token);
@@ -163,18 +172,28 @@ export class Authenticator {
     return principal;
   }
 
+  /** Role grants changed: drop everything minted with the old roles (other replicas follow within the JWT lifetime). */
+  clearCaches(): void {
+    this.jwtCache.clear();
+    this.bearerCache.clear();
+  }
+
   /** PostgREST JWT for a principal (cached, POSTGREST_JWT_TTL_SECONDS lifetime). */
   postgrestToken(principal: Principal): string {
     if (principal.passthroughToken) return principal.passthroughToken;
     return this.jwtCache.get(principal.cacheKey, () => ({
       role: principal.role,
-      sub: principal.personId ?? (principal.sub.startsWith('mock:') ? principal.sub : `oidc:${principal.sub}`),
+      sub: actorSub(principal),
       ...(principal.email ? { email: principal.email } : {}),
       ...(principal.name ? { name: principal.name } : {}),
       groups: principal.groups,
     }));
   }
 }
+
+/** `sub` of the PostgREST JWT = actor in the change log. */
+export const actorSub = (p: Pick<Principal, 'personId' | 'sub'>): string =>
+  p.personId ?? (p.sub.startsWith('mock:') ? p.sub : `oidc:${p.sub}`);
 
 function decodeExp(token: string): number | null {
   try {

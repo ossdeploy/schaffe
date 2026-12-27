@@ -1,11 +1,12 @@
-import { Navigate } from '@tanstack/react-router';
+import { Navigate, useRouterState } from '@tanstack/react-router';
 import { Spin } from 'antd';
 import { useState, type ReactNode } from 'react';
-import { useMe } from '@/api/auth';
+import { hasDataAccess, useMe } from '@/api/auth';
 import { QueryError } from '@/components/ui/states';
 
 export function RequireAuth({ children }: { children: ReactNode }) {
   const me = useMe();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   // Captured once: while the redirect is pending the router location already points to /login,
   // re-reading it would build an ever-growing returnTo and loop.
   const [returnTo] = useState(() => window.location.pathname + window.location.search);
@@ -24,5 +25,6 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     );
   }
   if (!me.data) return <Navigate to="/login" search={{ returnTo: returnTo.startsWith('/login') ? '/people' : returnTo }} replace />;
+  if (!hasDataAccess(me.data) && pathname !== '/access') return <Navigate to="/access" replace />;
   return <>{children}</>;
 }

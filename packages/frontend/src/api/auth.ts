@@ -16,8 +16,12 @@ export interface Me {
   email: string;
   name: string;
   role: UserRole | string;
+  isAdmin: boolean;
   groups: string[];
 }
+
+/** An admin without a granted role: the API answers 403 to every data request. */
+export const hasDataAccess = (me: Me | null | undefined): boolean => Boolean(me && me.role !== 'schaffe_admin');
 
 export function useAuthConfig() {
   return useQuery({

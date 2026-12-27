@@ -5,7 +5,7 @@ import type { AppContext } from '../context.js';
 import { AuthError, OIDC_TX_COOKIE, type Principal } from '../lib/auth.js';
 import { LOGIN_TRANSACTION_MAX_AGE_S, type LoginTransaction } from '../lib/oidc.js';
 import { sanitizeReturnTo } from '../lib/return-to.js';
-import { roleFromGroups } from '../lib/roles.js';
+import { maySignIn, roleFromGroups } from '../lib/roles.js';
 import type { Session } from '../lib/sessions.js';
 import {
   authConfigSchema,
@@ -26,12 +26,14 @@ export function meFromPrincipal(p: Principal): z.infer<typeof meSchema> {
     email: p.email,
     name: p.name,
     role: p.role,
+    isAdmin: p.isAdmin,
     groups: p.groups,
     authMethod: p.kind,
     expiresAt: p.session ? p.session.expiresAt.toISOString() : null,
   };
 }
 
+/** Response of the mock login (mock users are never admins). */
 function meFromSession(s: Session): z.infer<typeof meSchema> {
   return {
     sub: s.sub,
@@ -39,6 +41,7 @@ function meFromSession(s: Session): z.infer<typeof meSchema> {
     email: s.email,
     name: s.name,
     role: s.role,
+    isAdmin: false,
     groups: s.groups,
     authMethod: 'session',
     expiresAt: s.expiresAt.toISOString(),
@@ -129,7 +132,7 @@ export const authRoutes: FastifyPluginAsyncZod<{ ctx: AppContext }> = async (app
         description:
           `Registered at the IdP as \`\${PUBLIC_BASE_URL}${env.OIDC_CALLBACK_PATH}\`. Verifies state, nonce and PKCE, creates the ` +
           'server-side session (cookie `schaffe_session`) and redirects to `returnTo`. On any failure it redirects to ' +
-          '`/login?error=<code>` (codes: `login_expired`, `idp_error`, `login_failed`, `not_enabled`).',
+          '`/login?error=<code>` (codes: `login_expired`, `idp_error`, `login_failed`, `not_allowed`, `not_enabled`).',
         querystring: callbackQuerySchema,
         response: { 302: redirectSchema, 500: errors[500] },
       },
@@ -158,6 +161,7 @@ export const authRoutes: FastifyPluginAsyncZod<{ ctx: AppContext }> = async (app
         request.log.warn({ err: err instanceof Error ? { name: err.name, message: err.message } : String(err) }, 'OIDC callback failed');
         return fail('login_failed');
       }
+      if (!maySignIn(identity.groups, env)) return fail('not_allowed');
       const personId = await auth.sessions.findPersonIdByEmail(identity.email);
       const { token, session } = await auth.sessions.create(
         {
@@ -165,7 +169,7 @@ export const authRoutes: FastifyPluginAsyncZod<{ ctx: AppContext }> = async (app
           personId,
           email: identity.email,
           name: identity.name,
-          role: roleFromGroups(identity.groups, env.OIDC_GROUP_HR),
+          role: roleFromGroups(identity.groups, env),
           groups: identity.groups,
         },
         { idToken: identity.idToken, authMode: 'oidc' },

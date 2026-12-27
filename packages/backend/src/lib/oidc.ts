@@ -145,7 +145,8 @@ export class OidcService {
 
   private identityFromClaims(claims: Record<string, unknown>, sub: string): Omit<OidcIdentity, 'idToken'> {
     const str = (key: string): string | null => (typeof claims[key] === 'string' && claims[key] ? (claims[key] as string) : null);
-    const email = str('email');
+    // people and role grants are matched by e-mail: an unverified address must not become someone else's identity
+    const email = claims.email_verified === true ? str('email') : null;
     const name =
       str('name') ??
       ([str('given_name'), str('family_name')].filter(Boolean).join(' ') || null) ??

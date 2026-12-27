@@ -91,11 +91,12 @@ Tokens of *other* clients (e.g. a CLI client) need their client id listed in `OI
 | Keycloak group (claim `OIDC_GROUPS_CLAIM`, default `groups`) | Schaffe role (PostgREST JWT `role`) |
 |---|---|
 | `OIDC_GROUP_HR` (default `schaffe-hr`), with or without leading `/` | `schaffe_hr` — read + write |
-| anything else / no groups | `schaffe_employee` — read all directory data |
+| `OIDC_GROUPS_ADMIN` (default `tenant_owner,tenant_contributor`) | `schaffe_admin` — manages role grants, sees no data until granted a role |
+| anything else / no groups (e.g. `tenant_member`) | `schaffe_employee` — read all directory data |
 
-The role is fixed at login and stored in the session (`app_private.sessions.role`); group changes take effect at the
-next login. Users are mapped to people by `lower(email) = people.email`; a user without a person row can still log
-in (`personId: null`, JWT `sub = "oidc:<keycloak sub>"`). Unlike Haben, nobody is rejected for missing groups.
+Groups are read at every login and stored in the session; group changes take effect at the next login. Admins grant
+roles in the app, see "Roles and grants" in `00_implementation_plan.md`. Users are mapped to people by `lower(email) = people.email`; a user without a person row can still log
+in (`personId: null`, JWT `sub = "oidc:<keycloak sub>"`). Nobody is rejected for missing groups unless `OIDC_GROUPS_ALLOWED` is set.
 
 ## 4. Backend environment (helm sketch)
 
