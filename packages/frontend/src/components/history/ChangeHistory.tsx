@@ -48,6 +48,14 @@ const FIELD_LABELS: Record<string, string> = {
   period_start: 'Period',
   owner_person_id: 'Owner',
   owner_org_unit_id: 'Owner unit',
+  org_unit_id: 'Org unit',
+  hiring_manager_id: 'Hiring manager',
+  filled_by_person_id: 'Filled by',
+  target_start_date: 'Target start',
+  opened_on: 'Opened',
+  job_url: 'Job page',
+  contact_email: 'Contact e-mail',
+  boards: 'Job boards',
 };
 
 function fmtValue(v: unknown, field?: string): string {
@@ -296,6 +304,31 @@ function describeTx(entries: ChangeLogEntry[], ctx: Ctx): Line[] {
       case 'goal_shares':
         lines.push({ key, icon: 'manager', node: <><B>{e.operation === 'DELETE' ? 'No longer shared with' : 'Shared with'}</B> {ctx.personName(d.person_id)}</> });
         break;
+      case 'positions': {
+        const title = String(d.title ?? '');
+        if (e.operation === 'INSERT') lines.push({ key, icon: 'create', node: <><B>Position created</B> {title} · {humanize(String(n.status))}</> });
+        else if (e.operation === 'DELETE') lines.push({ key, icon: 'edit', node: <><B>Position deleted</B> {title}</> });
+        else
+          for (const f of (e.changed_fields ?? []).filter((x) => x !== 'opened_on')) {
+            const show = (v: unknown): ReactNode => {
+              if (v == null || (Array.isArray(v) && v.length === 0)) return '—';
+              if (f === 'org_unit_id') return ctx.unitName(v);
+              if (f === 'hiring_manager_id' || f === 'filled_by_person_id') return ctx.personName(v);
+              return f === 'status' ? humanize(String(v)) : fmtValue(v, f);
+            };
+            lines.push({
+              key: `${key}${f}`,
+              icon: 'edit',
+              node: (
+                <>
+                  <B>{FIELD_LABELS[f] ?? humanize(f)}</B> {ctx.subjectId && <>of {title} </>}
+                  {f === 'description' ? 'updated' : <>{show(o[f])} <span className="k-diff-arrow">→</span> {show(n[f])}</>}
+                </>
+              ),
+            });
+          }
+        break;
+      }
       default:
         lines.push({ key, icon: 'edit', node: <>{humanize(e.table_name)} {e.operation.toLowerCase()}</> });
     }
@@ -339,7 +372,7 @@ export function ChangeHistory({ subjectId, showSubject, pages, isPending, error,
   const units = useOrgUnitMap();
   const defs = useAttributeDefinitions();
   const personIds = rows
-    .flatMap((r) => [r.subject_person_id, ...[r.old_data, r.new_data].flatMap((d) => [d?.manager_id, d?.person_id, d?.host_id])])
+    .flatMap((r) => [r.subject_person_id, ...[r.old_data, r.new_data].flatMap((d) => [d?.manager_id, d?.person_id, d?.host_id, d?.hiring_manager_id, d?.filled_by_person_id])])
     .filter((x): x is string => typeof x === 'string');
   const names = usePeopleNames(personIds);
 

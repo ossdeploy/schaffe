@@ -3,9 +3,10 @@ import type { Membership, Person } from '@schaffe/shared';
 import { inList, rest, restAll } from './client';
 import { qk } from './keys';
 
-export function usePersonMemberships(personId: string) {
+export function usePersonMemberships(personId: string, enabled = true) {
   return useQuery({
     queryKey: qk.memberships.byPerson(personId),
+    enabled,
     queryFn: async ({ signal }) =>
       (await rest<Membership[]>('memberships', { params: { person_id: `eq.${personId}`, order: 'is_current.desc,valid_from.desc' }, signal })).data,
   });

@@ -201,6 +201,24 @@ describe('stdio server (pnpm mcp:stdio)', () => {
     expect(overdue.talks.every((t: Json) => t.is_overdue && t.status === 'scheduled')).toBe(true);
   });
 
+  it('directory_as_of: people of a division at an instant', async () => {
+    const res = await call(client, 'directory_as_of', { as_of: '2026-01-15T12:00:00Z', unit_code: 'ENG', limit: 5 });
+    expect(res.total).toBeGreaterThan(5);
+    expect(res.rows).toHaveLength(5);
+    expect(res.rows.every((r: Json) => r.division_code === 'ENG')).toBe(true);
+  });
+
+  it('list_positions as the service role: open positions only, filtered by unit subtree', async () => {
+    const all = await call(client, 'list_positions');
+    expect(all.total).toBeGreaterThan(0);
+    const web = await call(client, 'list_positions', { unit_code: 'ENG', status: ['open', 'draft'] });
+    expect(web.positions.some((p: Json) => p.org_unit_code === 'ENG-APP-WEB')).toBe(true);
+    expect(web.positions.every((p: Json) => p.status === 'open')).toBe(true); // drafts are hidden
+    expect(web.total).toBeLessThan(all.total);
+    const one = await call(client, 'list_positions', { position_id: web.positions[0].id });
+    expect(one.positions).toEqual([web.positions[0]]);
+  });
+
   it('list_goals / get_goal as the service role: public goals only, alignment up to the company', async () => {
     const company = await call(client, 'list_goals', { unit_code: 'NLG' });
     expect(company.total).toBeGreaterThanOrEqual(3);

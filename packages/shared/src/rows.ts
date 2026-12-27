@@ -263,3 +263,30 @@ export const headcountPointSchema = z.object({
   contractors: z.number().int(),
 });
 export type HeadcountPoint = z.infer<typeof headcountPointSchema>;
+
+/** Row of `api.directory_as_of(as_of)`: one per person and membership, as recorded at that instant (HR only). */
+export const directoryAsOfRowSchema = z.object({
+  person_id: uuidSchema,
+  employee_number: z.string(),
+  display_name: z.string(),
+  job_title: z.string().nullable(),
+  worker_type: workerTypeSchema,
+  /** membership and unit columns are null for a person without a membership */
+  membership_role: membershipRoleSchema.nullable(),
+  is_primary: z.boolean().nullable(),
+  allocation_percent: z.number().int().nullable(),
+  org_unit_id: uuidSchema.nullable(),
+  org_unit_code: z.string().nullable(),
+  org_unit_name: z.string().nullable(),
+  /** nearest department / division at or above the unit (primary edges) */
+  department_id: uuidSchema.nullable(),
+  department_code: z.string().nullable(),
+  department_name: z.string().nullable(),
+  division_id: uuidSchema.nullable(),
+  division_code: z.string().nullable(),
+  division_name: z.string().nullable(),
+  /** solid-line manager */
+  manager_id: uuidSchema.nullable(),
+  manager_name: z.string().nullable(),
+});
+export type DirectoryAsOfRow = z.infer<typeof directoryAsOfRowSchema>;

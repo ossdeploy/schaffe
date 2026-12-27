@@ -10,6 +10,7 @@ import { useOrgUnit, useOrgUnitAncestors, useOrgUnitDescendants, useOrgUnitEdges
 import { HeadcountChart } from '@/components/charts/HeadcountChart';
 import { ChangeHistory } from '@/components/history/ChangeHistory';
 import { GraphLegend, OrgGraph } from '@/components/org/OrgGraph';
+import { UnitPositionsCard } from '@/components/positions/UnitPositionsCard';
 import { KindIcon } from '@/components/ui/KindIcon';
 import { OrgUnitLink, PersonLink } from '@/components/ui/links';
 import { PersonAvatar } from '@/components/ui/PersonAvatar';
@@ -207,6 +208,7 @@ function UnitDetail({ u }: { u: OrgUnit }) {
         </Col>
         <Col xs={24} xl={10}>
           <div className="k-stack">
+            <UnitPositionsCard unitIds={subtreeIds} />
             <Card
               className="k-card"
               title="Headcount (incl. sub-units)"

@@ -232,14 +232,6 @@ body {
   width: 100%;
   gap: 8px;
 }
-.k-soon-tag {
-  font-size: 10px;
-  line-height: 16px;
-  padding: 0 6px;
-  margin: 0;
-  border-radius: 5px;
-  color: var(--k-text-3);
-}
 .k-sider-foot {
   border-top: 1px solid var(--k-border-subtle);
   padding: 10px 16px;

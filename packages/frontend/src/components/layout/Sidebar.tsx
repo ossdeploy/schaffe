@@ -1,6 +1,6 @@
 import { DoubleLeftOutlined, DoubleRightOutlined } from '@ant-design/icons';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
-import { Badge, Menu, Tag, Tooltip } from 'antd';
+import { Badge, Menu, Tooltip } from 'antd';
 import { hasDataAccess, useAuthConfig, useMe } from '@/api/auth';
 import { useGrowthBadge } from '@/api/growth';
 import type { MenuProps } from 'antd';
@@ -16,7 +16,7 @@ interface Props {
 export function SidebarContent({ collapsed, onToggle, onNavigate }: Props) {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const selected = NAV_ITEMS.find((i) => i.to && pathname.startsWith(i.to))?.key;
+  const selected = NAV_ITEMS.find((i) => pathname.startsWith(i.to))?.key;
 
   const { data: me } = useMe();
   const demo = useAuthConfig().data?.mode === 'mock';
@@ -34,12 +34,11 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: Props) {
       i.label
     );
   const groupItems = (g: 'Directory' | 'Development' | 'Administration') =>
-    NAV_ITEMS.filter((i) => i.group === g).map((i) => ({
+    NAV_ITEMS.filter((i) => i.group === g && (!i.hr || me?.role === 'schaffe_hr')).map((i) => ({
       key: i.key,
       icon: collapsed && i.key === '/growth-talks' && badge > 0 ? <Badge dot offset={[2, 2]}>{i.icon}</Badge> : i.icon,
       label: label(i),
     }));
-  const soon = NAV_ITEMS.filter((i) => i.soon);
   const items: MenuProps['items'] = [
     ...(data
       ? [
@@ -48,23 +47,6 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: Props) {
         ]
       : []),
     ...(me?.isAdmin ? [{ type: 'group' as const, label: collapsed ? null : 'Administration', children: groupItems('Administration') }] : []),
-    {
-      type: 'group',
-      label: collapsed ? null : 'Coming soon',
-      children: soon.map((i) => ({
-        key: i.key,
-        icon: i.icon,
-        disabled: true,
-        label: (
-          <span className="k-nav-soon">
-            {i.label}
-            <Tag variant="filled" className="k-soon-tag">
-              Soon
-            </Tag>
-          </span>
-        ),
-      })),
-    },
   ];
 
   return (
@@ -79,7 +61,7 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: Props) {
         items={items}
         onClick={({ key }) => {
           const item = NAV_ITEMS.find((i) => i.key === key);
-          if (item?.to) {
+          if (item) {
             void navigate({ to: item.to });
             onNavigate?.();
           }

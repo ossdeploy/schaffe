@@ -81,6 +81,7 @@ export const AUDITED_TABLES = [
   'goals',
   'goal_key_results',
   'goal_shares',
+  'positions',
   'role_grants',
 ] as const;
 export const auditedTableSchema = z.enum(AUDITED_TABLES);
@@ -139,3 +140,15 @@ export type GoalStatus = z.infer<typeof goalStatusSchema>;
 export const GOAL_ACCESSES = ['owner', 'manager', 'creator', 'shared', 'hr', 'public'] as const;
 export const goalAccessSchema = z.enum(GOAL_ACCESSES);
 export type GoalAccess = z.infer<typeof goalAccessSchema>;
+
+// ─── open positions (milestone 4) ──────────────────────────────────────
+
+/** Postgres enum `schaffe.position_status`. */
+export const POSITION_STATUSES = ['draft', 'open', 'on_hold', 'filled', 'cancelled'] as const;
+export const positionStatusSchema = z.enum(POSITION_STATUSES);
+export type PositionStatus = z.infer<typeof positionStatusSchema>;
+
+/** Postgres enum `schaffe.job_board`: the boards with a feed (`/api/jobs/feed/<board>.xml`). */
+export const JOB_BOARDS = ['linkedin', 'stepstone', 'indeed'] as const;
+export const jobBoardSchema = z.enum(JOB_BOARDS);
+export type JobBoard = z.infer<typeof jobBoardSchema>;

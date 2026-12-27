@@ -13,6 +13,7 @@ import { securityPlugin } from './plugins/security.js';
 import { adminRoutes } from './routes/admin.js';
 import { authRoutes } from './routes/auth.js';
 import { healthRoutes } from './routes/health.js';
+import { jobRoutes } from './routes/jobs.js';
 import { loadMcpHandler, mcpRoutes, type McpHttpHandler } from './routes/mcp.js';
 import { restProxyRoutes } from './routes/rest-proxy.js';
 
@@ -95,6 +96,7 @@ export async function buildApp(env: Env, opts: BuildAppOptions = {}): Promise<Fa
   await app.register(authRoutes, { ctx });
   await app.register(adminRoutes, { ctx });
   await app.register(healthRoutes, { ctx });
+  await app.register(jobRoutes, { ctx });
   await app.register(restProxyRoutes, { ctx });
   if (mcpHandler) await app.register(mcpRoutes, { ctx, handler: mcpHandler });
 

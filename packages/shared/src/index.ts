@@ -3,3 +3,4 @@ export * from './rows.js';
 export * from './auth.js';
 export * from './growth.js';
 export * from './goals.js';
+export * from './positions.js';

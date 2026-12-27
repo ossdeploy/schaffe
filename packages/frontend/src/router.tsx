@@ -11,10 +11,13 @@ import AccessPage from './app/access/page';
 import ChangesPage from './app/changes/page';
 import GoalsPage from './app/goals/page';
 import GoalPage from './app/goals/[goalId]/page';
+import PointInTimePage from './app/point-in-time/page';
+import PositionsPage from './app/positions/page';
+import PositionPage from './app/positions/[positionId]/page';
 import { hasDataAccess, useMe } from './api/auth';
 import { RequireAuth } from './components/auth/RequireAuth';
 import Shell from './components/layout/Shell';
-import { validateChangesSearch, validateGoalsSearch, validateGrowthSearch, validateLoginSearch, validateOrgUnitsSearch, validatePeopleSearch } from './lib/search-params';
+import { validateChangesSearch, validateGoalsSearch, validateGrowthSearch, validateLoginSearch, validateOrgUnitsSearch, validatePeopleSearch, validatePointInTimeSearch, validatePositionsSearch } from './lib/search-params';
 
 const rootRoute = createRootRoute({
   component: Outlet,
@@ -115,9 +118,29 @@ export const goalRoute = createRoute({
   component: GoalPage,
 });
 
+export const pointInTimeRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/point-in-time',
+  validateSearch: validatePointInTimeSearch,
+  component: PointInTimePage,
+});
+
+export const positionsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/positions',
+  validateSearch: validatePositionsSearch,
+  component: PositionsPage,
+});
+
+export const positionRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/positions/$positionId',
+  component: PositionPage,
+});
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([indexRoute, peopleRoute, personRoute, orgUnitsRoute, orgUnitRoute, growthTalksRoute, growthTalkRoute, changesRoute, accessRoute, goalsRoute, goalRoute]),
+  appRoute.addChildren([indexRoute, peopleRoute, personRoute, orgUnitsRoute, orgUnitRoute, growthTalksRoute, growthTalkRoute, changesRoute, accessRoute, goalsRoute, goalRoute, positionsRoute, positionRoute, pointInTimeRoute]),
 ]);
 
 export const router = createRouter({

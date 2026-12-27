@@ -109,6 +109,37 @@ export function validateGoalsSearch(raw: Record<string, unknown>): GoalsSearch {
   return out;
 }
 
+export interface PointInTimeSearch {
+  /** `YYYY-MM-DDTHH:mm:ssZ` */
+  at?: string;
+  q?: string;
+}
+export function validatePointInTimeSearch(raw: Record<string, unknown>): PointInTimeSearch {
+  const out: PointInTimeSearch = {};
+  const at = str(raw.at);
+  if (at && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(at) && !Number.isNaN(Date.parse(at))) out.at = at;
+  const q = str(raw.q);
+  if (q) out.q = q;
+  return out;
+}
+
+export interface PositionsSearch {
+  /** default `open` */
+  status?: 'all';
+  q?: string;
+  /** org unit id; includes the units below */
+  unit?: string;
+}
+export function validatePositionsSearch(raw: Record<string, unknown>): PositionsSearch {
+  const out: PositionsSearch = {};
+  if (str(raw.status) === 'all') out.status = 'all';
+  const q = str(raw.q);
+  if (q) out.q = q;
+  const unit = str(raw.unit);
+  if (unit && /^[0-9a-f-]{36}$/i.test(unit)) out.unit = unit;
+  return out;
+}
+
 export const splitList = list;
 
 export interface LoginSearch {

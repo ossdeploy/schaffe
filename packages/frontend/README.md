@@ -100,7 +100,10 @@ Filter values with user input go through `pgQuote()` / `inList()`.
 | `/org-units/$orgUnitId` | header, parents (primary/secondary), children, sub-graph of all descendants, members (direct or whole subtree), headcount chart, change history |
 | `/goals` | goals & OKRs: `?period=` `2026` / `2026-Q4` / `2026-12` (default: current quarter), `scope=team\|all` (default: mine); alignment tree, New goal dialog |
 | `/goals/$goalId` | goal: key results (inline check-ins), aligned goals, shares, history; edit / delete / add aligned goal for editors |
-| `/changes` | global change log, newest first; `?area=` `people` / `org` / `growth` / `goals` (default: all directory tables) |
+| `/positions` | open positions: `?status=all` (drafts and closed ones the caller may see), `unit` (incl. sub-units), `q`; New position (HR, unit leads); job board feed URLs (HR) |
+| `/positions/$positionId` | position: description, details, history; edit / delete if `can_edit` |
+| `/point-in-time` | HR: who worked where at `?at=YYYY-MM-DDTHH:mm:ssZ` (UTC), `q`; CSV export |
+| `/changes` | global change log, newest first; `?area=` `people` / `org` / `growth` / `goals` / `positions` (default: all directory tables) |
 | `/growth-talks` | `?tab=` `my` (default) / `team` (only if `growth_talk_coverage` returns rows with a `depth`) / `org` (HR only); team: `scope=all`, `f=overdue\|soon\|none`, `q`; org: `unit`, `months=24` |
 | `/growth-talks/$talkId` | talk workspace: header (person ↔ host, prev/next in series, Complete, reschedule/cancel/series), agenda (person prep / host prep / shared notes per template section, autosave), mood, action items, private notes, series |
 

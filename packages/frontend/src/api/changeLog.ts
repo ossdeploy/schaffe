@@ -29,8 +29,9 @@ const AREA_TABLES: Record<ChangeLogArea, string> = {
   org: 'in.(org_units,org_unit_edges)',
   growth: `in.(${GROWTH})`,
   goals: 'in.(goals,goal_key_results,goal_shares)',
+  positions: 'eq.positions',
 };
-export const CHANGE_LOG_AREAS = ['directory', 'people', 'org', 'growth', 'goals'] as const;
+export const CHANGE_LOG_AREAS = ['directory', 'people', 'org', 'growth', 'goals', 'positions'] as const;
 export type ChangeLogArea = (typeof CHANGE_LOG_AREAS)[number];
 
 /** Growth talk / goal rows (they carry subject_person_id too) stay out of the directory history. */
@@ -40,6 +41,7 @@ export const usePersonHistory = (personId: string) =>
   useChangeLog(qk.changeLog.person(personId), { subject_person_id: `eq.${personId}`, table_name: DIRECTORY_TABLES });
 export const useOrgUnitHistory = (unitId: string) => useChangeLog(qk.changeLog.orgUnit(unitId), { subject_org_unit_id: `eq.${unitId}`, table_name: DIRECTORY_TABLES });
 export const useChangeLogFeed = (area: ChangeLogArea) => useChangeLog(qk.changeLog.feed(area), { table_name: AREA_TABLES[area] });
+export const usePositionHistory = (id: string) => useChangeLog(qk.positions.history(id), { table_name: AREA_TABLES.positions, row_id: `eq.${id}` });
 /**
  * A goal's own rows and those of its key results / shares (keyed under `goals`, so goal mutations refresh it).
  * The indexed subject (= the owner) narrows the scan; the jsonb match alone cannot use an index under RLS.

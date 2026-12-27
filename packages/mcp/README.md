@@ -17,6 +17,7 @@ Spec: `docs/00_implementation_plan.md` §8.
 | `get_management_chain` | solid chain upwards to the CEO (depth 0 = the person) |
 | `list_changes` | change log filtered by subject person/unit, `table`, `row_id`, `operation`, `actor`, `since`/`until` |
 | `headcount_timeline` | monthly headcount / joiners / leavers / employees / contractors, company-wide or per unit subtree |
+| `directory_as_of` | `api.directory_as_of(as_of)`: who worked in which unit / department / division, for whom, at an instant, as recorded then; `person_id`, `unit_code`, `q`, `limit`/`offset`; returns `total`. HR and service role only |
 | `list_growth_talks` | growth talk **metadata** (`api.growth_talks_meta`): `person_id`/`person_email`, `host_id`/`host_email`, `status`, `from`/`to` (scheduled_at), `overdue_only`, `order`, `limit`/`offset`; returns `total` |
 | `get_growth_talk` | one talk by `talk_id`: metadata + action items; content (per template section person prep / host prep / shared notes, summary, mood, item details) only if the token may read `api.growth_talks` — else `content: null`, `content_visible: false` and a note |
 | `growth_talk_coverage` | `api.growth_talk_coverage` by `org_unit_id`/`code`: summary over the scope (people, with/without series, coverage %, overdue, never completed) + rows filtered by `overdue_only` / `has_series`, capped by `limit`/`offset` (overdue first) |
@@ -24,6 +25,7 @@ Spec: `docs/00_implementation_plan.md` §8.
 | `list_action_items` | growth talk action items (`api.growth_talk_action_items_meta`, no details): `person_id`/`person_email`, `owner_id`/`owner_email`, `status`, `talk_id`, `due_before`, `latest_only` (default: each carried-over item once); returns `total` |
 | `list_goals` | `api.goals`: goals whose period contains `date` (default today) or exactly `period_start`; `period`, `owner_person_id`/`owner_email`, `owner_org_unit_id`/`unit_code`, `parent_id`, `top_level_only`, `status`, `q`; returns `total`. Service role: public goals only |
 | `get_goal` | one goal + key results, parent, visible aligned children, `shared_with` |
+| `list_positions` | `api.positions`: `status` (default `open`), `position_id`, `org_unit_id`/`unit_code` (+ `include_descendants`), `worker_type`, `location`, `q`, `limit`/`offset`; returns `total`. Service role: open positions only |
 
 All tools are annotated `readOnlyHint`, return compact JSON as text **and** `structuredContent`
 (each tool declares an `outputSchema` built from the `@schaffe/shared` row schemas).

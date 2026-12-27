@@ -3,6 +3,7 @@ import {
   auditedTableSchema,
   changeLogEntrySchema,
   changeOperationSchema,
+  directoryAsOfRowSchema,
   headcountPointSchema,
   managementChainEntrySchema,
   membershipSchema,
@@ -20,6 +21,7 @@ import {
 } from '@schaffe/shared';
 import type {
   ChangeLogEntry,
+  DirectoryAsOfRow,
   HeadcountPoint,
   ManagementChainEntry,
   Membership,
@@ -35,6 +37,7 @@ import { z } from 'zod';
 import { PostgrestClient, ilikeAny, op, quote } from './postgrest.js';
 import type { Filters, TokenProvider } from './postgrest.js';
 import { GOAL_TOOL_NAMES, registerGoalTools } from './goals.js';
+import { POSITION_TOOL_NAMES, registerPositionTools } from './positions.js';
 import { GROWTH_TOOL_NAMES, registerGrowthTools } from './growth.js';
 import { READ_ONLY, asArray, columns, dateRange, nextDay, ok, project, rangeFilters, today, uuid } from './util.js';
 import type { Row } from './util.js';
@@ -51,10 +54,11 @@ export interface SchaffeMcpContext {
 export const SERVER_NAME = 'schaffe';
 export const SERVER_VERSION = '0.1.0';
 
-const INSTRUCTIONS = `Schaffe is the HR directory of the company (people, org units, reporting lines, change history, growth talks, goals & OKRs). All tools are read-only.
-Data model: people (employees, contractors, interns, working students) with status preboarding|active|leaving|left; org units (company > division > department > team, plus chapters/guilds/projects) form a DAG: each unit has at most one primary parent and may have secondary parents; memberships link people to units (role member|lead|deputy, one primary membership per person); reporting lines are solid (disciplinary manager, a tree up to the CEO) or dotted (matrix/project lead). Everything is time-bounded (valid_from/valid_to, both inclusive); "current" means valid today.
+const INSTRUCTIONS = `Schaffe is the HR directory of the company (people, org units, reporting lines, change history, growth talks, goals & OKRs, open positions). All tools are read-only.
+Data model: people (employees, contractors, interns, working students) with status preboarding|active|leaving|left; org units (company > division > department > team, plus chapters/guilds/projects) form a DAG: each unit has at most one primary parent and may have secondary parents; memberships link people to units (role member|lead|deputy, one primary membership per person); reporting lines are solid (disciplinary manager, a tree up to the CEO) or dotted (matrix/project lead). Everything is time-bounded (valid_from/valid_to, both inclusive); "current" means valid today. For the state at an exact past instant use directory_as_of.
 Growth talks: recurring 1:1 development conversations between a person and a host (normally their solid manager), organised in series with a cadence (monthly … annual); talks are scheduled|completed|cancelled|missed, "overdue" = still scheduled more than 14 days after the date; talks have action items (open|done|dropped, open ones are carried over to the next talk). Growth talks are SENSITIVE: the database decides what this caller may see. Metadata (dates, status, coverage, stats, action item titles) is broadly available; talk content (prep, shared notes, summary, mood, action item details) is only returned by get_growth_talk when the caller is the person, the host, their manager or HR — otherwise the tool says so. Never guess or invent content that is not returned; private notes are never available through this server. Use growth_talk_coverage for "who has no talks / is overdue", growth_talk_stats for trends.
 Goals & OKRs: objectives per year / quarter / month owned by a person or an org unit, with numeric key results (progress 0..1) and an alignment tree (company → division → team → person). Visibility is public / shared / private and enforced by the database; never guess about goals that are not returned. Use list_goals (default: periods containing today) and get_goal.
+Open positions: jobs the company wants to fill, each in one org unit with a hiring manager and status draft|open|on_hold|filled|cancelled. Open ones are visible to everyone, the others only to HR, the hiring manager and the unit's leads. Use list_positions.
 Start with \`search\` to turn a name, e-mail, employee number, job title or unit code into an id, then use the get_* tools. Dates are YYYY-MM-DD, timestamps ISO 8601.`;
 
 // ─── output shapes (projections of the shared row schemas) ──────────────
@@ -719,8 +723,45 @@ export function createSchaffeMcpServer(ctx: SchaffeMcpContext): McpServer {
     },
   );
 
+  server.registerTool(
+    'directory_as_of',
+    {
+      title: 'Directory at a point in time',
+      description:
+        'Who worked in which org unit, department and division, with which job title and solid-line manager, at an exact instant in the ' +
+        'past. Rebuilt from the change log: it shows what was recorded at that moment, not corrections made later. One row per person ' +
+        'and membership (is_primary marks the main one). Filter by person_id, unit_code (matches the unit, its department or its ' +
+        'division as of then) or a name search q. Needs HR rights. Use list_changes to see who made a change and when.',
+      inputSchema: {
+        as_of: z.iso.datetime({ offset: true }).describe('instant with time zone, e.g. 2026-03-31T23:59:59Z'),
+        person_id: uuid.optional(),
+        unit_code: z.string().regex(/^[\w-]+$/).optional().describe('e.g. ENG-APP-WEB (team), ENG-APP (department) or ENG (division)'),
+        q: z.string().min(2).optional().describe('substring of the name'),
+        limit: z.number().int().min(1).max(1000).default(100),
+        offset: z.number().int().min(0).default(0),
+      },
+      outputSchema: { as_of: z.string(), total: z.number().int().nullable(), offset: z.number().int(), limit: z.number().int(), rows: z.array(directoryAsOfRowSchema) },
+      annotations: READ_ONLY,
+    },
+    async (args) => {
+      const filters: Filters = [['as_of', args.as_of]];
+      if (args.person_id) filters.push(['person_id', op.eq(args.person_id)]);
+      if (args.unit_code) filters.push(['or', op.or(['org_unit_code', 'department_code', 'division_code'].map((c) => `${c}.eq.${args.unit_code}`))]);
+      if (args.q) filters.push(['or', op.or(ilikeAny(['display_name'], args.q))]);
+      const { rows, total } = await pg.select<DirectoryAsOfRow>('rpc/directory_as_of', {
+        filters,
+        order: 'display_name.asc,person_id.asc,is_primary.desc,org_unit_code.asc',
+        limit: args.limit,
+        offset: args.offset,
+        count: true,
+      });
+      return ok({ as_of: args.as_of, total, offset: args.offset, limit: args.limit, rows: rows.map((r) => project(directoryAsOfRowSchema, r)) });
+    },
+  );
+
   registerGrowthTools(server, pg, { resolvePerson, resolveUnit });
   registerGoalTools(server, pg, { resolvePerson, resolveUnit });
+  registerPositionTools(server, pg, { resolveUnit });
 
   return server;
 }
@@ -735,6 +776,8 @@ export const TOOL_NAMES = [
   'get_management_chain',
   'list_changes',
   'headcount_timeline',
+  'directory_as_of',
   ...GROWTH_TOOL_NAMES,
   ...GOAL_TOOL_NAMES,
+  ...POSITION_TOOL_NAMES,
 ] as const;

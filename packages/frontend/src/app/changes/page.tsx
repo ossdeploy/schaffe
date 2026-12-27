@@ -12,6 +12,7 @@ const AREAS: Array<{ value: ChangeLogArea; label: string }> = [
   { value: 'org', label: 'Org units' },
   { value: 'growth', label: 'Growth talks' },
   { value: 'goals', label: 'Goals' },
+  { value: 'positions', label: 'Positions' },
 ];
 
 /** Global change log — what the database lets the caller see (growth rows: HR and own changes only). */

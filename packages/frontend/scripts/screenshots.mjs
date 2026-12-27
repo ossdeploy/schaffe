@@ -138,6 +138,25 @@ if (want('goals') || want('goal')) {
   await login(EMAIL);
 }
 
+if (want('positions')) {
+  await page.goto(`${BASE}/positions`);
+  await settle(1200);
+  await shot('positions');
+}
+if (want('position')) {
+  await page.goto(`${BASE}/positions?q=web`);
+  await settle(1200);
+  await page.locator('.ant-table-row a.k-link').first().click();
+  await settle(1200);
+  await shot('position', { fullPage: true });
+}
+
+if (want('point-in-time')) {
+  await page.goto(`${BASE}/point-in-time?at=2026-01-15T12:00:00Z&q=web`);
+  await settle(1200);
+  await shot('point-in-time');
+}
+
 if (want('changes')) {
   await page.goto(`${BASE}/changes`);
   await settle(1200);
