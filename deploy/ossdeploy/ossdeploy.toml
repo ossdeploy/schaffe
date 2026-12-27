@@ -46,8 +46,9 @@ choices = [
 ]
 
 [[pricing]]
-meter_code = "daily"
-meter_name = "Daily subscription"
-meter_unit = "day"
-unit_price = 1.0
+meter_code = "daily_seat"
+meter_name = "User"
+meter_unit = "seat_day"
+# 1 EUR per month of 31 days
+unit_price = 0.032258
 provider = "hetzner"
