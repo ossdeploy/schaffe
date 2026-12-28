@@ -162,6 +162,41 @@ export function useLocations() {
   });
 }
 
+export interface CountryCount {
+  /** ISO 3166-1 alpha-2 */
+  country: string;
+  count: number;
+  locations: Array<[location: string, count: number]>;
+}
+
+/** Everyone matching the filters (all pages), counted per country and location. */
+export function usePeopleByCountry(f: PeopleFilters) {
+  const qc = useQueryClient();
+  const filters: PeopleFilters = { ...f, sort: undefined, desc: undefined, page: undefined, pageSize: undefined };
+  return useQuery({
+    queryKey: qk.people.byCountry(filters),
+    queryFn: async ({ signal }) => {
+      const params = await peopleParams(qc, filters);
+      params.select = String(params.select).replace(PEOPLE_LIST_COLUMNS, 'country_code,location');
+      const rows = await restAll<Pick<Person, 'country_code' | 'location'>>('people', params, signal);
+      const byCountry = new Map<string, Map<string, number>>();
+      for (const r of rows) {
+        if (!r.country_code) continue;
+        const locations = byCountry.get(r.country_code) ?? new Map<string, number>();
+        const location = r.location ?? 'No location';
+        byCountry.set(r.country_code, locations.set(location, (locations.get(location) ?? 0) + 1));
+      }
+      const countries: CountryCount[] = [...byCountry].map(([country, locations]) => ({
+        country,
+        count: [...locations.values()].reduce((a, b) => a + b, 0),
+        locations: [...locations].sort((a, b) => b[1] - a[1]),
+      }));
+      return { total: rows.length, countries };
+    },
+    placeholderData: keepPreviousData,
+  });
+}
+
 /** id → display name for people referenced in history entries etc. */
 export function usePeopleNames(ids: string[]) {
   const sorted = [...new Set(ids)].sort();

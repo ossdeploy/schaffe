@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "lint": "eslint src dev vite.config.ts scripts",
+    "test": "node --test scripts/map-extent.test.mjs",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {

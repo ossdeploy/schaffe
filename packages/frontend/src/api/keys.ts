@@ -14,6 +14,7 @@ export const qk = {
     kpis: ['people', 'kpis'] as const,
     asOf: (at: string) => ['people', 'as-of', at] as const,
     locations: ['people', 'locations'] as const,
+    byCountry: (f: PeopleFilters) => ['people', 'by-country', f] as const,
     names: (ids: string[]) => ['people', 'names', ids] as const,
   },
   orgUnits: {

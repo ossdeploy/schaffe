@@ -321,7 +321,7 @@ Ant Design 6, light + dark theme toggle, echarts for all charts. Routes:
 - `/login` — "Sign in with {displayName}" (oidc) or demo-user cards (mock)
 - `/` → redirect `/people`
 - `/people` — global directory: KPI tiles (active, contractors, preboarding, leaving), headcount
-  timeline chart (echarts), filter bar (search, status, worker type, org unit, location), table
+  timeline chart (echarts) or, on switch, a map of people per country, filter bar (search, status, worker type, org unit, location), table
   (avatar initials, name, title, primary unit, manager, type tag, status tag, start, end, location),
   server-side pagination/sort via PostgREST (`order`, `limit/offset`, `Prefer: count=exact`).
 - `/people/$personId` — profile: header card, details, memberships, reporting lines (solid vs dotted

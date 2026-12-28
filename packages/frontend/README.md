@@ -68,6 +68,9 @@ src/
     org/OrgGraph.tsx        org unit DAG + legend/kind toggles
     history/ChangeHistory   change_log → human-readable timeline
     people/PeopleFilters    filter bar (URL-synced)
+    people/PeopleMap        people per country (follows the filters)
+  assets/world.json         country outlines: Natural Earth 10m (public domain), simplified to 0.04°; `name` = ISO code,
+                            `box` = [west, south, east, north] without remote territories
     ui/                     avatar, tags, links, page header, KPI tile, empty/error/skeleton states, ErrorBoundary
   lib/
     dag-layout.ts           Sugiyama-style layered layout (see below)

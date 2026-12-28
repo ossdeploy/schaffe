@@ -8,6 +8,7 @@ import { useMemo, useState } from 'react';
 import { useHeadcountTimeline } from '@/api/headcount';
 import { fetchPeopleExport, usePeopleKpis, usePeopleList, type PeopleSortField, type PersonListRow } from '@/api/people';
 import { HeadcountChart } from '@/components/charts/HeadcountChart';
+import { PeopleMap } from '@/components/people/PeopleMap';
 import { PeopleFilters } from '@/components/people/PeopleFilters';
 import { KpiTile } from '@/components/ui/KpiTile';
 import { OrgUnitLink, PersonLink } from '@/components/ui/links';
@@ -28,6 +29,7 @@ export default function PeoplePage() {
   const filters = useMemo(() => toPeopleFilters(search), [search]);
   const list = usePeopleList(filters);
   const kpis = usePeopleKpis();
+  const [view, setView] = useState<'headcount' | 'map'>('headcount');
   const [months, setMonths] = useState(24);
   const timeline = useHeadcountTimeline(months);
   const [exporting, setExporting] = useState(false);
@@ -239,8 +241,17 @@ export default function PeoplePage() {
 
       <Card
         className="k-card"
-        title="Headcount"
-        extra={
+        title={
+          <Segmented
+            value={view}
+            onChange={setView}
+            options={[
+              { value: 'headcount', label: 'Headcount' },
+              { value: 'map', label: 'Map' },
+            ]}
+          />
+        }
+        extra={view === 'headcount' && (
           <Segmented
             size="small"
             value={months}
@@ -251,9 +262,11 @@ export default function PeoplePage() {
               { value: 36, label: '36 mo' },
             ]}
           />
-        }
+        )}
       >
-        {timeline.isPending ? (
+        {view === 'map' ? (
+          <PeopleMap filters={filters} />
+        ) : timeline.isPending ? (
           <CardSkeleton rows={6} />
         ) : timeline.isError ? (
           <QueryError error={timeline.error} onRetry={() => void timeline.refetch()} compact />

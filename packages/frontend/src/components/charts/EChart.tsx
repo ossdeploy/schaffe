@@ -4,13 +4,13 @@
  */
 import { useEffect, useRef, type CSSProperties } from 'react';
 import * as echarts from 'echarts/core';
-import { BarChart, GraphChart, LineChart } from 'echarts/charts';
+import { BarChart, GraphChart, LineChart, MapChart } from 'echarts/charts';
 import { AxisPointerComponent, DataZoomComponent, GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import type { EChartsCoreOption } from 'echarts/core';
 import { useThemeMode } from '@/components/providers/theme-context';
 
-echarts.use([LineChart, BarChart, GraphChart, GridComponent, LegendComponent, TooltipComponent, AxisPointerComponent, DataZoomComponent, CanvasRenderer]);
+echarts.use([LineChart, BarChart, GraphChart, MapChart, GridComponent, LegendComponent, TooltipComponent, AxisPointerComponent, DataZoomComponent, CanvasRenderer]);
 
 export type { EChartsCoreOption };
 export type EChartsInstance = echarts.ECharts;
