@@ -1,4 +1,4 @@
-import { AimOutlined, ApartmentOutlined, BgColorsOutlined, EnterOutlined, HistoryOutlined, LoadingOutlined, MessageOutlined, SearchOutlined, SolutionOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons';
+import { AimOutlined, ApartmentOutlined, BgColorsOutlined, EnterOutlined, HistoryOutlined, LoadingOutlined, MessageOutlined, SearchOutlined, SolutionOutlined, TeamOutlined, TrophyOutlined, UserOutlined } from '@ant-design/icons';
 import { useNavigate } from '@tanstack/react-router';
 import { App, Modal } from 'antd';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -51,7 +51,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       { id: 'a:people', group: 'Quick actions', title: 'Go to People', subtitle: 'Global directory', icon: <TeamOutlined />, run: go(() => void navigate({ to: '/people' })) },
       { id: 'a:org', group: 'Quick actions', title: 'Go to Org units', subtitle: 'Graph and list', icon: <ApartmentOutlined />, run: go(() => void navigate({ to: '/org-units' })) },
       { id: 'a:growth', group: 'Quick actions', title: 'Go to growth talks', subtitle: 'My talks, team coverage', icon: <MessageOutlined />, run: go(() => void navigate({ to: '/growth-talks' })) },
-      { id: 'a:goals', group: 'Quick actions', title: 'Go to goals', subtitle: 'Goals & OKRs', icon: <AimOutlined />, run: go(() => void navigate({ to: '/goals' })) },
+      { id: 'a:okrs', group: 'Quick actions', title: 'Go to OKRs', subtitle: 'Company, units and people', icon: <AimOutlined />, run: go(() => void navigate({ to: '/okrs' })) },
+      { id: 'a:goals', group: 'Quick actions', title: 'Go to goals', subtitle: 'Goals tied to the bonus', icon: <TrophyOutlined />, run: go(() => void navigate({ to: '/goals' })) },
       { id: 'a:positions', group: 'Quick actions', title: 'Go to open positions', subtitle: 'Jobs we want to fill', icon: <SolutionOutlined />, run: go(() => void navigate({ to: '/positions' })) },
       { id: 'a:changes', group: 'Quick actions', title: 'Go to change log', subtitle: 'Recent changes', icon: <HistoryOutlined />, run: go(() => void navigate({ to: '/changes' })) },
       ...(me?.personId

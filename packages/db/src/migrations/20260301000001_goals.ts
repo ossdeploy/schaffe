@@ -30,6 +30,23 @@ const goalAccessSql = (c: GoalCols) => `(case
           when ${c.visibility} = 'public' then 'public'
         end)`;
 
+/** `api.goals`; later migrations append columns (`create or replace view` allows that at the end only). */
+export const goalsView = (extraColumns = '') => String.raw`
+    create or replace view api.goals with (security_invoker = true) as
+    select
+      g.id, g.title, g.description, g.period, g.period_start, g.period_end, g.owner_person_id, g.owner_org_unit_id,
+      g.parent_id, g.visibility, g.status, g.created_by, g.created_at, g.updated_at,
+      case when g.owner_person_id is not null then 'person' else 'org_unit' end as owner_kind,
+      coalesce(
+        (select p.display_name from schaffe.people p where p.id = g.owner_person_id),
+        (select u.name from schaffe.org_units u where u.id = g.owner_org_unit_id)
+      ) as owner_name,
+      (select pg.title from schaffe.goals pg where pg.id = g.parent_id) as parent_title,
+      g.progress, g.key_result_count,
+      ${goalAccessSql(G_COLUMNS)} as my_access,
+      schaffe.goal_access_can_edit(${goalAccessSql(G_COLUMNS)}) as can_edit${extraColumns}
+    from schaffe.goals g; -- single table + scalar subqueries → auto-updatable`;
+
 /** audit.log_change() as of the growth talks migration + goal subjects (marked ▶). */
 const auditFunction = (withGoals: boolean) => String.raw`
     create or replace function audit.log_change() returns trigger
@@ -393,20 +410,7 @@ export async function up(knex: Knex): Promise<void> {
 
     -- ── api views ──────────────────────────────────────────────────────────
 
-    create view api.goals with (security_invoker = true) as
-    select
-      g.id, g.title, g.description, g.period, g.period_start, g.period_end, g.owner_person_id, g.owner_org_unit_id,
-      g.parent_id, g.visibility, g.status, g.created_by, g.created_at, g.updated_at,
-      case when g.owner_person_id is not null then 'person' else 'org_unit' end as owner_kind,
-      coalesce(
-        (select p.display_name from schaffe.people p where p.id = g.owner_person_id),
-        (select u.name from schaffe.org_units u where u.id = g.owner_org_unit_id)
-      ) as owner_name,
-      (select pg.title from schaffe.goals pg where pg.id = g.parent_id) as parent_title,
-      g.progress, g.key_result_count,
-      ${goalAccessSql(G_COLUMNS)} as my_access,
-      schaffe.goal_access_can_edit(${goalAccessSql(G_COLUMNS)}) as can_edit
-    from schaffe.goals g; -- single table + scalar subqueries → auto-updatable
+    ${goalsView()}
 
     create view api.goal_key_results with (security_invoker = true) as
     select

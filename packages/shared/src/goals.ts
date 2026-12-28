@@ -1,71 +1,37 @@
 /**
- * Goals & OKRs (milestone 3): row schemas of the api views — see docs/00_implementation_plan.md §11.
- * Field names are exactly the view column names.
+ * Goals tied to bonus payments (`bonus_goals` in the database and the API): see docs/00_implementation_plan.md §14.2.
  */
 import { z } from 'zod';
-import { goalAccessSchema, goalPeriodSchema, goalStatusSchema, goalVisibilitySchema } from './enums.js';
+import { goalPeriodSchema } from './enums.js';
 import { isoDateSchema, isoDateTimeSchema, uuidSchema } from './rows.js';
 
-/** Row of `api.goals`. Exactly one of owner_person_id / owner_org_unit_id is set. */
-export const goalSchema = z.object({
+/** Row of `api.bonus_goals`: a goal tied to bonus payments, set by the line manager. */
+export const bonusGoalSchema = z.object({
   id: uuidSchema,
+  person_id: uuidSchema,
   title: z.string(),
   description: z.string().nullable(),
   period: goalPeriodSchema,
-  /** first day of the year / quarter / month */
   period_start: isoDateSchema,
-  /** last day of the period (generated) */
   period_end: isoDateSchema,
-  owner_person_id: uuidSchema.nullable(),
-  owner_org_unit_id: uuidSchema.nullable(),
-  /** alignment: the goal this one contributes to (its period contains this one's) */
-  parent_id: uuidSchema.nullable(),
-  visibility: goalVisibilitySchema,
-  status: goalStatusSchema,
+  /** percent of the bonus, > 0..100 */
+  weight: z.number(),
+  okr_ids: z.array(uuidSchema),
+  /** percent, 0..max_percent; null: not rated yet */
+  achievement: z.number().nullable(),
+  /** null: the employee has not acknowledged the goal, or it has changed since */
+  acknowledged_at: isoDateTimeSchema.nullable(),
   created_by: uuidSchema.nullable(),
   created_at: isoDateTimeSchema,
   updated_at: isoDateTimeSchema,
-  owner_kind: z.enum(['person', 'org_unit']),
-  owner_name: z.string(),
-  /** null if there is no parent or the caller cannot see it */
-  parent_title: z.string().nullable(),
-  /** 0..1, average of the key results; null without key results (maintained by the database) */
-  progress: z.number().nullable(),
-  key_result_count: z.number().int(),
-  my_access: goalAccessSchema,
+  person_name: z.string(),
+  /** highest achievement of this employee */
+  max_percent: z.number(),
+  /** the referenced OKRs the caller may see */
+  okrs: z.array(z.object({ id: uuidSchema, key: z.string(), title: z.string() })),
   can_edit: z.boolean(),
 });
-export type Goal = z.infer<typeof goalSchema>;
+export type BonusGoal = z.infer<typeof bonusGoalSchema>;
 
-/** Body for POST/PATCH `api.goals` (period_end, created_by and the computed columns are set by the database). */
-export const goalWriteSchema = goalSchema
-  .pick({ title: true, description: true, period: true, period_start: true, owner_person_id: true, owner_org_unit_id: true, parent_id: true, visibility: true, status: true })
-  .partial({ description: true, owner_person_id: true, owner_org_unit_id: true, parent_id: true, visibility: true, status: true });
-export type GoalWrite = z.infer<typeof goalWriteSchema>;
-
-/** Row of `api.goal_key_results`. */
-export const goalKeyResultSchema = z.object({
-  id: uuidSchema,
-  goal_id: uuidSchema,
-  title: z.string(),
-  start_value: z.number(),
-  target_value: z.number(),
-  current_value: z.number(),
-  /** e.g. `%`, `EUR`, `customers` */
-  unit: z.string().nullable(),
-  sort_order: z.number().int(),
-  created_at: isoDateTimeSchema,
-  updated_at: isoDateTimeSchema,
-  /** (current − start) / (target − start), clamped to 0..1 */
-  progress: z.number(),
-});
-export type GoalKeyResult = z.infer<typeof goalKeyResultSchema>;
-
-/** Row of `api.goal_shares`: the named readers of a `shared` goal. */
-export const goalShareSchema = z.object({
-  goal_id: uuidSchema,
-  person_id: uuidSchema,
-  created_at: isoDateTimeSchema,
-  person_name: z.string(),
-});
-export type GoalShare = z.infer<typeof goalShareSchema>;
+/** Body for POST `api.bonus_goals`; PATCH takes the same without person_id, plus achievement. */
+export type BonusGoalWrite = Pick<BonusGoal, 'person_id' | 'title' | 'description' | 'period' | 'period_start' | 'weight' | 'okr_ids'>;

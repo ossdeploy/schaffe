@@ -1,6 +1,6 @@
 /** URL search-param parsing for routes (TanStack Router `validateSearch`). Arrays are comma-separated. */
 import { PERSON_STATUSES, WORKER_TYPES, type WorkerType } from '@schaffe/shared';
-import { parsePeriodKey } from '@/lib/goals';
+import { parsePeriodKey } from '@/lib/okrs';
 import { CHANGE_LOG_AREAS, type ChangeLogArea } from '@/api/changeLog';
 import { PEOPLE_SORT_FIELDS, type PeopleFilters, type PeopleSortField, type StatusFilter } from '@/api/people';
 
@@ -94,10 +94,29 @@ export function validateChangesSearch(raw: Record<string, unknown>): ChangesSear
   return area && area !== 'directory' && (CHANGE_LOG_AREAS as readonly string[]).includes(area) ? { area: area as ChangesSearch['area'] } : {};
 }
 
-export interface GoalsSearch {
+export interface OkrsSearch {
   /** `2026`, `2026-Q4` or `2026-12`; default: the current quarter */
   period?: string;
-  /** default `mine` */
+  /** org unit id; default: the company, or every unit with `owner` */
+  unit?: string;
+  /** `me`: OKRs I own (or a unit I lead); `below`: also those of the units and people below me and what is aligned to mine */
+  owner?: 'me' | 'below';
+}
+export function validateOkrsSearch(raw: Record<string, unknown>): OkrsSearch {
+  const out: OkrsSearch = {};
+  const period = str(raw.period);
+  if (period && parsePeriodKey(period)) out.period = period;
+  const unit = str(raw.unit);
+  if (unit && /^[0-9a-f-]{36}$/i.test(unit)) out.unit = unit;
+  const owner = str(raw.owner);
+  if (owner === 'me' || owner === 'below') out.owner = owner;
+  return out;
+}
+
+export interface GoalsSearch {
+  /** `2026`, `2026-Q4` or `2026-12`; default: the current year */
+  period?: string;
+  /** default: my own goals; `all` is HR's */
   scope?: 'team' | 'all';
 }
 export function validateGoalsSearch(raw: Record<string, unknown>): GoalsSearch {

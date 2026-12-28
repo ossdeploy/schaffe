@@ -11,6 +11,7 @@ const AREAS: Array<{ value: ChangeLogArea; label: string }> = [
   { value: 'people', label: 'People' },
   { value: 'org', label: 'Org units' },
   { value: 'growth', label: 'Growth talks' },
+  { value: 'okrs', label: 'OKRs' },
   { value: 'goals', label: 'Goals' },
   { value: 'positions', label: 'Positions' },
 ];

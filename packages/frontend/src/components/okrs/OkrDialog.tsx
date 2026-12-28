@@ -1,22 +1,22 @@
-/** Create / edit a goal: title, description, period, owner (person or unit), alignment, visibility, status, key results. */
+/** Create / edit an OKR: title, description, period, owner (person or unit), alignment, visibility, status, key results. */
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { useNavigate } from '@tanstack/react-router';
 import { Alert, App, Button, DatePicker, Form, Input, InputNumber, Modal, Radio, Segmented, Select, Space } from 'antd';
 import dayjs from 'dayjs';
 import { useMemo, useState } from 'react';
-import { GOAL_STATUSES, GOAL_VISIBILITIES, type Goal, type GoalPeriod, type GoalStatus, type GoalVisibility } from '@schaffe/shared';
+import { OKR_STATUSES, OKR_VISIBILITIES, type Okr, type GoalPeriod, type OkrStatus, type OkrVisibility } from '@schaffe/shared';
 import { useMe } from '@/api/auth';
-import { useCreateGoal, useGoalsInRange, usePatchGoal, type KeyResultInput } from '@/api/goals';
+import { useCreateOkr, useOkrsInRange, usePatchOkr, type KeyResultInput } from '@/api/okrs';
 import { PersonSelect } from '@/components/growth/PersonSelect';
 import { OrgUnitTreeSelect } from '@/components/org/OrgUnitTreeSelect';
-import { containsPeriod, GOAL_STATUS_META, periodFrom, periodLabel, VISIBILITY_META, type PeriodRef } from '@/lib/goals';
+import { containsPeriod, OKR_STATUS_META, periodFrom, periodLabel, VISIBILITY_META, type PeriodRef } from '@/lib/okrs';
 
-export interface GoalDialogTarget {
-  /** edit this goal; omit to create */
-  goal?: Goal;
-  /** defaults for a new goal */
+export interface OkrDialogTarget {
+  /** edit this okr; omit to create */
+  okr?: Okr;
+  /** defaults for a new okr */
   period?: PeriodRef;
-  parent?: Goal;
+  parent?: Okr;
   owner?: { kind: 'person' | 'org_unit'; id: string; name: string };
 }
 
@@ -29,31 +29,31 @@ interface Values {
   owner_person_id?: string;
   owner_org_unit_id?: string;
   parent_id?: string | null;
-  visibility: GoalVisibility;
-  status: GoalStatus;
+  visibility: OkrVisibility;
+  status: OkrStatus;
   keyResults?: Array<Partial<KeyResultInput>>;
 }
 
 const PICKER: Record<GoalPeriod, 'year' | 'quarter' | 'month'> = { year: 'year', quarter: 'quarter', month: 'month' };
 const FORMAT: Record<GoalPeriod, string> = { year: 'YYYY', quarter: 'YYYY-[Q]Q', month: 'MMM YYYY' };
 
-export function GoalDialog({ target, onClose }: { target: GoalDialogTarget | null; onClose: () => void }) {
+export function OkrDialog({ target, onClose }: { target: OkrDialogTarget | null; onClose: () => void }) {
   return (
-    <Modal open={Boolean(target)} onCancel={onClose} footer={null} destroyOnHidden width={620} title={target?.goal ? 'Edit goal' : 'New goal'}>
-      {target && <GoalForm target={target} onClose={onClose} />}
+    <Modal open={Boolean(target)} onCancel={onClose} footer={null} destroyOnHidden width={620} title={target?.okr ? 'Edit OKR' : 'New OKR'}>
+      {target && <OkrForm target={target} onClose={onClose} />}
     </Modal>
   );
 }
 
-function GoalForm({ target, onClose }: { target: GoalDialogTarget; onClose: () => void }) {
+function OkrForm({ target, onClose }: { target: OkrDialogTarget; onClose: () => void }) {
   const { message } = App.useApp();
   const navigate = useNavigate();
   const me = useMe().data;
-  const create = useCreateGoal();
-  const patch = usePatchGoal();
+  const create = useCreateOkr();
+  const patch = usePatchOkr();
   const [form] = Form.useForm<Values>();
   const [error, setError] = useState<string | null>(null);
-  const g = target.goal;
+  const g = target.okr;
   const parentDefault = g ? g.parent_id : (target.parent?.id ?? null);
   const ownerDefault = g
     ? g.owner_person_id
@@ -67,14 +67,14 @@ function GoalForm({ target, onClose }: { target: GoalDialogTarget; onClose: () =
   const ownerKind = Form.useWatch('ownerKind', form) ?? ownerDefault?.kind ?? 'person';
   const selected = periodFrom(period, (periodDate ?? dayjs(startRef.start)).format('YYYY-MM-DD'));
 
-  // parent candidates: visible goals whose period contains the selected one
-  const candidates = useGoalsInRange(selected.start, selected.end);
+  // parent candidates: visible okrs whose period contains the selected one
+  const candidates = useOkrsInRange(selected.start, selected.end);
   const parentOptions = useMemo(
     () =>
       (candidates.data ?? [])
         .filter((c) => c.id !== g?.id && containsPeriod(c, selected))
         .sort((a, b) => a.period_start.localeCompare(b.period_start) || a.owner_name.localeCompare(b.owner_name))
-        .map((c) => ({ value: c.id, label: `${c.title} · ${c.owner_name} · ${periodLabel(c.period, c.period_start)}` })),
+        .map((c) => ({ value: c.id, label: `${c.key} ${c.title} · ${c.owner_name} · ${periodLabel(c.period, c.period_start)}` })),
     [candidates.data, g?.id, selected.start, selected.end], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
@@ -95,16 +95,16 @@ function GoalForm({ target, onClose }: { target: GoalDialogTarget; onClose: () =
     try {
       if (g) {
         await patch.mutateAsync({ id: g.id, patch: body });
-        message.success('Goal saved');
+        message.success('OKR saved');
         onClose();
       } else {
         const keyResults = (v.keyResults ?? [])
           .filter((k) => k.title?.trim() && k.target_value != null)
           .map((k) => ({ title: k.title!.trim(), start_value: k.start_value ?? 0, target_value: k.target_value!, current_value: k.start_value ?? 0, unit: k.unit?.trim() || null }));
-        const created = await create.mutateAsync({ goal: body, keyResults });
-        message.success('Goal created');
+        const created = await create.mutateAsync({ okr: body, keyResults });
+        message.success('OKR created');
         onClose();
-        void navigate({ to: '/goals/$goalId', params: { goalId: created.id } });
+        void navigate({ to: '/okrs/$okrId', params: { okrId: created.id } });
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save');
@@ -164,11 +164,11 @@ function GoalForm({ target, onClose }: { target: GoalDialogTarget; onClose: () =
         </Space.Compact>
       </Form.Item>
 
-      <Form.Item name="parent_id" label="Aligned to" extra="The goal this one contributes to — its period must contain this one.">
+      <Form.Item name="parent_id" label="Aligned to" extra="The OKR this one contributes to — its period must contain this one.">
         <Select
           allowClear
           showSearch={{ optionFilterProp: 'label' }}
-          placeholder="No parent goal"
+          placeholder="No parent OKR"
           options={parentOptions}
           loading={candidates.isPending}
         />
@@ -177,7 +177,7 @@ function GoalForm({ target, onClose }: { target: GoalDialogTarget; onClose: () =
       <Form.Item name="visibility" label="Visibility">
         <Radio.Group>
           <Space orientation="vertical" size={2}>
-            {GOAL_VISIBILITIES.map((v) => (
+            {OKR_VISIBILITIES.map((v) => (
               <Radio key={v} value={v}>
                 {VISIBILITY_META[v].label} <span className="k-muted">— {VISIBILITY_META[v].hint}</span>
               </Radio>
@@ -188,7 +188,7 @@ function GoalForm({ target, onClose }: { target: GoalDialogTarget; onClose: () =
 
       {g && (
         <Form.Item name="status" label="Status">
-          <Segmented options={GOAL_STATUSES.map((s) => ({ value: s, label: GOAL_STATUS_META[s].label }))} />
+          <Segmented options={OKR_STATUSES.map((s) => ({ value: s, label: OKR_STATUS_META[s].label }))} />
         </Form.Item>
       )}
 
@@ -226,7 +226,7 @@ function GoalForm({ target, onClose }: { target: GoalDialogTarget; onClose: () =
         <span style={{ flex: 1 }} />
         <Button onClick={onClose}>Cancel</Button>
         <Button type="primary" htmlType="submit" loading={create.isPending || patch.isPending}>
-          {g ? 'Save' : 'Create goal'}
+          {g ? 'Save' : 'Create OKR'}
         </Button>
       </div>
     </Form>

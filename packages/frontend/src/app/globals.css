@@ -44,6 +44,13 @@
   box-sizing: border-box;
 }
 
+/* the scrollbar's space is always reserved, so pages and dialogs do not shift the layout */
+html {
+  scrollbar-gutter: stable;
+}
+body {
+  width: auto !important; /* antd narrows the body by the scrollbar while a dialog is open */
+}
 html,
 body,
 #root {
@@ -2245,6 +2252,11 @@ a.k-series-row:hover {
   gap: 8px;
   min-width: 0;
   flex-wrap: wrap;
+}
+/* next to the expand icon and the indent of the tree, not below them */
+.ant-table-cell > .k-goal-title {
+  max-width: calc(100% - 100px);
+  vertical-align: middle;
 }
 .k-goal-parent {
   font-size: 12px;

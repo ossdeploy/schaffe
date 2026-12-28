@@ -28,7 +28,7 @@ Table `audit.change_log`, one row per changed row, written by a database trigger
 | AUD-6 | Changes of access rights are logged | Partial: role grants made in Schaffe are. Group changes are logged by the identity provider |
 | AUD-7 | Reading and exporting sensitive data should be logged | Open: the server log has the addresses of requests, without the user, and is no audit log |
 | AUD-8 | Private notes never appear in plain text | Done: the log stores `{"redacted": true}` |
-| AUD-9 | The log follows the visibility of the data itself | Partial: yes for goals, positions, private notes. No for the directory (ACC-3) and for unshared talk preparation (ACC-4) |
+| AUD-9 | The log follows the visibility of the data itself | Partial: yes for OKRs, goals, positions, private notes. No for the directory (ACC-3) and for unshared talk preparation (ACC-4) |
 | AUD-10 | The log is not used to monitor the behaviour or performance of employees | Operator: settle it in the works agreement (EMP-1) |
 | AUD-11 | Log entries are deleted when their retention period ends | Open, see RET-4 |
 | AUD-12 | The clock of the server is synchronised | Operator |

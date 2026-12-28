@@ -78,9 +78,15 @@ export const AUDITED_TABLES = [
   'growth_talks',
   'growth_talk_action_items',
   'growth_talk_private_notes',
+  'okrs',
+  'okr_key_results',
+  'okr_shares',
+  // OKRs in entries from before the tables were renamed
   'goals',
   'goal_key_results',
   'goal_shares',
+  'bonus_goals',
+  'bonus_goal_limits',
   'positions',
   'role_grants',
 ] as const;
@@ -119,27 +125,32 @@ export const GROWTH_TALK_TEXT_FIELDS = ['person_prep', 'host_prep', 'shared_note
 export const growthTalkTextFieldSchema = z.enum(GROWTH_TALK_TEXT_FIELDS);
 export type GrowthTalkTextField = z.infer<typeof growthTalkTextFieldSchema>;
 
-// ─── goals & OKRs (milestone 3) ────────────────────────────────────────
+// ─── OKRs (milestone 3) ────────────────────────────────────────
 
-/** Postgres enum `schaffe.goal_period`. */
+/** Postgres enum `schaffe.goal_period`: periods of OKRs and of goals. */
 export const GOAL_PERIODS = ['year', 'quarter', 'month'] as const;
 export const goalPeriodSchema = z.enum(GOAL_PERIODS);
 export type GoalPeriod = z.infer<typeof goalPeriodSchema>;
 
-/** Postgres enum `schaffe.goal_visibility`. */
-export const GOAL_VISIBILITIES = ['public', 'shared', 'private'] as const;
-export const goalVisibilitySchema = z.enum(GOAL_VISIBILITIES);
-export type GoalVisibility = z.infer<typeof goalVisibilitySchema>;
+/** Postgres enum `schaffe.okr_visibility`. */
+export const OKR_VISIBILITIES = ['public', 'shared', 'private'] as const;
+export const okrVisibilitySchema = z.enum(OKR_VISIBILITIES);
+export type OkrVisibility = z.infer<typeof okrVisibilitySchema>;
 
-/** Postgres enum `schaffe.goal_status`. */
-export const GOAL_STATUSES = ['active', 'achieved', 'missed', 'cancelled'] as const;
-export const goalStatusSchema = z.enum(GOAL_STATUSES);
-export type GoalStatus = z.infer<typeof goalStatusSchema>;
+/** Postgres enum `schaffe.okr_status`. */
+export const OKR_STATUSES = ['active', 'achieved', 'missed', 'cancelled'] as const;
+export const okrStatusSchema = z.enum(OKR_STATUSES);
+export type OkrStatus = z.infer<typeof okrStatusSchema>;
 
-/** `api.goals.my_access`: the caller's relation to the goal, first match wins (RLS hides goals without one). */
-export const GOAL_ACCESSES = ['owner', 'manager', 'creator', 'shared', 'hr', 'public'] as const;
-export const goalAccessSchema = z.enum(GOAL_ACCESSES);
-export type GoalAccess = z.infer<typeof goalAccessSchema>;
+/** `api.okrs.my_access`: the caller's relation to the OKR, first match wins (RLS hides OKRs without one). */
+export const OKR_ACCESSES = ['owner', 'manager', 'creator', 'shared', 'hr', 'public'] as const;
+export const okrAccessSchema = z.enum(OKR_ACCESSES);
+export type OkrAccess = z.infer<typeof okrAccessSchema>;
+
+/** Postgres enum `schaffe.okr_confidence`: does the owner expect to reach the OKR? */
+export const OKR_CONFIDENCES = ['on_track', 'at_risk', 'off_track'] as const;
+export const okrConfidenceSchema = z.enum(OKR_CONFIDENCES);
+export type OkrConfidence = z.infer<typeof okrConfidenceSchema>;
 
 // ─── open positions (milestone 4) ──────────────────────────────────────
 

@@ -6,7 +6,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { positionSchema, positionStatusSchema, workerTypeSchema } from '@schaffe/shared';
 import type { OrgUnitTreeNode, Position } from '@schaffe/shared';
 import { z } from 'zod';
-import type { GoalResolvers } from './goals.js';
+import type { OkrResolvers } from './okrs.js';
 import { ilikeAny, op } from './postgrest.js';
 import type { Filters, PostgrestClient } from './postgrest.js';
 import { READ_ONLY, asArray, columns, ok, project, uuid } from './util.js';
@@ -15,7 +15,7 @@ export const POSITION_TOOL_NAMES = ['list_positions'] as const;
 
 const rowSchema = positionSchema.omit({ can_edit: true, created_at: true });
 
-export function registerPositionTools(server: McpServer, pg: PostgrestClient, { resolveUnit }: Pick<GoalResolvers, 'resolveUnit'>): void {
+export function registerPositionTools(server: McpServer, pg: PostgrestClient, { resolveUnit }: Pick<OkrResolvers, 'resolveUnit'>): void {
   server.registerTool(
     'list_positions',
     {

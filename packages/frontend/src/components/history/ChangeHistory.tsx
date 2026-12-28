@@ -62,7 +62,7 @@ function fmtValue(v: unknown, field?: string): string {
   if (v === null || v === undefined || v === '') return '—';
   if (typeof v === 'boolean') return v ? 'Yes' : 'No';
   if (Array.isArray(v)) return v.map((x) => fmtValue(x)).join(', ');
-  if (typeof v === 'number') return field === 'allocation_percent' || field === 'employment_level' ? `${v} %` : String(v);
+  if (typeof v === 'number') return field === 'allocation_percent' || field === 'employment_level' || field === 'weight' || field === 'achievement' || field === 'max_percent' ? `${v} %` : String(v);
   if (typeof v === 'string') {
     if (/^\d{4}-\d{2}-\d{2}(T|$)/.test(v)) return fmtDate(v);
     if (field === 'worker_type' || field === 'role' || field === 'kind') return humanize(v);
@@ -278,19 +278,21 @@ function describeTx(entries: ChangeLogEntry[], ctx: Ctx): Line[] {
         else lines.push({ key, icon: 'edit', node: <><B>Action item</B> {title} {e.operation === 'DELETE' ? 'removed' : fieldList(e)}</> });
         break;
       }
+      case 'okrs':
       case 'goals': {
         const title = String(d.title ?? '');
-        if (e.operation === 'INSERT') lines.push({ key, icon: 'create', node: <><B>Goal created</B> {title} · {humanize(String(n.visibility ?? ''))}</> });
-        else if (e.operation === 'DELETE') lines.push({ key, icon: 'edit', node: <><B>Goal deleted</B> {title}</> });
+        if (e.operation === 'INSERT') lines.push({ key, icon: 'create', node: <><B>OKR created</B> {title} · {humanize(String(n.visibility ?? ''))}</> });
+        else if (e.operation === 'DELETE') lines.push({ key, icon: 'edit', node: <><B>OKR deleted</B> {title}</> });
         else
           for (const f of e.changed_fields ?? [])
             lines.push({
               key: `${key}${f}`,
               icon: 'edit',
-              node: f === 'parent_id' ? <><B>Goal</B> {title} re-aligned</> : <><B>{FIELD_LABELS[f] ?? humanize(f)}</B> <Diff from={fmtValue(o[f], f)} to={fmtValue(n[f], f)} /></>,
+              node: f === 'parent_id' ? <><B>OKR</B> {title} re-aligned</> : <><B>{FIELD_LABELS[f] ?? humanize(f)}</B> <Diff from={fmtValue(o[f], f)} to={fmtValue(n[f], f)} /></>,
             });
         break;
       }
+      case 'okr_key_results':
       case 'goal_key_results': {
         const title = String(d.title ?? '');
         const unit = d.unit ? ` ${String(d.unit)}` : '';
@@ -301,8 +303,27 @@ function describeTx(entries: ChangeLogEntry[], ctx: Ctx): Line[] {
         else lines.push({ key, icon: 'edit', node: <><B>Key result</B> {title} {fieldList(e)}</> });
         break;
       }
+      case 'okr_shares':
       case 'goal_shares':
         lines.push({ key, icon: 'manager', node: <><B>{e.operation === 'DELETE' ? 'No longer shared with' : 'Shared with'}</B> {ctx.personName(d.person_id)}</> });
+        break;
+      case 'bonus_goals': {
+        const title = String(d.title ?? '');
+        if (e.operation !== 'UPDATE') lines.push({ key, icon: e.operation === 'INSERT' ? 'create' : 'edit', node: <><B>Goal {e.operation === 'INSERT' ? 'created' : 'deleted'}</B> {title} · weight {fmtValue(d.weight, 'weight')}</> });
+        else
+          for (const f of e.changed_fields ?? [])
+            lines.push({
+              key: `${key}${f}`,
+              icon: 'edit',
+              node:
+                f === 'acknowledged_at' ? <><B>Goal {n.acknowledged_at ? 'acknowledged' : 'to be acknowledged again'}</B> {title}</>
+                : f === 'okr_ids' || f === 'description' ? <><B>Goal</B> {title}: {f === 'okr_ids' ? 'OKRs' : 'description'} updated</>
+                : <><B>{FIELD_LABELS[f] ?? humanize(f)}</B> of {title} <Diff from={fmtValue(o[f], f)} to={fmtValue(n[f], f)} /></>,
+            });
+        break;
+      }
+      case 'bonus_goal_limits':
+        lines.push({ key, icon: 'edit', node: <><B>Maximum achievement of goals</B> <Diff from={fmtValue(o.max_percent ?? 100, 'max_percent')} to={fmtValue(n.max_percent ?? 100, 'max_percent')} /></> });
         break;
       case 'positions': {
         const title = String(d.title ?? '');

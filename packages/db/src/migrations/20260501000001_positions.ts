@@ -11,10 +11,10 @@ import type { Knex } from 'knex';
 const LEADS_UNIT = `(org_unit_id in (select schaffe.my_led_unit_ids()) or org_unit_id in (select schaffe.my_led_subunit_ids()))`;
 const LEAD_DRAFT = `(status = 'draft' and boards = '{}' and ${LEADS_UNIT})`;
 
-/** Goal rule as of the goals migration, plus: position rows only while the position is visible. */
-const changeLogPolicies = (withPositions: boolean) => {
+/** Goal rule as of the goals migration, plus: position rows only while the position is visible, plus the rule of a later migration. */
+export const changeLogPolicies = (withPositions: boolean, laterRule = '') => {
   const visible = `(table_name not like 'goal%' or schaffe.change_log_goal_id(table_name, row_id, old_data, new_data) in (select g.id from schaffe.goals g))
-        ${withPositions ? `and (table_name <> 'positions' or row_id in (select p.id from schaffe.positions p))` : ''}`;
+        ${withPositions ? `and (table_name <> 'positions' or row_id in (select p.id from schaffe.positions p))` : ''} ${laterRule}`;
   return String.raw`
     alter policy change_log_read on audit.change_log
       using (actor_sub = schaffe.current_person_id()::text or (table_name not like 'growth\_talk%' and ${visible}));

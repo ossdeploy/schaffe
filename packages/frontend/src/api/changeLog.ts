@@ -28,13 +28,14 @@ const AREA_TABLES: Record<ChangeLogArea, string> = {
   people: 'in.(people,memberships,reporting_lines,person_attributes)',
   org: 'in.(org_units,org_unit_edges)',
   growth: `in.(${GROWTH})`,
-  goals: 'in.(goals,goal_key_results,goal_shares)',
+  okrs: 'in.(okrs,okr_key_results,okr_shares,goals,goal_key_results,goal_shares)', // goal…: names in older entries,
+  goals: 'in.(bonus_goals,bonus_goal_limits)',
   positions: 'eq.positions',
 };
-export const CHANGE_LOG_AREAS = ['directory', 'people', 'org', 'growth', 'goals', 'positions'] as const;
+export const CHANGE_LOG_AREAS = ['directory', 'people', 'org', 'growth', 'okrs', 'goals', 'positions'] as const;
 export type ChangeLogArea = (typeof CHANGE_LOG_AREAS)[number];
 
-/** Growth talk / goal rows (they carry subject_person_id too) stay out of the directory history. */
+/** Growth talk / OKR rows (they carry subject_person_id too) stay out of the directory history. */
 const DIRECTORY_TABLES = AREA_TABLES.directory;
 
 export const usePersonHistory = (personId: string) =>
@@ -43,13 +44,13 @@ export const useOrgUnitHistory = (unitId: string) => useChangeLog(qk.changeLog.o
 export const useChangeLogFeed = (area: ChangeLogArea) => useChangeLog(qk.changeLog.feed(area), { table_name: AREA_TABLES[area] });
 export const usePositionHistory = (id: string) => useChangeLog(qk.positions.history(id), { table_name: AREA_TABLES.positions, row_id: `eq.${id}` });
 /**
- * A goal's own rows and those of its key results / shares (keyed under `goals`, so goal mutations refresh it).
+ * An OKR's own rows and those of its key results / shares (keyed under `okrs`, so OKR mutations refresh it).
  * The indexed subject (= the owner) narrows the scan; the jsonb match alone cannot use an index under RLS.
- * shortcut: rows from before an owner change are not shown; store goal_id on change_log rows if that matters.
+ * shortcut: rows from before an owner change are not shown; store okr_id on change_log rows if that matters.
  */
-export const useGoalHistory = (goalId: string, owner: { person?: string | null; unit?: string | null }) =>
-  useChangeLog(qk.goals.history(goalId), {
-    table_name: AREA_TABLES.goals,
+export const useOkrHistory = (okrId: string, owner: { person?: string | null; unit?: string | null }) =>
+  useChangeLog(qk.okrs.history(okrId), {
+    table_name: AREA_TABLES.okrs,
     ...(owner.person ? { subject_person_id: `eq.${owner.person}` } : { subject_org_unit_id: `eq.${owner.unit}` }),
-    or: `(row_id.eq.${goalId},new_data->>goal_id.eq.${goalId},old_data->>goal_id.eq.${goalId})`,
+    or: `(row_id.eq.${okrId},new_data->>okr_id.eq.${okrId},old_data->>okr_id.eq.${okrId},new_data->>goal_id.eq.${okrId},old_data->>goal_id.eq.${okrId})`,
   });

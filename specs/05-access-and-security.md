@@ -4,11 +4,11 @@
 
 | Role | Sees | Changes |
 |---|---|---|
-| Employee | directory, open positions, own talks and goals, what is shared with them | own talks and goals |
-| Manager or unit lead | also talks and goals of their reports, coverage of the levels below, drafts of positions in their units | goals, talk series, drafts of positions |
-| HR | everything except private notes and private goals | directory, positions, schedules of talks; not the contents of talks |
+| Employee | directory, open positions, own talks, OKRs and goals, what is shared with them | own talks and OKRs; acknowledges own goals |
+| Manager or unit lead | also talks, OKRs and goals of their reports (goals: direct reports only, line manager only), coverage of the levels below, drafts of positions in their units | OKRs, goals of direct reports, talk series, drafts of positions |
+| HR | everything except private notes and private OKRs | directory, positions, schedules of talks, maximum achievement of goals; not the contents of talks |
 | Admin | no HR data | who has which role |
-| Service (local MCP server) | directory, metadata of talks, public goals, open positions, point-in-time state | nothing |
+| Service (local MCP server) | directory, metadata of talks, public OKRs, open positions, point-in-time state | nothing |
 
 ## 2. Requirements
 

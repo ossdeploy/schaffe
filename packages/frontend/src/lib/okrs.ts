@@ -1,5 +1,5 @@
-/** Goals & OKRs: period keys, labels and the alignment tree (docs/00_implementation_plan.md §11.6). */
-import type { Goal, GoalAccess, GoalPeriod, GoalStatus, GoalVisibility } from '@schaffe/shared';
+/** OKRs (`okrs` in the API) and bonus okrs: period keys, labels and the alignment tree (docs/00_implementation_plan.md §11.6). */
+import type { Okr, OkrAccess, GoalPeriod, OkrStatus, OkrVisibility, OkrConfidence } from '@schaffe/shared';
 import { isoDate } from './format';
 
 /** A period as it appears in the URL: `2026` (year), `2026-Q4` (quarter), `2026-12` (month). */
@@ -57,48 +57,65 @@ export function periodLabel(period: GoalPeriod, start: string): string {
   return `${MONTHS[Number(start.slice(5, 7)) - 1]} ${start.slice(0, 4)}`;
 }
 
-export const containsPeriod = (outer: Pick<Goal, 'period_start' | 'period_end'>, inner: { start: string; end: string }) =>
+export const containsPeriod = (outer: Pick<Okr, 'period_start' | 'period_end'>, inner: { start: string; end: string }) =>
   outer.period_start <= inner.start && outer.period_end >= inner.end;
 
-export const GOAL_STATUS_META: Record<GoalStatus, { label: string; color: string }> = {
+export const OKR_STATUS_META: Record<OkrStatus, { label: string; color: string }> = {
   active: { label: 'Active', color: 'blue' },
   achieved: { label: 'Achieved', color: 'green' },
   missed: { label: 'Missed', color: 'orange' },
   cancelled: { label: 'Cancelled', color: 'default' },
 };
 
-export const VISIBILITY_META: Record<GoalVisibility, { label: string; hint: string }> = {
+export const VISIBILITY_META: Record<OkrVisibility, { label: string; hint: string }> = {
   public: { label: 'Public', hint: 'Everyone in the company' },
   shared: { label: 'Shared', hint: 'Owner, their manager, HR and the people you share it with' },
   private: { label: 'Private', hint: 'Only the owner and the creator — not the manager, not HR' },
 };
 
-export const ACCESS_LABEL: Record<GoalAccess, string> = {
-  owner: 'You own this goal',
+export const ACCESS_LABEL: Record<OkrAccess, string> = {
+  owner: 'You own this OKR',
   manager: 'You manage the owner',
-  creator: 'You created this goal',
+  creator: 'You created this OKR',
   shared: 'Shared with you',
   hr: 'Visible to HR',
-  public: 'Public goal',
+  public: 'Public OKR',
 };
 
-export type GoalNode = Goal & { children?: GoalNode[] };
+export const CONFIDENCE_META: Record<OkrConfidence, { label: string; color: string }> = {
+  on_track: { label: 'On track', color: 'green' },
+  at_risk: { label: 'At risk', color: 'gold' },
+  off_track: { label: 'Off track', color: 'red' },
+};
 
-/** Alignment tree of the given goals; goals whose parent is not in the list are roots. Sorted: units first, then by owner / title. */
-export function buildGoalTree(goals: Goal[]): GoalNode[] {
-  const byId = new Map<string, GoalNode>(goals.map((g) => [g.id, { ...g }]));
-  const roots: GoalNode[] = [];
+/** The OKRs that match, plus everything aligned to one of them at any depth. */
+export function withAligned(okrs: Okr[], match: (g: Okr) => boolean): Okr[] {
+  const byId = new Map(okrs.map((g) => [g.id, g]));
+  const under = (g: Okr): boolean => {
+    if (match(g)) return true;
+    const parent = g.parent_id ? byId.get(g.parent_id) : undefined;
+    return parent ? under(parent) : false; // the database rules out cycles
+  };
+  return okrs.filter(under);
+}
+
+export type OkrNode = Okr & { children?: OkrNode[] };
+
+/** Alignment tree of the given okrs; okrs whose parent is not in the list are roots. Sorted: units first, then by owner / title. */
+export function buildOkrTree(okrs: Okr[]): OkrNode[] {
+  const byId = new Map<string, OkrNode>(okrs.map((g) => [g.id, { ...g }]));
+  const roots: OkrNode[] = [];
   for (const node of byId.values()) {
     const parent = node.parent_id ? byId.get(node.parent_id) : undefined;
     if (parent) (parent.children ??= []).push(node);
     else roots.push(node);
   }
-  const order = (a: Goal, b: Goal) =>
+  const order = (a: Okr, b: Okr) =>
     a.period_start.localeCompare(b.period_start) ||
     (a.owner_kind === b.owner_kind ? 0 : a.owner_kind === 'org_unit' ? -1 : 1) ||
     a.owner_name.localeCompare(b.owner_name) ||
     a.title.localeCompare(b.title);
-  const sort = (list: GoalNode[]) => {
+  const sort = (list: OkrNode[]) => {
     list.sort(order);
     for (const n of list) if (n.children) sort(n.children);
   };

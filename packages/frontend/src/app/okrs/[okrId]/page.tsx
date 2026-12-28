@@ -1,68 +1,69 @@
 import { DeleteOutlined, EditOutlined, PlusOutlined, RightOutlined, UserAddOutlined } from '@ant-design/icons';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { App, Button, Card, Col, Descriptions, Form, Input, InputNumber, Modal, Popconfirm, Row, Space, Typography } from 'antd';
+import { App, Button, Card, Col, Descriptions, Form, Input, InputNumber, Modal, Popconfirm, Row, Select, Space, Typography } from 'antd';
 import { useState } from 'react';
-import type { Goal, GoalKeyResult } from '@schaffe/shared';
-import { useGoalHistory } from '@/api/changeLog';
+import { OKR_CONFIDENCES, type Okr, type OkrKeyResult, type OkrConfidence } from '@schaffe/shared';
+import { useOkrHistory } from '@/api/changeLog';
 import {
-  useDeleteGoal,
+  useDeleteOkr,
   useDeleteKeyResult,
-  useGoal,
-  useGoalChildren,
-  useGoalShares,
+  useOkr,
+  useOkrChildren,
+  useOkrShares,
   useKeyResults,
+  usePatchOkr,
   useSaveKeyResult,
-  useShareGoal,
+  useShareOkr,
   type KeyResultInput,
-} from '@/api/goals';
+} from '@/api/okrs';
 import { usePeopleNames } from '@/api/people';
-import { GoalOwner, GoalProgress, GoalStatusTag, VisibilityTag } from '@/components/goals/GoalBits';
-import { GoalDialog, type GoalDialogTarget } from '@/components/goals/GoalDialog';
-import { GoalTable } from '@/components/goals/GoalTable';
+import { ConfidenceTag, OkrOwner, OkrProgress, OkrStatusTag, VisibilityTag } from '@/components/okrs/OkrBits';
+import { OkrDialog, type OkrDialogTarget } from '@/components/okrs/OkrDialog';
+import { OkrTable } from '@/components/okrs/OkrTable';
 import { PersonSelect } from '@/components/growth/PersonSelect';
 import { ChangeHistory } from '@/components/history/ChangeHistory';
 import { PersonLink } from '@/components/ui/links';
 import { PersonAvatar } from '@/components/ui/PersonAvatar';
 import { CardSkeleton, EmptyState, NotFound, QueryError } from '@/components/ui/states';
 import { fmtNumber } from '@/lib/format';
-import { ACCESS_LABEL, periodFrom, periodLabel } from '@/lib/goals';
-import { goalRoute } from '@/router';
+import { ACCESS_LABEL, periodFrom, periodLabel } from '@/lib/okrs';
+import { okrRoute } from '@/router';
 
-export default function GoalPage() {
-  const { goalId } = goalRoute.useParams();
-  const goal = useGoal(goalId);
-  if (goal.isPending) return <div className="k-page"><CardSkeleton rows={8} /></div>;
-  if (goal.error) return <div className="k-page"><QueryError error={goal.error} onRetry={() => void goal.refetch()} /></div>;
-  if (!goal.data) return <NotFound what="Goal" />;
-  return <GoalView g={goal.data} />;
+export default function OkrPage() {
+  const { okrId } = okrRoute.useParams();
+  const okr = useOkr(okrId);
+  if (okr.isPending) return <div className="k-page"><CardSkeleton rows={8} /></div>;
+  if (okr.error) return <div className="k-page"><QueryError error={okr.error} onRetry={() => void okr.refetch()} /></div>;
+  if (!okr.data) return <NotFound what="OKR" />;
+  return <OkrView g={okr.data} />;
 }
 
-function GoalView({ g }: { g: Goal }) {
+function OkrView({ g }: { g: Okr }) {
   const { message } = App.useApp();
   const navigate = useNavigate();
-  const children = useGoalChildren(g.id);
-  const history = useGoalHistory(g.id, { person: g.owner_person_id, unit: g.owner_org_unit_id });
-  const del = useDeleteGoal();
-  const [dialog, setDialog] = useState<GoalDialogTarget | null>(null);
+  const children = useOkrChildren(g.id);
+  const history = useOkrHistory(g.id, { person: g.owner_person_id, unit: g.owner_org_unit_id });
+  const del = useDeleteOkr();
+  const [dialog, setDialog] = useState<OkrDialogTarget | null>(null);
   const period = periodFrom(g.period, g.period_start);
   const childPeriod = g.period === 'year' ? periodFrom('quarter', g.period_start) : g.period === 'quarter' ? periodFrom('month', g.period_start) : period;
 
   const remove = async () => {
     await del.mutateAsync(g.id);
-    message.success('Goal deleted');
-    void navigate({ to: '/goals', search: { period: period.key } });
+    message.success('OKR deleted');
+    void navigate({ to: '/okrs', search: { period: period.key } });
   };
 
   return (
     <div className="k-page">
       <div className="k-breadcrumb">
-        <Link to="/goals" search={{ period: period.key }} className="k-link-muted">
-          Goals · {periodLabel(g.period, g.period_start)}
+        <Link to="/okrs" search={{ period: period.key }} className="k-link-muted">
+          OKRs · {periodLabel(g.period, g.period_start)}
         </Link>
         {g.parent_id && g.parent_title && (
           <span className="k-breadcrumb-part">
             <RightOutlined className="k-breadcrumb-sep" />
-            <Link to="/goals/$goalId" params={{ goalId: g.parent_id }} className="k-link-muted">
+            <Link to="/okrs/$okrId" params={{ okrId: g.parent_id }} className="k-link-muted">
               {g.parent_title}
             </Link>
           </span>
@@ -76,28 +77,33 @@ function GoalView({ g }: { g: Goal }) {
               {g.title}
             </Typography.Title>
             <div className="k-goal-meta">
-              <GoalOwner goal={g} />
+              <span className="k-mono">{g.key}</span>
+              <span className="k-dot-sep">·</span>
+              <OkrOwner okr={g} />
               <span className="k-dot-sep">·</span>
               <span>{periodLabel(g.period, g.period_start)}</span>
               <VisibilityTag visibility={g.visibility} />
-              <GoalStatusTag status={g.status} />
+              <OkrStatusTag status={g.status} />
             </div>
           </div>
           <div className="k-goal-progress">
-            <GoalProgress progress={g.progress} status={g.status} width={220} />
+            <OkrProgress progress={g.progress} status={g.status} width={220} />
+            <div style={{ marginTop: 10 }}>
+              <Confidence okr={g} />
+            </div>
           </div>
         </div>
         {g.can_edit && (
           <Space wrap style={{ marginTop: 16 }}>
-            <Button icon={<EditOutlined />} onClick={() => setDialog({ goal: g })}>
+            <Button icon={<EditOutlined />} onClick={() => setDialog({ okr: g })}>
               Edit
             </Button>
             <Button icon={<PlusOutlined />} onClick={() => setDialog({ parent: g, period: childPeriod, owner: undefined })}>
-              Add aligned goal
+              Add aligned OKR
             </Button>
             <Popconfirm
-              title="Delete this goal?"
-              description={children.data?.length ? `${children.data.length} aligned goal(s) keep existing without a parent.` : 'Key results and shares are deleted too.'}
+              title="Delete this OKR?"
+              description={children.data?.length ? `${children.data.length} aligned OKR(s) keep existing without a parent.` : 'Key results and shares are deleted too.'}
               okText="Delete"
               okButtonProps={{ danger: true, loading: del.isPending }}
               onConfirm={remove}
@@ -113,7 +119,7 @@ function GoalView({ g }: { g: Goal }) {
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={16}>
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            <KeyResults goal={g} />
+            <KeyResults okr={g} />
             {g.description && (
               <Card className="k-card" title="Why it matters">
                 <Typography.Paragraph style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{g.description}</Typography.Paragraph>
@@ -121,15 +127,15 @@ function GoalView({ g }: { g: Goal }) {
             )}
             <Card
               className="k-card"
-              title={`Aligned goals${children.data?.length ? ` (${children.data.length})` : ''}`}
+              title={`Aligned OKRs${children.data?.length ? ` (${children.data.length})` : ''}`}
               styles={{ body: { padding: children.data?.length ? 0 : undefined } }}
             >
               {children.error ? (
                 <QueryError error={children.error} onRetry={() => void children.refetch()} compact />
               ) : children.data?.length === 0 ? (
-                <EmptyState title="Nothing aligned to this goal yet" description="Team and personal goals that contribute to it show up here." />
+                <EmptyState title="Nothing aligned to this OKR yet" description="Team and personal OKRs that contribute to it show up here." />
               ) : (
-                <GoalTable goals={children.data ?? []} loading={children.isPending} />
+                <OkrTable okrs={children.data ?? []} loading={children.isPending} />
               )}
             </Card>
           </Space>
@@ -143,14 +149,14 @@ function GoalView({ g }: { g: Goal }) {
                 colon={false}
                 className="k-desc"
                 items={[
-                  { key: 'owner', label: 'Owner', children: <GoalOwner goal={g} /> },
+                  { key: 'owner', label: 'Owner', children: <OkrOwner okr={g} /> },
                   { key: 'period', label: 'Period', children: <span className="k-tabular">{g.period_start} – {g.period_end}</span> },
                   { key: 'access', label: 'Your access', children: ACCESS_LABEL[g.my_access] },
                   ...(g.created_by ? [{ key: 'creator', label: 'Created by', children: <CreatorLink id={g.created_by} /> }] : []),
                 ]}
               />
             </Card>
-            {g.visibility === 'shared' && <Shares goal={g} />}
+            {g.visibility === 'shared' && <Shares okr={g} />}
             <Card className="k-card" title="History">
               <ChangeHistory
                 subjectId={g.owner_person_id ?? g.owner_org_unit_id ?? ''}
@@ -166,8 +172,26 @@ function GoalView({ g }: { g: Goal }) {
           </Space>
         </Col>
       </Row>
-      <GoalDialog target={dialog} onClose={() => setDialog(null)} />
+      <OkrDialog target={dialog} onClose={() => setDialog(null)} />
     </div>
+  );
+}
+
+function Confidence({ okr }: { okr: Okr }) {
+  const patch = usePatchOkr();
+  const { message } = App.useApp();
+  if (!okr.can_edit) return <ConfidenceTag confidence={okr.confidence} />;
+  return (
+    <Select<OkrConfidence>
+      allowClear
+      aria-label="Confidence"
+      placeholder="Rate your confidence"
+      value={okr.confidence ?? undefined}
+      loading={patch.isPending}
+      onChange={(v?: OkrConfidence) => patch.mutate({ id: okr.id, patch: { confidence: v ?? null } }, { onError: (e) => message.error(e.message) })}
+      options={OKR_CONFIDENCES.map((c) => ({ value: c, label: <ConfidenceTag confidence={c} /> }))}
+      style={{ width: 220 }}
+    />
   );
 }
 
@@ -180,17 +204,17 @@ function CreatorLink({ id }: { id: string }) {
 
 const fmtValue = (v: number, unit: string | null) => `${fmtNumber(v)}${unit ? (unit === '%' ? ' %' : ` ${unit}`) : ''}`;
 
-function KeyResults({ goal }: { goal: Goal }) {
-  const krs = useKeyResults(goal.id);
+function KeyResults({ okr }: { okr: Okr }) {
+  const krs = useKeyResults(okr.id);
   const save = useSaveKeyResult();
   const del = useDeleteKeyResult();
   const { message } = App.useApp();
-  const [editing, setEditing] = useState<GoalKeyResult | 'new' | null>(null);
+  const [editing, setEditing] = useState<OkrKeyResult | 'new' | null>(null);
 
-  const checkIn = async (k: GoalKeyResult, value: number | null) => {
+  const checkIn = async (k: OkrKeyResult, value: number | null) => {
     if (value == null || value === k.current_value) return;
     try {
-      await save.mutateAsync({ id: k.id, goalId: goal.id, values: { current_value: value } });
+      await save.mutateAsync({ id: k.id, okrId: okr.id, values: { current_value: value } });
     } catch (e) {
       message.error(e instanceof Error ? e.message : 'Could not save');
     }
@@ -201,7 +225,7 @@ function KeyResults({ goal }: { goal: Goal }) {
       className="k-card"
       title="Key results"
       extra={
-        goal.can_edit && (
+        okr.can_edit && (
           <Button size="small" icon={<PlusOutlined />} onClick={() => setEditing('new')}>
             Add
           </Button>
@@ -221,8 +245,8 @@ function KeyResults({ goal }: { goal: Goal }) {
               <div className="k-kr">
                 <div className="k-kr-title">{k.title}</div>
                 <div className="k-kr-row">
-                  <GoalProgress progress={k.progress} width={200} />
-                  {goal.can_edit ? (
+                  <OkrProgress progress={k.progress} width={200} />
+                  {okr.can_edit ? (
                     <span className="k-inline-gap">
                       <InputNumber
                         size="small"
@@ -244,7 +268,7 @@ function KeyResults({ goal }: { goal: Goal }) {
                   )}
                 </div>
               </div>
-              {goal.can_edit && (
+              {okr.can_edit && (
                 <span className="k-row-actions">
                   <Button type="text" size="small" icon={<EditOutlined />} onClick={() => setEditing(k)} aria-label="Edit key result" />
                   <Popconfirm title="Delete this key result?" okText="Delete" okButtonProps={{ danger: true }} onConfirm={() => del.mutateAsync(k.id)}>
@@ -257,7 +281,7 @@ function KeyResults({ goal }: { goal: Goal }) {
         </div>
       )}
       <KeyResultDialog
-        goalId={goal.id}
+        okrId={okr.id}
         target={editing}
         nextSort={(krs.data?.length ?? 0) + 1}
         onClose={() => setEditing(null)}
@@ -266,14 +290,14 @@ function KeyResults({ goal }: { goal: Goal }) {
   );
 }
 
-function KeyResultDialog({ goalId, target, nextSort, onClose }: { goalId: string; target: GoalKeyResult | 'new' | null; nextSort: number; onClose: () => void }) {
+function KeyResultDialog({ okrId, target, nextSort, onClose }: { okrId: string; target: OkrKeyResult | 'new' | null; nextSort: number; onClose: () => void }) {
   const save = useSaveKeyResult();
   const [form] = Form.useForm<KeyResultInput>();
   const k = target && target !== 'new' ? target : null;
   const submit = async (v: KeyResultInput) => {
     await save.mutateAsync({
       id: k?.id,
-      goalId,
+      okrId,
       sortOrder: nextSort,
       values: { ...v, title: v.title.trim(), unit: v.unit?.trim() || null, ...(k ? {} : { current_value: v.current_value ?? v.start_value }) },
     });
@@ -324,15 +348,15 @@ function KeyResultDialog({ goalId, target, nextSort, onClose }: { goalId: string
 
 // ─── shares ──────────────────────────────────────────────────────────────
 
-function Shares({ goal }: { goal: Goal }) {
-  const shares = useGoalShares(goal.id);
-  const share = useShareGoal();
+function Shares({ okr }: { okr: Okr }) {
+  const shares = useOkrShares(okr.id);
+  const share = useShareOkr();
   const { message } = App.useApp();
   const [adding, setAdding] = useState<string | undefined>();
   const add = async () => {
     if (!adding) return;
     try {
-      await share.mutateAsync({ goalId: goal.id, personId: adding, share: true });
+      await share.mutateAsync({ okrId: okr.id, personId: adding, share: true });
       setAdding(undefined);
     } catch (e) {
       message.error(e instanceof Error ? e.message : 'Could not share');
@@ -351,8 +375,8 @@ function Shares({ goal }: { goal: Goal }) {
                 <PersonAvatar name={s.person_name} size={20} />
                 <PersonLink id={s.person_id}>{s.person_name}</PersonLink>
               </span>
-              {goal.can_edit && (
-                <Button type="text" size="small" onClick={() => share.mutate({ goalId: goal.id, personId: s.person_id, share: false })}>
+              {okr.can_edit && (
+                <Button type="text" size="small" onClick={() => share.mutate({ okrId: okr.id, personId: s.person_id, share: false })}>
                   Remove
                 </Button>
               )}
@@ -362,7 +386,7 @@ function Shares({ goal }: { goal: Goal }) {
       ) : (
         !shares.isPending && <span className="k-muted">Nobody else yet.</span>
       )}
-      {goal.can_edit && (
+      {okr.can_edit && (
         <Space.Compact block style={{ marginTop: 12 }}>
           <PersonSelect value={adding} onChange={setAdding} placeholder="Share with…" />
           <Button icon={<UserAddOutlined />} onClick={add} disabled={!adding} loading={share.isPending}>

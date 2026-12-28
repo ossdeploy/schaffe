@@ -1,14 +1,14 @@
-/** Goals as an alignment tree (antd Table tree data): title, owner, period, progress, status. */
+/** OKRs as an alignment tree (antd Table tree data): key, title, owner, period, progress, confidence, status. */
 import { Link } from '@tanstack/react-router';
 import { Table, Tag } from 'antd';
 import type { TableProps } from 'antd';
 import { useMemo } from 'react';
-import type { Goal } from '@schaffe/shared';
-import { buildGoalTree, periodLabel, type GoalNode } from '@/lib/goals';
-import { GoalOwner, GoalProgress, GoalStatusTag, VisibilityIcon } from './GoalBits';
+import type { Okr } from '@schaffe/shared';
+import { buildOkrTree, periodLabel, type OkrNode } from '@/lib/okrs';
+import { ConfidenceTag, OkrOwner, OkrProgress, OkrStatusTag, VisibilityIcon } from './OkrBits';
 
 interface Props {
-  goals: Goal[];
+  okrs: Okr[];
   loading?: boolean;
   /** show the parent title for roots whose parent is outside the list */
   showParent?: boolean;
@@ -17,11 +17,11 @@ interface Props {
   pageSize?: number;
 }
 
-export function GoalTable({ goals, loading, showParent, expandAll, pageSize = 20 }: Props) {
-  const tree = useMemo(() => buildGoalTree(goals), [goals]);
+export function OkrTable({ okrs, loading, showParent, expandAll, pageSize = 20 }: Props) {
+  const tree = useMemo(() => buildOkrTree(okrs), [okrs]);
   const defaultExpanded = useMemo(() => {
     const keys: string[] = [];
-    const walk = (nodes: GoalNode[], depth: number) => {
+    const walk = (nodes: OkrNode[], depth: number) => {
       for (const n of nodes) {
         if (n.children && (expandAll || depth < 1)) {
           keys.push(n.id);
@@ -33,23 +33,24 @@ export function GoalTable({ goals, loading, showParent, expandAll, pageSize = 20
     return keys;
   }, [tree, expandAll]);
 
-  const columns: TableProps<GoalNode>['columns'] = [
+  const columns: TableProps<OkrNode>['columns'] = [
     {
       key: 'title',
-      title: 'Goal',
+      title: 'OKR',
       render: (_, g) => (
         <span className="k-goal-title">
           <VisibilityIcon visibility={g.visibility} />
-          <Link to="/goals/$goalId" params={{ goalId: g.id }} className="k-link">
+          <span className="k-muted k-mono">{g.key}</span>
+          <Link to="/okrs/$okrId" params={{ okrId: g.id }} className="k-link">
             {g.title}
           </Link>
-          {showParent && g.parent_title && !goals.some((x) => x.id === g.parent_id) && (
+          {showParent && g.parent_title && !okrs.some((x) => x.id === g.parent_id) && (
             <span className="k-muted k-goal-parent">→ {g.parent_title}</span>
           )}
         </span>
       ),
     },
-    { key: 'owner', title: 'Owner', width: 230, render: (_, g) => <GoalOwner goal={g} /> },
+    { key: 'owner', title: 'Owner', width: 230, render: (_, g) => <OkrOwner okr={g} /> },
     {
       key: 'period',
       title: 'Period',
@@ -57,13 +58,14 @@ export function GoalTable({ goals, loading, showParent, expandAll, pageSize = 20
       responsive: ['md'],
       render: (_, g) => <Tag variant="filled">{periodLabel(g.period, g.period_start)}</Tag>,
     },
-    { key: 'progress', title: 'Progress', width: 170, render: (_, g) => <GoalProgress progress={g.progress} status={g.status} /> },
-    { key: 'status', title: 'Status', width: 110, responsive: ['sm'], render: (_, g) => <GoalStatusTag status={g.status} /> },
+    { key: 'progress', title: 'Progress', width: 170, render: (_, g) => <OkrProgress progress={g.progress} status={g.status} /> },
+    { key: 'confidence', title: 'Confidence', width: 110, render: (_, g) => <ConfidenceTag confidence={g.confidence} /> },
+    { key: 'status', title: 'Status', width: 110, responsive: ['sm'], render: (_, g) => <OkrStatusTag status={g.status} /> },
   ];
 
   return (
-    <Table<GoalNode>
-      key={`${goals.length}:${tree[0]?.id ?? ''}`} // re-apply the default expansion when the data changes
+    <Table<OkrNode>
+      key={`${okrs.length}:${tree[0]?.id ?? ''}`} // re-apply the default expansion when the data changes
       rowKey="id"
       size="middle"
       columns={columns}
@@ -71,7 +73,7 @@ export function GoalTable({ goals, loading, showParent, expandAll, pageSize = 20
       loading={loading}
       expandable={{ defaultExpandedRowKeys: defaultExpanded, indentSize: 20 }}
       pagination={tree.length > pageSize ? { pageSize, showSizeChanger: false } : false}
-      scroll={{ x: 760 }}
+      scroll={{ x: 900 }}
     />
   );
 }

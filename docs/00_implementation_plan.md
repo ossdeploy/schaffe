@@ -3,7 +3,7 @@
 Schaffe is an API-first HR tool for medium to large enterprises. This file is the single source of
 truth for all contributors (human or agent). If code and this file disagree, fix one of them.
 
-## 0. Scope of milestone 1 (done; milestone 2 = growth talks, see §10; milestone 3 = goals & OKRs, see §11; milestone 4 = open positions, see §12; point-in-time directory, see §13)
+## 0. Scope of milestone 1 (done; milestone 2 = growth talks, see §10; milestone 3 = goals & OKRs, see §11; milestone 4 = open positions, see §12; point-in-time directory, see §13; milestone 5 = OKRs and goals separated, see §14)
 
 Implemented now:
 
@@ -333,9 +333,9 @@ Ant Design 6, light + dark theme toggle, echarts for all charts. Routes:
   sub-graph, headcount chart, history.
 - Ctrl+K / Cmd+K command palette (global) using `api.search` RPC + quick navigation.
 - Sidebar nav: Directory (People, Org units, Open positions, Change log, Point in time for HR), Development (Growth talks,
-  Goals & OKRs), Administration (Access, admins only).
+  OKRs, Goals), Administration (Access, admins only).
 - `/changes` (change log): global `api.change_log` timeline (the `ChangeHistory` component with `showSubject`: each
-  entry names its person / unit; transactions are split per subject), area filter `?area=people|org|growth|goals|positions`
+  entry names its person / unit; transactions are split per subject), area filter `?area=people|org|growth|okrs|goals|positions`
   (default directory = all non-growth tables). Visibility is the DB's (growth rows: HR and the actor only). Ctrl+K action
   "Go to change log"; screenshot `changes.png`.
 
@@ -563,7 +563,10 @@ Private notes are never read. Over HTTP the end user's token applies (e.g. `empl
   5 days at 10:00 with own prep and hidden host prep); `manager@` — hosts ~20 reports, exactly 3 overdue, one talk today
   15:00 (both preps). Find ids via `api.growth_talks?person_id=eq.<id>` — they are deterministic per day.
 
-## 11. Milestone 3 — Goals & OKRs
+## 11. Milestone 3 — OKRs
+
+> Since milestone 5 (§14) the app calls these **OKRs** (`/okrs`, MCP `list_okrs` / `get_okr`). The tables, views and columns below were renamed
+> as well: `goals` → `okrs`, `goal_key_results` → `okr_key_results`, `goal_shares` → `okr_shares`, `goal_id` → `okr_id` (§14.3).
 
 Goals (objectives) with measurable key results, per year / quarter / month, owned by a person or an org unit,
 aligned in a tree: **top-down** = a manager / unit lead creates a goal for a report or a sub-unit under their own
@@ -714,3 +717,35 @@ Requirements: `specs/03-point-in-time.md`. Migration `20260601000001_directory_a
   division (primary edges of that instant), solid manager. `schaffe_hr` and `schaffe_service` only; future or null → 22023.
 - MCP tool `directory_as_of`; page `/point-in-time?at=YYYY-MM-DDTHH:mm:ssZ` (HR, times in UTC, CSV export).
 - It depends on complete change-log rows: whoever changes `audit.log_change()` or prunes the log must keep that in mind.
+
+## 14. Milestone 5 — OKRs and goals separated
+
+Migration `20260701000001_okrs_and_bonus_goals.ts`. An OKR is an `okr` in the database and API; a goal of the app is a `bonus_goal`.
+Not in scope: calculation of the payment, locking after payout, reminders, an MCP tool for goals.
+
+### 14.1 OKRs
+
+- `okrs.key` = `<period>-<unit code>-<number>` (`2026-NLG-1`, `2026-Q4-ENG-3`, `2026-12-CS-PS-1`): the unit that owns the OKR, or the primary
+  unit of the owner (`NA` without one). Set by a trigger; numbers count per period and unit and are not reused. The key changes only when the
+  OKR gets another period or owner.
+- `okrs.confidence`: `on_track|at_risk|off_track`, null = not rated; set by everyone who can edit the OKR.
+- `api.okrs.unit_id`: the owner unit or the current primary unit of the owner.
+- `/okrs` opens with the company: its OKRs and those of the units directly below, aligned OKRs to drill down. Any other
+  unit also shows the OKRs of its people. Owner filter: `me` = `my_access =
+  owner` (own, or of a unit I lead); `below` = also `my_access = manager` and everything aligned to one of these.
+
+### 14.2 Goals tied to bonus payments
+
+- `bonus_goals`: `person_id`, `title`, `description`, `period` (default year), `weight` (percent), `okr_ids` (referenced OKRs; OKRs know nothing about
+  goals), `achievement` (percent, null = not rated), `acknowledged_at`. `bonus_goal_limits`: `max_percent` per person, 100 without a row.
+- **Read**: the person, their current solid manager, HR. The change log follows the same rule. Not the service role.
+- **Write**: the current solid manager only. HR sets the limit. The person acknowledges through `rpc/acknowledge_bonus_goal` with the `updated_at` they saw.
+- A change of anything but the achievement removes the acknowledgement. The achievement can be recorded before the acknowledgement.
+- **Weights** of a person's goals in one period must add up to 100 % (triggers `bonus_goals_complete`, `bonus_goals_weights`). Goals are entered one
+  by one, so an incomplete set can be saved; until it is complete its goals can be neither acknowledged nor rated (23514), and a set
+  that stops adding up loses all its acknowledgements.
+
+### 14.3 Rename
+
+Migration `20260801000001_rename_okrs_weights.ts`; breaking for API clients (`/api/rest/goals` is gone). `goal_period` is shared by both and keeps its
+name. The change log is append-only: older entries keep `goals`, `goal_key_results`, `goal_shares` and `goal_id`, so readers must accept both.

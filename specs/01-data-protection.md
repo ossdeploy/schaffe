@@ -19,7 +19,8 @@ not replace it: it must itself meet Art. 5, 6 and 9 GDPR (CJEU C-65/23).
 | Directory, org chart, reporting lines | name, work contact, job title, unit, manager, location | Art. 6(1)(b) or (f) |
 | Personnel administration | start and end date, leaving reason, worker type, attributes | Art. 6(1)(b), (c) |
 | Growth talks | preparation, notes, summary, mood, action items | Art. 6(1)(b) or (f); mood only voluntarily |
-| Goals | goals and key results of people and units | Art. 6(1)(b) or (f) |
+| OKRs | objectives, key results and confidence of people and units | Art. 6(1)(b) or (f) |
+| Goals tied to the bonus | goals, weight, achievement, acknowledgement, maximum achievement | Art. 6(1)(b) |
 | Open positions | hiring manager, contact e-mail, person who filled it | Art. 6(1)(b) or (f) |
 | Evidence and security | change log, sessions, server log | Art. 6(1)(c) or (f) |
 

@@ -219,19 +219,20 @@ describe('stdio server (pnpm mcp:stdio)', () => {
     expect(one.positions).toEqual([web.positions[0]]);
   });
 
-  it('list_goals / get_goal as the service role: public goals only, alignment up to the company', async () => {
-    const company = await call(client, 'list_goals', { unit_code: 'NLG' });
+  it('list_okrs / get_okr as the service role: public okrs only, alignment up to the company', async () => {
+    const company = await call(client, 'list_okrs', { unit_code: 'NLG' });
     expect(company.total).toBeGreaterThanOrEqual(3);
-    expect(company.goals.every((g: Json) => g.period === 'year' && g.visibility === 'public')).toBe(true);
-    const mine = await call(client, 'list_goals', { owner_email: 'employee@nordlicht.example' });
-    expect(mine.goals.map((g: Json) => g.visibility)).toEqual(['public']); // shared + private are hidden from the service
-    const g = await call(client, 'get_goal', { goal_id: mine.goals[0].id });
-    expect(g.goal.my_access).toBe('public');
+    expect(company.okrs.every((g: Json) => g.period === 'year' && g.visibility === 'public')).toBe(true);
+    expect(company.okrs.every((g: Json) => /^\d{4}-NLG-\d+$/.test(g.key))).toBe(true);
+    const mine = await call(client, 'list_okrs', { owner_email: 'employee@nordlicht.example' });
+    expect(mine.okrs.map((g: Json) => g.visibility)).toEqual(['public']); // shared + private are hidden from the service
+    const g = await call(client, 'get_okr', { okr_id: mine.okrs[0].id });
+    expect(g.okr.my_access).toBe('public');
     expect(g.key_results.length).toBeGreaterThan(0);
     expect(g.key_results.every((k: Json) => k.progress >= 0 && k.progress <= 1)).toBe(true);
     expect(g.parent?.owner_kind).toBe('org_unit');
-    const team = await call(client, 'get_goal', { goal_id: g.parent.id });
-    expect(team.children.some((c: Json) => c.id === g.goal.id)).toBe(true);
+    const team = await call(client, 'get_okr', { okr_id: g.parent.id });
+    expect(team.children.some((c: Json) => c.id === g.okr.id)).toBe(true);
   });
 
   it('get_growth_talk as the service role returns metadata + action items but no content', async () => {
@@ -383,16 +384,16 @@ describe('streamable HTTP handler (stateless, per-request token)', () => {
     await client.close();
   });
 
-  it('list_goals with the employee token includes her shared and private goals', async () => {
+  it('list_okrs with the employee token includes her shared and private okrs', async () => {
     const client = new Client({ name: 'schaffe-mcp-http-test', version: '0.0.0' });
     await client.connect(
       new StreamableHTTPClientTransport(url, { requestInit: { headers: { Authorization: 'Bearer employee' } } }),
     );
-    const { goals } = await call(client, 'list_goals', { owner_person_id: employeeId });
-    expect(goals.map((g: Json) => g.visibility).sort()).toEqual(['private', 'public', 'shared']);
-    const priv = await call(client, 'get_goal', { goal_id: goals.find((g: Json) => g.visibility === 'private').id });
-    expect(priv.goal.my_access).toBe('owner');
-    expect(priv.goal.can_edit).toBeUndefined();
+    const { okrs: okrs } = await call(client, 'list_okrs', { owner_person_id: employeeId });
+    expect(okrs.map((g: Json) => g.visibility).sort()).toEqual(['private', 'public', 'shared']);
+    const priv = await call(client, 'get_okr', { okr_id: okrs.find((g: Json) => g.visibility === 'private').id });
+    expect(priv.okr.my_access).toBe('owner');
+    expect(priv.okr.can_edit).toBeUndefined();
     await client.close();
   });
 
