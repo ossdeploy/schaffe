@@ -1,9 +1,11 @@
 # Schaffe
 
+<p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/org-units-graph-dark.png">
-  <img src="docs/screenshots/org-units-graph.png" alt="Schaffe showing the org units of a fictional company as a graph, from the company through divisions and departments to teams, with dashed lines for matrix relations">
+  <img width="640" src="docs/screenshots/org-units-graph.png" alt="Schaffe showing the org units of a fictional company as a graph, from the company through divisions and departments to teams, with dashed lines for matrix relations">
 </picture>
+</p>
 
 API-first HR tool for medium to large enterprises: people directory (employees + contractors), org units as a
 DAG, reporting lines (solid + dotted), generic person attributes and a transaction log of every change.
