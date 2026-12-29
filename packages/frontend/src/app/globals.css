@@ -2441,3 +2441,67 @@ a.k-level:hover {
   background: none;
   color: var(--k-text-3) !important;
 }
+
+/* ─── career page (public) ────────────────────────────────────────────── */
+.k-careers {
+  min-height: 100vh;
+  background: var(--k-bg);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.k-careers > header {
+  padding: 28px 20px;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 650;
+  background: radial-gradient(800px 400px at 0 0, rgba(99, 102, 241, 0.55), transparent 60%), #14123a;
+}
+.k-careers > header > span,
+.k-careers > main {
+  display: block;
+  max-width: 720px;
+  margin: 0 auto;
+}
+.k-careers > main {
+  box-sizing: content-box;
+  padding: 36px 20px 64px;
+}
+.k-careers h1 {
+  margin: 4px 0 8px;
+  font-size: 28px;
+  line-height: 1.25;
+  letter-spacing: -0.5px;
+}
+.k-careers-list {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+.k-careers-list a {
+  display: grid;
+  gap: 2px;
+  padding: 16px 20px;
+  color: inherit;
+  background: var(--k-surface);
+  border: 1px solid var(--k-border);
+  border-radius: 10px;
+}
+.k-careers-list a:hover,
+.k-careers-list a:focus-visible {
+  border-color: var(--k-primary);
+}
+.k-careers-list strong {
+  font-size: 16px;
+}
+.k-careers-list span {
+  color: var(--k-text-2);
+}
+.k-careers-apply {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 28px;
+}

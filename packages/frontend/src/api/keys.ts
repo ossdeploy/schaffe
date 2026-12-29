@@ -100,6 +100,10 @@ export const qk = {
     detail: (id: string) => ['positions', 'detail', id] as const,
     history: (id: string) => ['positions', 'history', id] as const,
   },
+  careers: {
+    list: ['careers'] as const,
+    detail: (id: string) => ['careers', id] as const,
+  },
   retention: {
     all: ['retention'] as const,
     periods: ['retention', 'periods'] as const,

@@ -2,6 +2,8 @@ import { createRootRoute, createRoute, createRouter, Navigate, Outlet, redirect,
 import type { FeatureKey } from '@schaffe/shared';
 import type { ComponentType } from 'react';
 import LoginPage from './app/login/page';
+import CareersPage from './app/careers/page';
+import CareerJobPage from './app/careers/[jobId]/page';
 import Page404 from './app/Page404';
 import PeoplePage from './app/people/page';
 import PersonPage from './app/people/[personId]/page';
@@ -51,7 +53,11 @@ const loginRoute = createRoute({
   component: LoginPage,
 });
 
-/** Pathless layout: auth guard + app shell for everything except /login. */
+/** Public, without signing in: nothing of the app may load here. */
+const careersRoute = createRoute({ getParentRoute: () => rootRoute, path: '/careers', component: CareersPage });
+export const careerJobRoute = createRoute({ getParentRoute: () => rootRoute, path: '/careers/$jobId', component: CareerJobPage });
+
+/** Pathless layout: auth guard + app shell for everything except /login and /careers. */
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'app',
@@ -235,6 +241,8 @@ const oldAdminRoutes = ([['/changes', '/admin/changes'], ['/point-in-time', '/ad
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
+  careersRoute,
+  careerJobRoute,
   ...oldAdminRoutes,
   appRoute.addChildren([indexRoute, peopleRoute, personRoute, orgUnitsRoute, orgUnitRoute, locationsRoute, jobTitlesRoute, timelineRoute, growthTalksRoute, growthTalkRoute, changesRoute, accessRoute, rbacRoute, settingsRoute, goalsRoute, oldOkrRoute, okrsRoute, okrRoute, positionsRoute, positionRoute, trainingsRoute, trainingRoute, pointInTimeRoute]),
 ]);

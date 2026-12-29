@@ -1,6 +1,6 @@
 import { Tag } from 'antd';
-import type { JobBoard, PositionStatus } from '@schaffe/shared';
-import { JOB_BOARD_LABEL, POSITION_STATUS_META } from '@/lib/positions';
+import type { JobAd, PositionStatus } from '@schaffe/shared';
+import { POSITION_STATUS_META } from '@/lib/positions';
 
 export function PositionStatusTag({ status }: { status: PositionStatus }) {
   const meta = POSITION_STATUS_META[status];
@@ -11,15 +11,20 @@ export function PositionStatusTag({ status }: { status: PositionStatus }) {
   );
 }
 
-export function BoardTags({ boards }: { boards: JobBoard[] }) {
-  if (!boards.length) return <span className="k-muted">—</span>;
+/** Where it is published: "View on LinkedIn", or just the name while the link is missing. */
+export function AdLinks({ ads, short }: { ads: JobAd[]; short?: boolean }) {
+  if (!ads.length) return <span className="k-muted">—</span>;
   return (
-    <span className="k-inline-gap">
-      {boards.map((b) => (
-        <Tag key={b} variant="filled" style={{ marginInlineEnd: 0 }}>
-          {JOB_BOARD_LABEL[b]}
-        </Tag>
-      ))}
+    <span className="k-inline-gap" style={{ flexWrap: 'wrap' }}>
+      {ads.map(({ board, url }) =>
+        url ? (
+          <a key={board} href={url} target="_blank" rel="noreferrer">
+            {short ? board : `View on ${board}`}
+          </a>
+        ) : (
+          <span key={board}>{board}</span>
+        ),
+      )}
     </span>
   );
 }

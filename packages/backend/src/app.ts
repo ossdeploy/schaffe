@@ -9,13 +9,13 @@ import { OidcService } from './lib/oidc.js';
 import { applyRetention } from './lib/retention.js';
 import { syncTrainingRecords } from './lib/trainings.js';
 import { createKnex, SessionStore } from './lib/sessions.js';
-import { frontendPlugin, isPageRequest } from './plugins/frontend.js';
+import { frontendPlugin, isPageRequest, sendIndexable } from './plugins/frontend.js';
 import { DOCS_PREFIX, openApiPlugin } from './plugins/openapi.js';
 import { securityPlugin } from './plugins/security.js';
 import { adminRoutes } from './routes/admin.js';
 import { authRoutes } from './routes/auth.js';
+import { careerRoutes, careersOn } from './routes/careers.js';
 import { healthRoutes } from './routes/health.js';
-import { jobRoutes } from './routes/jobs.js';
 import { loadMcpHandler, mcpRoutes, type McpHttpHandler } from './routes/mcp.js';
 import { restProxyRoutes } from './routes/rest-proxy.js';
 import { trainingRoutes } from './routes/trainings.js';
@@ -80,9 +80,14 @@ export async function buildApp(env: Env, opts: BuildAppOptions = {}): Promise<Fa
       message: status >= 500 ? 'Internal Server Error' : error.message,
     });
   });
-  app.setNotFoundHandler((request, reply) =>
-    env.FRONTEND_DIR && isPageRequest(request) ? reply.sendFile('index.html') : reply.code(404).send({ statusCode: 404, error: 'Not Found', message: `Route ${request.method} ${redactUrl(request.url)} not found` }),
-  );
+  app.setNotFoundHandler(async (request, reply) => {
+    if (env.FRONTEND_DIR && isPageRequest(request)) {
+      // index.html tells search engines to stay out; the header cannot undo that, so the career page gets it without
+      if (/^\/careers(?:[/?]|$)/.test(request.url) && (await careersOn(db).catch(() => false))) return sendIndexable(reply, env);
+      return reply.sendFile('index.html');
+    }
+    return reply.code(404).send({ statusCode: 404, error: 'Not Found', message: `Route ${request.method} ${redactUrl(request.url)} not found` });
+  });
 
   const db = opts.db ?? createKnex(env.DATABASE_URL);
   const sessions = new SessionStore(db, env.SESSION_IDLE_TTL_MINUTES * 60_000, env.SESSION_MAX_AGE_HOURS * 3_600_000);
@@ -99,7 +104,7 @@ export async function buildApp(env: Env, opts: BuildAppOptions = {}): Promise<Fa
   await app.register(authRoutes, { ctx });
   await app.register(adminRoutes, { ctx });
   await app.register(healthRoutes, { ctx });
-  await app.register(jobRoutes, { ctx });
+  await app.register(careerRoutes, { ctx });
   await app.register(trainingRoutes, { ctx });
   await app.register(restProxyRoutes, { ctx });
   if (mcpHandler) await app.register(mcpRoutes, { ctx, handler: mcpHandler });

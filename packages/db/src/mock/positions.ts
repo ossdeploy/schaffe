@@ -3,7 +3,7 @@
  * by the unit lead, opened (and later filled / paused) by the HR admin, backdated for the change log.
  */
 import type { Knex } from 'knex';
-import type { JobBoard, PositionStatus } from '@schaffe/shared';
+import type { PositionStatus } from '@schaffe/shared';
 import { LOCATIONS } from './data.js';
 import { Rng, addDays, maxDate } from './random.js';
 
@@ -34,7 +34,7 @@ export async function seedPositions(trx: Knex.Transaction, input: { today: strin
   const actAs = (actor: Actor, at: string) =>
     trx.raw(`select set_config('schaffe.actor', ?, true), set_config('schaffe.actor_email', ?, true), set_config('schaffe.occurred_at', ?, true)`, [actor.id, actor.email, at]);
 
-  const seed = async (team: Team, status: PositionStatus, boards: JobBoard[], filledBy: string | null = null, title = rng.pick(team.titles)) => {
+  const seed = async (team: Team, status: PositionStatus, boards: string[], filledBy: string | null = null, title = rng.pick(team.titles)) => {
     const id = rng.uuid();
     const location = rng.pick(Object.keys(LOCATIONS) as (keyof typeof LOCATIONS)[]);
     const drafted = maxDate(addDays(today, -rng.int(25, 90)), addDays(team.lead_since, 1));
@@ -49,23 +49,26 @@ export async function seedPositions(trx: Knex.Transaction, input: { today: strin
     await actAs(hrAdmin, `${addDays(drafted, 3)}T10:05:00Z`);
     await trx('schaffe.positions').where({ id }).update({
       status: 'open',
-      ...(boards.length ? { boards: `{${boards.join(',')}}`, job_url: `https://www.blackforest-sensors.example/jobs/${id}`, contact_email: 'jobs@blackforest-sensors.example' } : {}),
+      ...(boards.length ? { external: true, contact_email: 'jobs@blackforest-sensors.example', ads: JSON.stringify(boards.map((board) => ({ board, url: board === 'Indeed' ? null : `https://www.${board.toLowerCase()}.example/jobs/${id.slice(0, 8)}` }))) } : {}),
     });
     if (status === 'open') return;
     await actAs(hrAdmin, `${addDays(drafted, 20)}T15:40:00Z`);
     await trx('schaffe.positions').where({ id }).update({ status, filled_by_person_id: filledBy });
   };
 
+  await actAs(hrAdmin, `${addDays(today, -95)}T08:30:00Z`);
+  await trx('schaffe.features').where({ key: 'careers' }).update({ enabled: true });
+
   for (const team of teams) {
     if (team.lead_id === managerId) {
-      await seed(team, 'open', ['linkedin', 'stepstone']);
+      await seed(team, 'open', ['LinkedIn', 'StepStone']);
       await seed(team, 'draft', []);
-      await seed(team, 'filled', ['linkedin'], employeeId, 'Frontend Engineer');
+      await seed(team, 'filled', ['LinkedIn'], employeeId, 'Frontend Engineer');
     } else if (team.joiner_id) {
-      await seed(team, 'filled', ['linkedin'], team.joiner_id);
+      await seed(team, 'filled', ['LinkedIn'], team.joiner_id);
     } else if (rng.chance(0.5)) {
       const status = rng.weighted<PositionStatus>({ open: 60, draft: 20, on_hold: 12, cancelled: 8 });
-      await seed(team, status, rng.pick<JobBoard[]>([[], ['linkedin'], ['linkedin', 'indeed'], ['linkedin', 'stepstone', 'indeed']]));
+      await seed(team, status, rng.pick<string[]>([[], ['LinkedIn'], ['LinkedIn', 'Indeed'], ['LinkedIn', 'StepStone', 'Indeed']]));
     }
   }
   const { rows } = (await trx.raw(`select status::text, count(*)::int as n from schaffe.positions group by status order by status`)) as { rows: { status: string; n: number }[] };

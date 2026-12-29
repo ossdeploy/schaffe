@@ -1,7 +1,9 @@
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import fastifyStatic from '@fastify/static';
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
+import type { Env } from '../env.js';
 
 /** antd injects <style> elements at runtime, hence 'unsafe-inline' for styles only. */
 const csp = (courses: string | undefined) =>
@@ -13,6 +15,14 @@ export const isPageRequest = (request: FastifyRequest): boolean =>
   request.method === 'GET' &&
   !/^\/(?:api|mcp)(?:[/?]|$)/.test(request.url) &&
   String(request.headers.accept ?? '').includes('text/html');
+
+/** index.html without the tag that keeps search engines out. */
+export const sendIndexable = async (reply: FastifyReply, env: Env) =>
+  reply
+    .header('Content-Security-Policy', csp(env.SCORM_BASE_URL))
+    .header('Cache-Control', 'no-cache')
+    .type('text/html; charset=utf-8')
+    .send((await readFile(path.resolve(env.FRONTEND_DIR!, 'index.html'), 'utf8')).replace(/<meta name="robots"[^>]*>/, ''));
 
 /** Serves the built SPA from the same origin as the API (container image). */
 export const frontendPlugin = fp<{ root: string; courses?: string }>(async (app: FastifyInstance, { root, courses }) => {

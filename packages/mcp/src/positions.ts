@@ -22,7 +22,7 @@ export function registerPositionTools(server: McpServer, pg: PostgrestClient, { 
       title: 'List open positions',
       description:
         'Positions the company wants to fill: title, org unit, hiring manager, location, description, target start date, status ' +
-        '(draft|open|on_hold|filled|cancelled), day it was opened, who filled it and the job boards it is published on. By default ' +
+        '(draft|open|on_hold|filled|cancelled), day it was opened, who filled it, whether outsiders see it on the career page (external) and the ads on job boards. By default ' +
         'only open positions; pass `status` for others. Filter by org unit (sub-units included by default), worker type, location ' +
         'or a title search q; paging with limit/offset and a total. Positions that are not open are only visible to HR, the hiring ' +
         'manager and the leads of the unit: others may exist, do not guess.',

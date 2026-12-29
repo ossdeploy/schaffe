@@ -1,12 +1,13 @@
 import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { App, Button, Card, Col, Descriptions, Popconfirm, Row, Space } from 'antd';
+import { Alert, App, Button, Card, Col, Descriptions, Popconfirm, Row, Space } from 'antd';
 import { useState } from 'react';
 import type { Position } from '@schaffe/shared';
 import { usePositionHistory } from '@/api/changeLog';
 import { useDeletePosition, usePosition } from '@/api/positions';
+import { useFeatures } from '@/api/features';
 import { ChangeHistory } from '@/components/history/ChangeHistory';
-import { BoardTags, PositionStatusTag } from '@/components/positions/PositionBits';
+import { AdLinks, PositionStatusTag } from '@/components/positions/PositionBits';
 import { PositionDialog } from '@/components/positions/PositionDialog';
 import { OrgUnitLink, PersonLink } from '@/components/ui/links';
 import { Markdown } from '@/components/ui/Markdown';
@@ -14,6 +15,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { CardSkeleton, NotFound, QueryError } from '@/components/ui/states';
 import { WorkerTypeTag } from '@/components/ui/tags';
 import { fmtDate } from '@/lib/format';
+import { ANNOUNCED, POSITION_STATUS_META } from '@/lib/positions';
 import { positionRoute } from '@/router';
 
 export default function PositionPage() {
@@ -31,6 +33,8 @@ function PositionView({ p }: { p: Position }) {
   const history = usePositionHistory(p.id);
   const del = useDeletePosition();
   const [editing, setEditing] = useState(false);
+  const onCareerPage = useFeatures()('careers') && p.external && p.status === 'open';
+  const closed = p.status === 'filled' || p.status === 'cancelled' || p.status === 'on_hold';
 
   const remove = async () => {
     try {
@@ -69,6 +73,15 @@ function PositionView({ p }: { p: Position }) {
           )
         }
       />
+      {closed && p.can_edit && p.ads.length > 0 && (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title={`This position is ${POSITION_STATUS_META[p.status].label.toLowerCase()}. Take the ads down, then remove them here.`}
+          description={<AdLinks ads={p.ads} />}
+        />
+      )}
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={16}>
           <Card className="k-card" title="Description">
@@ -93,8 +106,18 @@ function PositionView({ p }: { p: Position }) {
                   { key: 'start', label: 'Target start', children: <span className="k-tabular">{fmtDate(p.target_start_date)}</span> },
                   { key: 'opened', label: 'Opened', children: <span className="k-tabular">{fmtDate(p.opened_on)}</span> },
                   ...(p.filled_by_person_id ? [{ key: 'filled', label: 'Filled by', children: <PersonLink id={p.filled_by_person_id}>{p.filled_by_name}</PersonLink> }] : []),
-                  { key: 'boards', label: 'Job boards', children: <BoardTags boards={p.boards} /> },
-                  ...(p.job_url ? [{ key: 'url', label: 'Job page', children: <a href={p.job_url} target="_blank" rel="noreferrer">Open</a> }] : []),
+                  {
+                    key: 'external',
+                    label: 'Announced',
+                    children: (
+                      <span className="k-inline-gap">
+                        {ANNOUNCED[p.external ? 'external' : 'internal']}
+                        {onCareerPage && <a href={`/careers/${p.id}`} target="_blank" rel="noreferrer">View career page</a>}
+                      </span>
+                    ),
+                  },
+                  { key: 'ads', label: 'Published on', children: <AdLinks ads={p.ads} /> },
+                  ...(p.job_url ? [{ key: 'url', label: 'Apply at', children: <a href={p.job_url} target="_blank" rel="noreferrer">Open</a> }] : []),
                   ...(p.contact_email ? [{ key: 'contact', label: 'Contact', children: <a href={`mailto:${p.contact_email}`}>{p.contact_email}</a> }] : []),
                 ]}
               />

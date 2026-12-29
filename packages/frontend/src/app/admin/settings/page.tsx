@@ -14,7 +14,8 @@ const LABELS: Record<FeatureKey, { label: string; description: string }> = {
   okrs: { label: 'OKRs', description: 'Objectives and key results of the company, units and people' },
   goals: { label: 'Goals', description: 'Goals tied to the bonus' },
   trainings: { label: 'Trainings', description: 'Courses, assignments and compliance' },
-  positions: { label: 'Open positions', description: 'Jobs to fill. Switched off, the job board feeds are empty too, so boards take the ads down.' },
+  positions: { label: 'Open positions', description: 'Jobs to fill. Switched off, the career page is off too.' },
+  careers: { label: 'Career page', description: 'Public, without signing in, at /careers: the open positions that are announced externally' },
   job_titles: { label: 'Job titles', description: 'What each job title entails' },
 };
 

@@ -1,4 +1,4 @@
-import type { JobBoard, PositionStatus } from '@schaffe/shared';
+import type { PositionStatus } from '@schaffe/shared';
 
 export const POSITION_STATUS_META: Record<PositionStatus, { label: string; color: string }> = {
   draft: { label: 'Draft', color: 'default' },
@@ -7,4 +7,6 @@ export const POSITION_STATUS_META: Record<PositionStatus, { label: string; color
   filled: { label: 'Filled', color: 'blue' },
   cancelled: { label: 'Cancelled', color: 'default' },
 };
-export const JOB_BOARD_LABEL: Record<JobBoard, string> = { linkedin: 'LinkedIn', stepstone: 'StepStone', indeed: 'Indeed' };
+/** Suggestions; any other name works too. */
+export const JOB_BOARDS = ['LinkedIn', 'StepStone', 'Indeed'];
+export const ANNOUNCED = { internal: 'Internal', external: 'Internal and external' };

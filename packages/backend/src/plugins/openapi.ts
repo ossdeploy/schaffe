@@ -14,7 +14,7 @@ export const openApiPlugin = fp<{ env: Env }>(async (app: FastifyInstance, { env
       openapi: '3.0.3',
       info: {
         title: 'Schaffe API',
-        version: '0.6.0',
+        version: '0.7.0',
         description:
           'Backend-for-frontend of Schaffe (API-first HR tool). Auth endpoints, the current user, and a PostgREST proxy at ' +
           '`/api/rest/*` (all directory data: people, org_units, memberships, reporting_lines, change_log, rpc/search, …). ' +
@@ -27,7 +27,7 @@ export const openApiPlugin = fp<{ env: Env }>(async (app: FastifyInstance, { env
         { name: 'auth', description: 'Login (OIDC / mock), logout, current user' },
         { name: 'admin', description: 'Role grants (admins only)' },
         { name: 'rest', description: 'PostgREST proxy (schema api)' },
-        { name: 'jobs', description: 'Public feeds for job boards' },
+        { name: 'careers', description: 'Open positions for outsiders, without signing in' },
         { name: 'trainings', description: 'SCORM courses: upload and start' },
         { name: 'mcp', description: 'Model Context Protocol (streamable HTTP)' },
         { name: 'system', description: 'Health' },

@@ -667,44 +667,49 @@ children). The service role sees public goals only; over HTTP the user's token d
 
 ## 12. Milestone 4 — Open positions
 
-Positions the company wants to fill, per org unit, and their publication on job boards. Not in scope: applicants (they apply
-on the employer's job page), salary ranges, several openings per position, approval steps beyond draft → open, hits in `api.search`.
+Positions the company wants to fill, per org unit, where they are published, and a public career page. Not in scope: applicants (they apply
+by link or e-mail; a form would store their data and needs its own plan), salary ranges, several openings per position, approval steps beyond
+draft → open, sending ads to job boards, hits in `api.search`.
 
-### 12.1 Data model (schaffe schema, migration `20260501000001_positions.ts`)
+### 12.1 Data model (schaffe schema, migrations `20260501000001_positions.ts`, `20261230000002_careers.ts`)
 
-- Enums `position_status` (`draft|open|on_hold|filled|cancelled`), `job_board` (`linkedin|stepstone|indeed`).
+- Enum `position_status` (`draft|open|on_hold|filled|cancelled`).
 - `positions`: `title`, `org_unit_id`, `hiring_manager_id null`, `worker_type`, `location null` (city or `Remote`), `country_code null`,
-  `description null` (plain text), `target_start_date null`, `status`, `opened_on` (day of the first opening, set by a trigger),
-  `filled_by_person_id null` (only while `filled`), `job_url null` (https), `contact_email null`, `boards job_board[]`.
-  With a board selected, description (≥ 100 characters), location, country, job URL and contact e-mail are mandatory (check).
+  `description null` (Markdown), `target_start_date null`, `status`, `opened_on` (day of the first opening, set by a trigger),
+  `filled_by_person_id null` (only while `filled`), `job_url null` (https, where to apply), `contact_email null`, `ads`, `external`.
+- `ads`: `[{board, url}]`, where HR has placed an ad by hand. Any board, each once; `url` is https or null until known (`valid_ads`).
+- `external`: announced to outsiders too. Off at first; needs a description, a location and `job_url` or `contact_email` (check).
 
 ### 12.2 Visibility and writes (RLS)
 
 - **Read**: open positions everyone (service role included); other statuses HR, the hiring manager, leads / deputies of the unit or
   of a unit above. The change log follows the position.
-- **Write**: leads / deputies create, edit and delete *drafts* without boards in their units; everything else (opening, publishing,
-  closing) is HR's. A PATCH the caller may not make returns no row (200, empty) or 403.
+- **Write**: leads / deputies create, edit and delete *drafts* in their units that are internal and have no ads; everything else (opening,
+  announcing, ads, closing) is HR's. A PATCH the caller may not make returns no row (200, empty) or 403.
 
-### 12.3 API and job board sync
+### 12.3 Career page (public)
 
-- `api.positions` (auto-updatable) + `org_unit_name`, `org_unit_code`, `hiring_manager_name`, `filled_by_name`, `can_edit`.
-- `GET /api/jobs/feed/<board>.xml` (backend, **public**): XML feed the board crawls, with the open positions selected for it. Closing or
-  deselecting a position removes it. `?companyId=` adds the LinkedIn company page id. Formats: LinkedIn Basic Jobs and Indeed Job Sync XML,
-  after their public documentation; StepStone has no public specification and gets the Indeed format until it is known.
-- The feeds are not yet tested with the boards. Each board must accept the feed first: LinkedIn and Indeed approve partners, StepStone requires a
-  contract. LinkedIn wants job URLs that start with `https://www`. Indeed also wants a state / province, which is not recorded (sent empty).
-- OSS Deploy stops idle installations; a crawl has to wake them.
+- `/careers` and `/careers/<id>` need no sign-in. They read `GET /api/careers` and `GET /api/careers/:id` (backend), the only data outsiders get;
+  PostgREST stays closed to them.
+- Listed are positions that are open and external, while the features `careers` (off at first) and `positions` are on. Anything else is a 404, the
+  same as an unknown id.
+- Fields: `careerJobSchema`, nothing more: no hiring manager, no ids of units or people, no history. The id of the position is in the address.
+  The day it was opened is public because search engines require it.
+- Search engines: the pages carry `JobPosting` data. The backend leaves out the `noindex` tag of `index.html` for `/careers` only.
+- OSS Deploy stops idle installations; a visitor has to wake them.
+
+The XML feeds for LinkedIn, StepStone and Indeed were removed on 30 December 2026: each board demands a contract, and none was ever tested.
 
 ### 12.4 Mock data
 
-About ten positions: every team with a preboarding person has a filled one, others are open, draft, on hold or cancelled. Demo:
-`manager@`'s team has an open position on LinkedIn and StepStone, and a draft.
+About ten positions: every team with a preboarding person has a filled one, others are open, draft, on hold or cancelled. Those with ads are external.
+Demo: `manager@`'s team has an open position on LinkedIn and StepStone, and a draft. The career page is on.
 
 ### 12.5 MCP and frontend
 
 - Tool `list_positions` (status, unit subtree, worker type, location, q, or one `position_id`).
-- `/positions` (list, unit and text filter; HR: feed URLs), `/positions/$positionId` (details, history, edit, delete), card on the org unit page,
-  Ctrl+K action, change log area `positions`. Screenshots `positions.png`, `position.png`.
+- `/positions` (list, unit and text filter), `/positions/$positionId` (details, ads, history, edit, delete), card on the org unit page,
+  Ctrl+K action, change log area `positions`. A closed position with ads reminds HR to take them down.
 
 ## 13. Directory at a point in time
 
@@ -865,13 +870,14 @@ different course tools, SCORM 1.2 and 2004. They are not in the repository; sour
 
 ## 19. Features that can be switched off
 
-Migration `20261229000001_features.ts`. `/admin/settings` (HR) switches growth talks, OKRs, goals, trainings, open positions and job titles on and off for everyone;
-people and org units are always on. All are on at first.
+Migration `20261229000001_features.ts`. `/admin/settings` (HR) switches growth talks, OKRs, goals, trainings, open positions, the career page and job titles on and off for everyone;
+people and org units are always on. All but the career page are on at first.
 
 - `features(key, enabled)`: everyone reads it, HR updates `enabled`, changes are in the change log.
 - Off hides the navigation, pages, search actions and cards in the frontend (`useFeatures`). **It is not an access control**: data stays, and the REST API and
   MCP server still answer within the usual permissions.
-- Open positions switched off also empties the public job board feeds, because nobody could close a position in the app any more.
+- The career page (`careers`, `20261230000002_careers.ts`) is public and off at first. The backend checks it, so off means a 404. It is off as well while
+  open positions are off, because nobody could close a position in the app any more.
 
 ## 20. Org units, people and jobs
 
@@ -885,7 +891,7 @@ people and org units are always on. All are on at first.
 - **New people** (`20261229000004_add_person.ts`): `add_person` creates person, membership and reporting line together. HR only.
 - **Job descriptions** (`20261229000005_job_descriptions.ts`): attribute `job_description` of a person. HR writes it, everyone reads it, erasure removes it.
 - **Job posting of a person**: the position with `filled_by_person_id`; visible as in §12.2, i.e. not to every colleague.
-- **Markdown**: job descriptions, job titles and postings. `renderMarkdown` in `@schaffe/shared` escapes HTML; the job board feeds use it too.
+- **Markdown**: job descriptions, job titles and postings. `renderMarkdown` in `@schaffe/shared` escapes HTML; the career page uses it too.
 
 ## 21. Deadlines of growth talks
 

@@ -1,12 +1,12 @@
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Button, Card, Input, Segmented, Typography } from 'antd';
+import { Button, Card, Input, Segmented } from 'antd';
 import { useMemo, useState } from 'react';
-import { JOB_BOARDS, type Position } from '@schaffe/shared';
+import type { Position } from '@schaffe/shared';
 import { useOrgUnitDescendants } from '@/api/orgUnits';
 import { usePositionRights, usePositions } from '@/api/positions';
 import { OrgUnitTreeSelect } from '@/components/org/OrgUnitTreeSelect';
-import { BoardTags, PositionStatusTag } from '@/components/positions/PositionBits';
+import { AdLinks, PositionStatusTag } from '@/components/positions/PositionBits';
 import { PositionDialog } from '@/components/positions/PositionDialog';
 import { OrgUnitLink, PersonLink } from '@/components/ui/links';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -14,7 +14,7 @@ import { UrlTable } from '@/components/ui/UrlTable';
 import { EmptyState, QueryError } from '@/components/ui/states';
 import { WorkerTypeTag } from '@/components/ui/tags';
 import { fmtDate } from '@/lib/format';
-import { JOB_BOARD_LABEL } from '@/lib/positions';
+import { ANNOUNCED } from '@/lib/positions';
 import { validatePositionsSearch, type PositionsSearch } from '@/lib/search-params';
 import { positionsRoute } from '@/router';
 
@@ -22,7 +22,7 @@ export default function PositionsPage() {
   const search = positionsRoute.useSearch();
   const navigate = useNavigate();
   const positions = usePositions();
-  const { isHr, canCreate } = usePositionRights();
+  const { canCreate } = usePositionRights();
   const subtree = useOrgUnitDescendants(search.unit);
   const [creating, setCreating] = useState(false);
 
@@ -89,7 +89,7 @@ export default function PositionsPage() {
             dataSource={rows}
             loading={loading}
             pagination={{ pageSize: 25, hideOnSinglePage: true }}
-            scroll={{ x: 1000 }}
+            scroll={{ x: 1120 }}
             locale={{ emptyText: loading ? ' ' : <EmptyState title="No positions found" /> }}
             columns={[
               {
@@ -101,46 +101,24 @@ export default function PositionsPage() {
                   </Link>
                 ),
               },
-              { title: 'Unit', key: 'unit', width: 190, render: (_, p) => <OrgUnitLink id={p.org_unit_id}>{p.org_unit_name}</OrgUnitLink> },
+              { title: 'Unit', key: 'unit', width: 160, render: (_, p) => <OrgUnitLink id={p.org_unit_id}>{p.org_unit_name}</OrgUnitLink> },
               {
                 title: 'Hiring manager',
                 key: 'manager',
-                width: 170,
+                width: 140,
                 render: (_, p) => (p.hiring_manager_id ? <PersonLink id={p.hiring_manager_id}>{p.hiring_manager_name}</PersonLink> : <span className="k-muted">—</span>),
               },
-              { title: 'Type', key: 'type', width: 120, render: (_, p) => <WorkerTypeTag type={p.worker_type} /> },
+              { title: 'Type', key: 'type', width: 110, render: (_, p) => <WorkerTypeTag type={p.worker_type} /> },
               { title: 'Location', key: 'location', width: 110, render: (_, p) => p.location ?? <span className="k-muted">—</span> },
               { title: 'Opened', key: 'opened', width: 110, render: (_, p) => <span className="k-tabular">{fmtDate(p.opened_on)}</span> },
-              { title: 'Job boards', key: 'boards', width: 220, render: (_, p) => <BoardTags boards={p.boards} /> },
-              { title: 'Status', key: 'status', width: 100, render: (_, p) => <PositionStatusTag status={p.status} /> },
+              { title: 'Announced', key: 'external', width: 160, render: (_, p) => ANNOUNCED[p.external ? 'external' : 'internal'] },
+              { title: 'Published on', key: 'ads', width: 150, render: (_, p) => <AdLinks ads={p.ads} short /> },
+              { title: 'Status', key: 'status', width: 90, render: (_, p) => <PositionStatusTag status={p.status} /> },
             ]}
           />
         )}
       </Card>
-      {isHr && <Feeds />}
       <PositionDialog target={creating ? 'new' : null} onClose={() => setCreating(false)} />
     </div>
-  );
-}
-
-/** HR: the URLs to register with the job boards. */
-function Feeds() {
-  return (
-    <Card className="k-card" title="Job board feeds">
-      <p className="k-muted" style={{ marginTop: 0 }}>
-        Register each URL once with the board. It then picks up new positions and removes closed ones on its own schedule. The feeds are public and list only
-        open positions selected for that board. For LinkedIn, add your company page id as <code>?companyId=…</code>
-      </p>
-      <div className="k-rows">
-        {JOB_BOARDS.map((b) => (
-          <div key={b} className="k-row-item">
-            <span>{JOB_BOARD_LABEL[b]}</span>
-            <Typography.Text copyable className="k-mono">
-              {`${window.location.origin}/api/jobs/feed/${b}.xml`}
-            </Typography.Text>
-          </div>
-        ))}
-      </div>
-    </Card>
   );
 }

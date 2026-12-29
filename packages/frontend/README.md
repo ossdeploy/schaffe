@@ -108,7 +108,8 @@ Sorting, page and column filters of tables are in the URL too (`sort=key` / `sor
 | `/okrs` | OKRs: `?period=` `2026` / `2026-Q4` / `2026-12` (default: current quarter), `unit` (default: the company; shows the unit and those directly below, aligned OKRs to drill down), `owner=me\|below`; New OKR dialog |
 | `/okrs/$okrId` | OKR: key, confidence, key results (inline check-ins), aligned OKRs, shares, history; edit / delete / add aligned OKR for editors. `/goals/<id>` redirects here |
 | `/goals` | goals tied to the bonus: `?period=` (default: the current one of the existing periods; managers create periods), `scope=team` (managers) / `all` (HR); people start collapsed (Expand all), own goals open; status with the talk of the period, acknowledge all goals of a period, reports without goals are listed, + in a row adds a goal for one or several reports, give a goal to others (managers); `meeting=<person id>`: only this report's goals, no navigation, no names of others, to share the screen, achievement range (HR) |
-| `/positions` | open positions: `?status=all` (drafts and closed ones the caller may see), `unit` (incl. sub-units), `q`; New position (HR, unit leads); job board feed URLs (HR) |
+| `/positions` | open positions: `?status=all` (drafts and closed ones the caller may see), `unit` (incl. sub-units), `q`; New position (HR, unit leads) |
+| `/careers`, `/careers/$jobId` | public, no sign-in: open positions that are announced externally (switched on in the settings) |
 | `/positions/$positionId` | position: description, details, history; edit / delete if `can_edit` |
 | `/trainings` | `?tab=` my (default) / `compliance` (line managers: everybody below them; HR: all): `unit` (incl. sub-units), `training`, `status`, `q`, `weeks=52`; CSV / `courses` (HR): upload, assign |
 | `/trainings/$trainingId` | runs the SCORM course in an iframe from its own host |

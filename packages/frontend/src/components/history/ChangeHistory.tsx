@@ -6,7 +6,7 @@
 import { ApartmentOutlined, EditOutlined, PlusCircleOutlined, TagsOutlined, UserSwitchOutlined } from '@ant-design/icons';
 import { Button, Timeline, Tooltip } from 'antd';
 import type { ReactNode } from 'react';
-import type { ChangeLogEntry } from '@schaffe/shared';
+import type { ChangeLogEntry, JobAd } from '@schaffe/shared';
 import { useAttributeDefinitions } from '@/api/attributes';
 import { useOrgUnitMap } from '@/api/orgUnits';
 import { useTrainings } from '@/api/trainings';
@@ -56,19 +56,22 @@ const FIELD_LABELS: Record<string, string> = {
   opened_on: 'Opened',
   job_url: 'Job page',
   contact_email: 'Contact e-mail',
-  boards: 'Job boards',
+  boards: 'Job boards', // entries from before `ads`
+  ads: 'Published on',
+  external: 'Announced externally',
 };
 
 function fmtValue(v: unknown, field?: string): string {
   if (v === null || v === undefined || v === '') return '—';
   if (typeof v === 'boolean') return v ? 'Yes' : 'No';
-  if (Array.isArray(v)) return v.map((x) => fmtValue(x)).join(', ');
+  if (Array.isArray(v)) return v.map((x) => fmtValue(x, field)).join(', ') || '—';
   if (typeof v === 'number') return field === 'allocation_percent' || field === 'employment_level' || field === 'weight' || field === 'achievement' || field === 'max_percent' ? `${v} %` : String(v);
   if (typeof v === 'string') {
     if (/^\d{4}-\d{2}-\d{2}(T|$)/.test(v)) return fmtDate(v);
     if (field === 'worker_type' || field === 'role' || field === 'kind') return humanize(v);
     return v;
   }
+  if (field === 'ads') return (v as JobAd).url ? `${(v as JobAd).board} (${(v as JobAd).url})` : (v as JobAd).board;
   return JSON.stringify(v);
 }
 

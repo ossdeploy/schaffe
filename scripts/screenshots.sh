@@ -13,7 +13,7 @@ export COMPOSE_FILE=docker-compose.yml:docker-compose.screenshots.yml
 with() { scripts/with-mock.sh "$@"; }
 log=$(mktemp -d)
 cleanup() {
-  kill $(jobs -p) 2>/dev/null || true
+  for pid in $(jobs -p); do kill -- "-$pid" 2>/dev/null || true; done # the whole group: tsx and pnpm leave their child behind
   [ -n "${KEEP:-}" ] || with pnpm -s with-env:root docker compose down -v > "$log/down.log" 2>&1 || true
 }
 trap cleanup EXIT
@@ -22,6 +22,7 @@ if [ -z "$(docker ps -q -f name=^schaffe-screenshots-postgres$)" ]; then
   with pnpm mock:db > "$log/db.log" 2>&1 || { tail -n 30 "$log/db.log" >&2; exit 1; }
   with pnpm mock:courses > "$log/courses.log" 2>&1 || { tail -n 30 "$log/courses.log" >&2; exit 1; }
 fi
+set -m # each job gets a process group of its own
 (cd packages/backend && exec ../../scripts/with-mock.sh tsx ../../scripts/credentials-cli.ts with-env packages/backend/.env.local -- tsx src/index.ts) > "$log/backend.log" 2>&1 &
 (cd packages/frontend && exec ../../scripts/with-mock.sh pnpm exec vite) > "$log/frontend.log" 2>&1 &
 for _ in $(seq 60); do

@@ -65,7 +65,7 @@ export const userRoleSchema = z.enum(USER_ROLES);
 export type UserRole = z.infer<typeof userRoleSchema>;
 
 /** Parts of the app HR can switch off; people and org units are always on. */
-export const FEATURES = ['growth_talks', 'okrs', 'goals', 'trainings', 'positions', 'job_titles'] as const;
+export const FEATURES = ['growth_talks', 'okrs', 'goals', 'trainings', 'positions', 'careers', 'job_titles'] as const;
 export const featureKeySchema = z.enum(FEATURES);
 export type FeatureKey = z.infer<typeof featureKeySchema>;
 
@@ -174,11 +174,6 @@ export type OkrConfidence = z.infer<typeof okrConfidenceSchema>;
 export const POSITION_STATUSES = ['draft', 'open', 'on_hold', 'filled', 'cancelled'] as const;
 export const positionStatusSchema = z.enum(POSITION_STATUSES);
 export type PositionStatus = z.infer<typeof positionStatusSchema>;
-
-/** Postgres enum `schaffe.job_board`: the boards with a feed (`/api/jobs/feed/<board>.xml`). */
-export const JOB_BOARDS = ['linkedin', 'stepstone', 'indeed'] as const;
-export const jobBoardSchema = z.enum(JOB_BOARDS);
-export type JobBoard = z.infer<typeof jobBoardSchema>;
 
 // ─── trainings ─────────────────────────────────────────────────────────
 

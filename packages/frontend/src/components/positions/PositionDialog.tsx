@@ -1,15 +1,16 @@
-/** Create / edit a position. Leads edit drafts; status and job boards are HR's. */
+/** Create / edit a position. Leads edit drafts; status, ads and the career page are HR's. */
 import { useNavigate } from '@tanstack/react-router';
-import { Alert, App, Button, Checkbox, DatePicker, Form, Input, Modal, Select } from 'antd';
+import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import { Alert, App, AutoComplete, Button, DatePicker, Form, Input, Modal, Radio, Select } from 'antd';
 import dayjs from 'dayjs';
 import { useState } from 'react';
-import { JOB_BOARDS, MIN_POSTING_DESCRIPTION, POSITION_STATUSES, WORKER_TYPES, type JobBoard, type Position, type PositionStatus, type WorkerType } from '@schaffe/shared';
+import { POSITION_STATUSES, WORKER_TYPES, type Position, type PositionStatus, type WorkerType } from '@schaffe/shared';
 import { useMe } from '@/api/auth';
 import { usePositionRights, useSavePosition } from '@/api/positions';
 import { PersonSelect } from '@/components/growth/PersonSelect';
 import { OrgUnitTreeSelect } from '@/components/org/OrgUnitTreeSelect';
 import { WORKER_TYPE_META } from '@/lib/colors';
-import { JOB_BOARD_LABEL, POSITION_STATUS_META } from '@/lib/positions';
+import { ANNOUNCED, JOB_BOARDS, POSITION_STATUS_META } from '@/lib/positions';
 
 interface Values {
   title: string;
@@ -22,7 +23,8 @@ interface Values {
   description?: string;
   status: PositionStatus;
   filled_by_person_id?: string;
-  boards: JobBoard[];
+  external: boolean;
+  ads: { board: string; url?: string }[];
   job_url?: string;
   contact_email?: string;
 }
@@ -47,8 +49,8 @@ function PositionForm({ position: p, onClose }: { position: Position | null; onC
   const [form] = Form.useForm<Values>();
   const [error, setError] = useState<string | null>(null);
   const status = Form.useWatch('status', form) ?? p?.status ?? 'draft';
-  const publishing = (Form.useWatch('boards', form) ?? p?.boards ?? []).length > 0;
-  const forBoards = { required: publishing, whitespace: true, message: 'Job boards require this' };
+  const external = Form.useWatch('external', form) ?? p?.external ?? false;
+  const forOutsiders = { required: external, whitespace: true, message: 'The career page needs this' };
   const manager = p?.hiring_manager_id ? { id: p.hiring_manager_id, name: p.hiring_manager_name ?? '' } : !p && !isHr && me?.personId ? { id: me.personId, name: me.name } : null;
 
   const submit = async (v: Values) => {
@@ -69,7 +71,8 @@ function PositionForm({ position: p, onClose }: { position: Position | null; onC
             ? {
                 status: v.status,
                 filled_by_person_id: v.status === 'filled' ? (v.filled_by_person_id ?? null) : null,
-                boards: v.boards,
+                external: v.external,
+                ads: v.ads.map((a) => ({ board: a.board.trim(), url: text(a.url) })),
                 job_url: text(v.job_url),
                 contact_email: text(v.contact_email),
               }
@@ -101,12 +104,13 @@ function PositionForm({ position: p, onClose }: { position: Position | null; onC
         description: p?.description ?? undefined,
         status: p?.status ?? 'draft',
         filled_by_person_id: p?.filled_by_person_id ?? undefined,
-        boards: p?.boards ?? [],
+        external: p?.external ?? false,
+        ads: p?.ads.map((a) => ({ board: a.board, url: a.url ?? undefined })) ?? [],
         job_url: p?.job_url ?? undefined,
         contact_email: p?.contact_email ?? undefined,
       }}
     >
-      {!isHr && <Alert type="info" showIcon style={{ marginBottom: 16 }} title="You propose a draft for a unit you lead. HR opens it and publishes it on job boards." />}
+      {!isHr && <Alert type="info" showIcon style={{ marginBottom: 16 }} title="You propose a draft for a unit you lead. HR opens and announces it." />}
       <Form.Item name="title" label="Job title" rules={[{ required: true, whitespace: true, message: 'Which job?' }]}>
         <Input maxLength={200} autoFocus />
       </Form.Item>
@@ -120,10 +124,10 @@ function PositionForm({ position: p, onClose }: { position: Position | null; onC
         <Form.Item name="worker_type" label="Type">
           <Select style={{ width: 160 }} options={WORKER_TYPES.map((t) => ({ value: t, label: WORKER_TYPE_META[t].label }))} />
         </Form.Item>
-        <Form.Item name="location" label="Location" rules={[forBoards]}>
+        <Form.Item name="location" label="Location" rules={[forOutsiders]}>
           <Input placeholder="City or Remote" maxLength={100} style={{ width: 150 }} />
         </Form.Item>
-        <Form.Item name="country_code" label="Country" rules={[forBoards, { pattern: /^[A-Za-z]{2}$/, message: 'Two letters, e.g. DE' }]}>
+        <Form.Item name="country_code" label="Country" rules={[{ pattern: /^[A-Za-z]{2}$/, message: 'Two letters, e.g. DE' }]}>
           <Input placeholder="DE" maxLength={2} style={{ width: 80 }} />
         </Form.Item>
         <Form.Item name="target_start_date" label="Target start">
@@ -133,14 +137,7 @@ function PositionForm({ position: p, onClose }: { position: Position | null; onC
       <Form.Item
         name="description"
         label="Description"
-        rules={[
-          {
-            validator: (_, v?: string) =>
-              !publishing || (v?.trim().length ?? 0) >= MIN_POSTING_DESCRIPTION
-                ? Promise.resolve()
-                : Promise.reject(new Error(`Job boards require at least ${MIN_POSTING_DESCRIPTION} characters`)),
-          },
-        ]}
+        rules={[forOutsiders]}
       >
         <Input.TextArea autoSize={{ minRows: 4, maxRows: 12 }} placeholder="Tasks, requirements, what you offer (Markdown)" />
       </Form.Item>
@@ -157,14 +154,56 @@ function PositionForm({ position: p, onClose }: { position: Position | null; onC
               </Form.Item>
             )}
           </div>
-          <Form.Item name="boards" label="Publish on" extra="Listed in the public feed of the board while the position is open.">
-            <Checkbox.Group options={JOB_BOARDS.map((b) => ({ value: b, label: JOB_BOARD_LABEL[b] }))} />
+          <Form.Item name="external" label="Announced" extra={external ? 'Everyone on the internet sees it on the career page while it is open, if the career page is switched on.' : 'Only colleagues see it.'}>
+            <Radio.Group options={[{ value: false, label: ANNOUNCED.internal }, { value: true, label: ANNOUNCED.external }]} />
           </Form.Item>
-          <Form.Item name="job_url" label="Public job page" rules={[forBoards, { pattern: /^https:\/\/\S+$/, message: 'Must start with https://' }]} extra="Where candidates read about the job and apply. LinkedIn asks for https://www.">
-            <Input placeholder="https://www.company.com/jobs/…" />
+          <Form.Item name="job_url" label="Link to apply" rules={[{ pattern: /^https:\/\/\S+$/, message: 'Must start with https://' }]}>
+            <Input placeholder="https://…" />
           </Form.Item>
-          <Form.Item name="contact_email" label="Contact e-mail" rules={[forBoards, { type: 'email' }]} extra="Published in the feed; the boards verify the employer with it.">
+          <Form.Item
+            name="contact_email"
+            label="E-mail for applications"
+            dependencies={['external', 'job_url']}
+            rules={[
+              { type: 'email', message: 'Not an e-mail address' },
+              ({ getFieldValue }) => ({ required: external && !text(getFieldValue('job_url') as string | undefined), message: 'The career page needs a link or an e-mail address to apply' }),
+            ]}
+          >
             <Input type="email" placeholder="jobs@company.com" />
+          </Form.Item>
+          <Form.Item label="Published on" extra="Job boards where you have placed an ad. You can add the link later.">
+            <Form.List name="ads">
+              {(fields, { add, remove }) => (
+                <>
+                  {fields.map(({ key, name }) => (
+                    <div key={key} className="k-form-row" style={{ flexWrap: 'nowrap' }}>
+                      <Form.Item
+                        name={[name, 'board']}
+                        style={{ width: 160 }}
+                        rules={[
+                          { required: true, whitespace: true, message: 'Which board?' },
+                          {
+                            validator: (_, v?: string) =>
+                              (form.getFieldValue('ads') as Partial<Values['ads'][number]>[]).filter((a) => v && a?.board?.trim().toLowerCase() === v.trim().toLowerCase()).length > 1
+                                ? Promise.reject(new Error('Already in the list'))
+                                : Promise.resolve(),
+                          },
+                        ]}
+                      >
+                        <AutoComplete options={JOB_BOARDS.map((value) => ({ value }))} placeholder="Job board" aria-label="Job board" maxLength={60} />
+                      </Form.Item>
+                      <Form.Item name={[name, 'url']} style={{ flex: 1 }} rules={[{ pattern: /^https:\/\/\S+$/, message: 'Must start with https://' }]}>
+                        <Input placeholder="Link to the ad, https://…" aria-label="Link to the ad" />
+                      </Form.Item>
+                      <Button icon={<DeleteOutlined />} aria-label="Remove ad" onClick={() => remove(name)} />
+                    </div>
+                  ))}
+                  <Button icon={<PlusOutlined />} onClick={() => add({})}>
+                    Add job board
+                  </Button>
+                </>
+              )}
+            </Form.List>
           </Form.Item>
         </>
       )}
