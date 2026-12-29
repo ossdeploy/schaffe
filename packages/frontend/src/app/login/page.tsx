@@ -1,7 +1,7 @@
 import { ArrowRightOutlined, LoginOutlined, MoonOutlined, SafetyCertificateOutlined, SunOutlined } from '@ant-design/icons';
 import { Navigate, useNavigate, useSearch } from '@tanstack/react-router';
-import { Alert, Button, Skeleton, Tag } from 'antd';
-import { useState } from 'react';
+import { Alert, Button, Skeleton, Spin, Tag } from 'antd';
+import { useEffect, useState } from 'react';
 import { MOCK_USERS } from '@schaffe/shared';
 import { startOidcLogin, useAuthConfig, useMe, useMockLogin } from '@/api/auth';
 import { Logo } from '@/components/layout/Logo';
@@ -19,7 +19,8 @@ const LOGIN_ERRORS: Record<string, string> = {
 };
 
 export default function LoginPage() {
-  const { returnTo = '/people', error } = useSearch({ from: '/login' });
+  const search = useSearch({ from: '/login' });
+  const { returnTo = '/people', error } = search;
   const config = useAuthConfig();
   const me = useMe();
   const login = useMockLogin();
@@ -27,7 +28,20 @@ export default function LoginPage() {
   const [pending, setPending] = useState<string | null>(null);
   const { mode, toggle } = useThemeMode();
 
+  // Straight to the identity provider for whoever wanted a page. Not after a logout (no returnTo) or an error, which would loop.
+  const autoLogin = config.data?.mode === 'oidc' && me.data === null && Boolean(search.returnTo) && !error;
+  useEffect(() => {
+    if (autoLogin) startOidcLogin(returnTo);
+  }, [autoLogin, returnTo]);
+
   if (me.data) return <Navigate to={returnTo} replace />;
+  if (autoLogin) {
+    return (
+      <div className="k-fullscreen-center">
+        <Spin size="large" />
+      </div>
+    );
+  }
 
   const signInAs = (email: string) => {
     setPending(email);

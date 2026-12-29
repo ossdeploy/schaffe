@@ -42,10 +42,11 @@ export const envSchema = z
 
     AUTH_MODE: z.preprocess(
       (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
-      z.enum(['oidc', 'mock']).default('mock'),
+      z.enum(['oidc', 'mock']).default('oidc'),
     ),
     OIDC_ISSUER: optionalString.pipe(httpUrl.optional()),
     OIDC_CLIENT_ID: optionalString,
+    /** Unset: a public client, which signs in with PKCE alone (local development). */
     OIDC_CLIENT_SECRET: optionalString,
     OIDC_SCOPES: withDefault('openid profile email'),
     OIDC_DISPLAY_NAME: withDefault('OSS Deploy'),
@@ -74,7 +75,7 @@ export const envSchema = z
       ctx.addIssue({ code: 'custom', path: ['SCORM_BASE_URL'], message: 'must have another host name than PUBLIC_BASE_URL' });
     }
     if (env.AUTH_MODE !== 'oidc') return;
-    for (const key of ['OIDC_ISSUER', 'OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET'] as const) {
+    for (const key of ['OIDC_ISSUER', 'OIDC_CLIENT_ID'] as const) {
       if (!env[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'is required when AUTH_MODE=oidc' });
     }
     if (env.OIDC_ISSUER) {

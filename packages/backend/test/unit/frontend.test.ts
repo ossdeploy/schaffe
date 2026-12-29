@@ -16,7 +16,7 @@ describe('SPA next to the API (FRONTEND_DIR)', () => {
     const env = loadEnv({
       LOG_LEVEL: 'silent', FRONTEND_DIR: dir, DATABASE_URL: 'postgres://x:x@127.0.0.1:1/x', POSTGREST_URL: 'http://127.0.0.1:1',
       PGRST_JWT_SECRET: 'x'.repeat(32), SESSION_SECRET: 'x'.repeat(32), PUBLIC_BASE_URL: 'https://schaffe.example.com',
-      SCORM_BASE_URL: 'https://courses.example.net',
+      SCORM_BASE_URL: 'https://courses.example.net', AUTH_MODE: 'mock',
     });
     app = await buildApp(env, { mcpHandler: null, sessionCleanupIntervalMs: 0, logger: false });
   });

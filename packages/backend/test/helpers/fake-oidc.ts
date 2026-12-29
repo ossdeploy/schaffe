@@ -50,7 +50,7 @@ const readBody = (req: http.IncomingMessage) =>
     req.on('end', () => resolve(data));
   });
 
-export async function startFakeOidc(opts: { clientId?: string; clientSecret?: string } = {}): Promise<FakeOidc> {
+export async function startFakeOidc(opts: { clientId?: string; clientSecret?: string; publicClient?: boolean } = {}): Promise<FakeOidc> {
   const clientId = opts.clientId ?? 'schaffe';
   const clientSecret = opts.clientSecret ?? 'test-client-secret-0123456789';
   const { publicKey, privateKey } = await generateKeyPair('RS256');
@@ -145,7 +145,7 @@ export async function startFakeOidc(opts: { clientId?: string; clientSecret?: st
           id = i ?? null;
           secret = s ?? null;
         }
-        if (id !== clientId || secret !== clientSecret) return json(res, 401, { error: 'invalid_client' });
+        if (id !== clientId || secret !== (opts.publicClient ? null : clientSecret)) return json(res, 401, { error: 'invalid_client' });
         const pending = codes.get(form.get('code') ?? '');
         codes.delete(form.get('code') ?? '');
         if (!pending || form.get('grant_type') !== 'authorization_code') return json(res, 400, { error: 'invalid_grant' });

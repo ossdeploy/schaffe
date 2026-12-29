@@ -62,15 +62,15 @@ export function useMockLogin() {
 }
 
 export function startOidcLogin(returnTo: string) {
-  window.location.assign(`/api/auth/login?returnTo=${encodeURIComponent(returnTo)}`);
+  // replace: Back must not lead to /login, which would start the next sign-in.
+  window.location.replace(`/api/auth/login?returnTo=${encodeURIComponent(returnTo)}`);
 }
 
 export function useLogout() {
-  const qc = useQueryClient();
   return useMutation({
     mutationFn: () => apiJson<{ redirectUrl?: string }>('/api/auth/logout', { method: 'POST', redirectOn401: false }),
     onSettled: (data) => {
-      qc.clear();
+      // The page load drops the query cache. Clearing it here would refetch /api/me, and its 401 would start a new sign-in.
       window.location.assign(data?.redirectUrl || '/login');
     },
   });

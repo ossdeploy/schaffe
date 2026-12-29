@@ -1,6 +1,6 @@
 /**
  * OIDC relying party (openid-client v6) — OSS Deploy / Keycloak compatible:
- * confidential client, authorization code flow + PKCE S256, nonce + state, discovery via
+ * confidential client (public without OIDC_CLIENT_SECRET), authorization code flow + PKCE S256, nonce + state, discovery via
  * `${OIDC_ISSUER}/.well-known/openid-configuration`, RP-initiated logout via `end_session_endpoint`.
  * Bearer access tokens of API clients are verified against the issuer JWKS with jose.
  */
@@ -54,7 +54,7 @@ export class OidcService {
   config(): Promise<client.Configuration> {
     if (!this.configPromise) {
       const { OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET } = this.env;
-      if (!OIDC_ISSUER || !OIDC_CLIENT_ID || !OIDC_CLIENT_SECRET) throw new Error('OIDC is not configured');
+      if (!OIDC_ISSUER || !OIDC_CLIENT_ID) throw new Error('OIDC is not configured');
       const insecure = isLocalHttpUrl(OIDC_ISSUER);
       this.configPromise = client
         .discovery(new URL(OIDC_ISSUER), OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, undefined, {
