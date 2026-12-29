@@ -24,5 +24,8 @@ A reload, a bookmark or a link sent to a colleague shows the same thing again.
 - Commit on `master`. Do not push and do not tag unless the user asks for it: a tag publishes an image.
 - Messages are [Conventional Commits](https://www.conventionalcommits.org): `feat(goals): achievement range per person`, `fix(trainings): …`, `docs: …`.
   Types: `feat` `fix` `docs` `style` `refactor` `perf` `test` `build` `ci` `chore` `revert`; `!` before the colon marks a change that breaks something.
+- Stage the files of the task and commit with `pnpm commit "feat(goals): …" ["more text"]`. It raises the version (`feat`: middle number, `fix`: last one,
+  other types: none) and writes `CHANGELOG.md` in the same commit. The first line is what users read there, so say what is new for them.
+- A higher version is not a release. `deploy/` names the last published version; `pnpm release:prepare` moves it, only when the user asks for a release.
 
 The hooks in `.githooks/` check the message and scan for secrets, CI checks the messages again, and Claude Code is reminded when it stops with uncommitted changes.

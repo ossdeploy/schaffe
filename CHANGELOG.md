@@ -1,0 +1,18 @@
+# Changelog
+
+Written by `pnpm commit`. A version here is published as an image only once it is tagged.
+
+## 0.3.0 (2026-12-29)
+
+- New, goals: reporting periods, achievement range per person, shared goals, a view for the meeting, acknowledgement per period
+- New, locations: page with a map, addresses and legal entities
+- New, job titles: page with descriptions and career levels
+- New, org units: add, remove and describe units; headcount in the graph
+- New, growth talks: timeline of the deadlines of a calendar year
+- New, administration: settings, access and logs in an area of their own
+- New: sorting, filters and page of every table are part of the link
+- New, demo: Black Forest Sensors with five real SCORM courses
+
+## 0.2.0 (2026-12-29)
+
+- New: uses the platform's PostgreSQL on OSS Deploy

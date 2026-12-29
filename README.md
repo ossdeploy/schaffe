@@ -61,6 +61,8 @@ Demo users (mock login): `ceo@blackforest-sensors.example`, `hr.admin@blackfores
 | `pnpm mock:courses` | adds five real SCORM courses to the running mock database; part of `pnpm mock`. Downloaded once (about 50 MB) into `tmp/courses`, skipped with a warning when offline |
 | `pnpm with-mock <command>` | run a command against the mock stack |
 | `pnpm build` / `lint` / `typecheck` | all packages |
+| `pnpm commit "feat(goals): …"` | commit what is staged, raise the version and write `CHANGELOG.md` (rules: `AGENTS.md`) |
+| `pnpm release:prepare` | point `deploy/` at the current version; publishing is the tag it names at the end |
 | `pnpm local:credentials:init` / `:check` | create / verify `../credentials/**/.env.local` from the tracked `.env.example` files |
 | `pnpm local:compose:up` / `:down` / `:logs` | docker compose (secrets loaded from `../credentials/.env.local`) |
 | `pnpm local:postgres:migrate` / `:rollback` / `:reset` / `:psql` | database |

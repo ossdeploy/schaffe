@@ -40,6 +40,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: pnpm test:scripts && pnpm --filter @schaffe/frontend test
       # Postgres and PostgREST with generated secrets and the demo data
       - run: pnpm mock:db
       - run: pnpm --filter @schaffe/backend --filter @schaffe/mcp test
@@ -49,13 +50,16 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - name: Version is the same everywhere
-        run: echo "VERSION=$(scripts/check-version.sh)" >> "$GITHUB_ENV"
+      - name: Versions fit together
+        run: |
+          scripts/check-version.sh
+          # the name deploy/compose.yml starts, so that the image built here is tested and not the published one
+          echo "IMAGE=$(sed -n 's/^  image: \(ghcr.io.*\)$/\1/p' deploy/compose.yml)" >> "$GITHUB_ENV"
       - name: Helm chart renders
         run: |
           helm lint deploy/ossdeploy/chart
           helm template schaffe deploy/ossdeploy/chart > /dev/null
-      - run: docker build -t "ghcr.io/ossdeploy/schaffe:$VERSION" .
+      - run: docker build -t "$IMAGE" .
       - name: The image migrates an empty database and becomes healthy
         env:
           POSTGRES_PASSWORD: ci

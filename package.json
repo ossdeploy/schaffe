@@ -1,6 +1,6 @@
 {
   "name": "schaffe",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
@@ -17,6 +17,9 @@
     "mock:courses": "pnpm with-mock pnpm --filter @schaffe/backend mock:courses",
     "with-mock": "scripts/with-mock.sh",
     "build": "pnpm -r --if-present build",
+    "commit": "node scripts/commit.mjs",
+    "release:prepare": "scripts/prepare-release.sh",
+    "test:scripts": "node --test scripts/*.test.mjs",
     "lint": "eslint scripts && pnpm -r --if-present lint",
     "typecheck": "tsc -p tsconfig.json && pnpm -r --if-present typecheck",
     "mcp:stdio": "tsx scripts/credentials-cli.ts with-env packages/mcp/.env.local -- pnpm -s --filter @schaffe/mcp --if-present stdio",
