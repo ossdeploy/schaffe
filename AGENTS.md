@@ -15,6 +15,12 @@ A reload, a bookmark or a link sent to a colleague shows the same thing again.
 - Params of a route are listed and checked in `lib/search-params.ts`. A page that rebuilds its params with `validate…Search` drops
   every param the function does not know: wanted for `page` when a filter changes, not for `sort`.
 
+## Tests
+
+The integration tests write to the database and clean up after themselves. `pnpm --filter @schaffe/backend test` uses the stack of `pnpm mock`, so its change log fills up.
+While somebody works with that demo, use one of your own: `export SCHAFFE_STACK=schaffe-checks SCHAFFE_PORTS=679`, then `pnpm mock:db` and the tests **in the same shell**,
+and at the end `pnpm with-mock pnpm local:compose:down -v`.
+
 ## Commits
 
 - **One task, one commit**, as soon as its checks pass and before the next task starts. Split a large task into steps that each work.

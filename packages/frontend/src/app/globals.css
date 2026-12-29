@@ -1527,71 +1527,7 @@ a.k-contact:hover {
   opacity: 0.8;
 }
 
-/* due dates by year */
-.k-year-scroll {
-  overflow-x: auto;
-}
-.k-year {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(56px, 1fr));
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.k-year > li {
-  display: flex;
-  flex-direction: column;
-}
-/* sits on the line of the year, further rows go up */
-.k-year-dots {
-  flex: 1;
-  display: flex;
-  flex-wrap: wrap-reverse;
-  align-content: flex-start;
-  min-height: 34px;
-  padding: 0 4px 4px;
-  border-bottom: 2px solid var(--k-border);
-  border-left: 1px solid var(--k-border-subtle);
-}
-.k-year > li:last-child .k-year-dots {
-  border-right: 1px solid var(--k-border-subtle);
-}
-.k-year-dot {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  cursor: pointer;
-}
-.k-year-dot:hover {
-  background: var(--k-hover);
-}
-.k-year-dot[aria-expanded='true'] {
-  box-shadow: inset 0 0 0 2px var(--k-primary);
-}
-.k-year-mark {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--k-primary);
-}
-.k-year-month {
-  padding-top: 6px;
-  text-align: center;
-  font-size: 12px;
-  color: var(--k-text-3);
-}
-.k-year > li.is-now .k-year-dots {
-  border-bottom-color: var(--k-primary);
-}
-.k-year > li.is-now .k-year-month {
-  font-weight: 700;
-  color: var(--k-primary);
-}
+/* opened dot of the timeline */
 .k-year-due {
   margin-top: 16px;
   padding-top: 12px;
@@ -2225,6 +2161,8 @@ a.k-series-row:hover {
 }
 .k-ptl-event {
   position: absolute;
+  z-index: 2;
+  pointer-events: none;
   border-left: 1px solid color-mix(in srgb, var(--c) 50%, transparent);
 }
 .k-ptl-event.is-top {
@@ -2254,8 +2192,59 @@ a.k-series-row:hover {
 .k-ptl-event.is-bottom::after {
   top: -6px;
 }
+.k-ptl-dot {
+  position: absolute;
+  z-index: 1;
+  top: -7px;
+  min-width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  padding: 0 4px;
+  border: 2px solid var(--k-surface);
+  border-radius: 9px;
+  background: var(--k-text-3);
+  color: var(--k-surface);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  cursor: pointer;
+}
+.k-ptl-dot:hover,
+.k-ptl-dot[aria-expanded='true'] {
+  background: var(--k-primary);
+}
+.k-deadline-process {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+.k-deadline-process legend {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.k-deadline-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+  align-items: center;
+  gap: 4px 12px;
+  padding: 4px 0;
+}
+@media (max-width: 600px) {
+  .k-deadline-step {
+    grid-template-columns: 1fr;
+  }
+}
+.k-deadline-warning {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #b45309;
+}
+[data-theme='dark'] .k-deadline-warning {
+  color: #fbbf24;
+}
 .k-ptl-text {
   position: absolute;
+  pointer-events: auto;
   left: 8px;
   width: 166px;
   font-size: 12px;

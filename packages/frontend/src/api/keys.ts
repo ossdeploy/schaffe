@@ -88,6 +88,11 @@ export const qk = {
     opened: ['bonus-goals', 'opened-periods'] as const,
     limit: (personId: string) => ['bonus-goals', 'limit', personId] as const,
   },
+  deadlines: {
+    all: ['deadlines'] as const,
+    mine: ['deadlines', 'mine'] as const,
+    plan: (period: number) => ['deadlines', 'plan', period] as const,
+  },
   positions: {
     all: ['positions'] as const,
     list: ['positions', 'list'] as const,

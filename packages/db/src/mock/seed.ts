@@ -14,6 +14,7 @@ import { MOCK_USERS } from '@schaffe/shared';
 import { type MockData, type MockEvent, type Timed, attributeDefinitionRows, generateMockData } from './generate.js';
 import { JOB_DESCRIPTIONS, JOB_TITLES, LEVEL_DESCRIPTIONS, UNIT_PURPOSES, WORKPLACES } from './data.js';
 import { seedBonusGoals } from './bonus-goals.js';
+import { seedDeadlines } from './deadlines.js';
 import { seedOkrs } from './okrs.js';
 import { type GrowthSeedStats, seedGrowthTalks } from './growth.js';
 import { seedPositions } from './positions.js';
@@ -153,6 +154,7 @@ export async function seedMock(knex: Knex): Promise<void> {
     okrs = await seedOkrs(trx, { today, demo: data.demo });
     bonusGoals = await seedBonusGoals(trx, { today, managerId: data.demo['manager@blackforest-sensors.example']!, hrAdmin: { id: hrAdminId, email: hrAdmin.email } });
     positions = await seedPositions(trx, { today, employeeId: data.demo['employee@blackforest-sensors.example']!, managerId: data.demo['manager@blackforest-sensors.example']!, hrAdmin: { id: hrAdminId, email: hrAdmin.email } });
+    await seedDeadlines(trx, { today });
     trainings = await seedTrainings(trx, { today, hrAdmin: { id: hrAdminId, email: hrAdmin.email } });
   });
   await knex.raw('analyze');

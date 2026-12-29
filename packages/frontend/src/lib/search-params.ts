@@ -240,12 +240,29 @@ export function validateLoginSearch(raw: Record<string, unknown>): LoginSearch {
   return out;
 }
 
-export type GrowthTab = 'my' | 'timeline' | 'team' | 'org';
+/** `/timeline` search params. */
+export interface TimelineSearch {
+  /** default: the current year */
+  year?: number;
+  /** day of the opened dot */
+  date?: string;
+}
+
+export function validateTimelineSearch(raw: Record<string, unknown>): TimelineSearch {
+  const out: TimelineSearch = {};
+  const year = posInt(raw.year);
+  if (year && year > 999 && year < 10_000) out.year = year;
+  const date = str(raw.date);
+  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) out.date = date;
+  return out;
+}
+
+export type GrowthTab = 'my' | 'team' | 'org';
 export type GrowthTeamFilter = 'all' | 'overdue' | 'none' | 'soon';
 
 /** `/growth-talks` search params. */
 export interface GrowthSearch {
-  /** default: timeline */
+  /** default: my talks, else my team, else the organisation */
   tab?: GrowthTab;
   /** team tab: include indirect reports */
   scope?: 'all';
@@ -263,7 +280,7 @@ export interface GrowthSearch {
 export function validateGrowthSearch(raw: Record<string, unknown>): GrowthSearch {
   const out: GrowthSearch = {};
   const tab = str(raw.tab);
-  if (tab === 'timeline' || tab === 'my' || tab === 'team' || tab === 'org') out.tab = tab;
+  if (tab === 'my' || tab === 'team' || tab === 'org') out.tab = tab;
   if (str(raw.scope) === 'all') out.scope = 'all';
   const f = str(raw.f);
   if (f === 'overdue' || f === 'none' || f === 'soon') out.f = f;

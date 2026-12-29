@@ -2,6 +2,10 @@
 
 Written by `pnpm commit`. A version here is published as an image only once it is tagged.
 
+## 0.5.0 (2026-12-30)
+
+- New, timeline: all deadlines of a person on one page, set by HR per level of the hierarchy
+
 ## 0.4.0 (2026-12-29)
 
 - New: the version is at the bottom of the sidebar, a click shows what changed

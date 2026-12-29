@@ -1,4 +1,4 @@
-import { AimOutlined, ApartmentOutlined, EnvironmentOutlined, FieldTimeOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, MessageOutlined, ReadOutlined, SafetyCertificateOutlined, SettingOutlined, SolutionOutlined, TeamOutlined, TrophyOutlined } from '@ant-design/icons';
+import { AimOutlined, ApartmentOutlined, CalendarOutlined, EnvironmentOutlined, FieldTimeOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, MessageOutlined, ReadOutlined, SafetyCertificateOutlined, SettingOutlined, SolutionOutlined, TeamOutlined, TrophyOutlined } from '@ant-design/icons';
 import type { FeatureKey } from '@schaffe/shared';
 import type { ReactNode } from 'react';
 
@@ -6,7 +6,7 @@ export interface NavItem {
   key: string;
   label: string;
   icon: ReactNode;
-  to: '/people' | '/org-units' | '/locations' | '/job-titles' | '/growth-talks' | '/admin/changes' | '/okrs' | '/goals' | '/positions' | '/trainings' | '/admin/point-in-time' | '/admin/access' | '/admin/rbac' | '/admin/settings';
+  to: '/people' | '/org-units' | '/locations' | '/job-titles' | '/timeline' | '/growth-talks' | '/admin/changes' | '/okrs' | '/goals' | '/positions' | '/trainings' | '/admin/point-in-time' | '/admin/access' | '/admin/rbac' | '/admin/settings';
   /** shown only while this feature is switched on */
   feature?: FeatureKey;
   /** shown to HR only */
@@ -21,6 +21,7 @@ export const NAV_ITEMS: NavItem[] = [
   { key: '/org-units', label: 'Org units', icon: <ApartmentOutlined />, to: '/org-units', group: 'Directory' },
   { key: '/locations', label: 'Locations', icon: <EnvironmentOutlined />, to: '/locations', group: 'Directory' },
   { key: '/job-titles', label: 'Job titles', icon: <IdcardOutlined />, to: '/job-titles', group: 'Directory', feature: 'job_titles' },
+  { key: '/timeline', label: 'Timeline', icon: <CalendarOutlined />, to: '/timeline', group: 'Development' },
   { key: '/growth-talks', label: 'Growth talks', icon: <MessageOutlined />, to: '/growth-talks', group: 'Development', feature: 'growth_talks' },
   { key: '/okrs', label: 'OKRs', icon: <AimOutlined />, to: '/okrs', group: 'Development', feature: 'okrs' },
   { key: '/goals', label: 'Goals', icon: <TrophyOutlined />, to: '/goals', group: 'Development', feature: 'goals' },

@@ -1,4 +1,4 @@
-import { AimOutlined, ApartmentOutlined, EnvironmentOutlined, BgColorsOutlined, EnterOutlined, FieldTimeOutlined, HistoryOutlined, IdcardOutlined, LoadingOutlined, MessageOutlined, ReadOutlined, SearchOutlined, SolutionOutlined, TeamOutlined, TrophyOutlined, UserOutlined } from '@ant-design/icons';
+import { AimOutlined, ApartmentOutlined, CalendarOutlined, EnvironmentOutlined, BgColorsOutlined, EnterOutlined, FieldTimeOutlined, HistoryOutlined, IdcardOutlined, LoadingOutlined, MessageOutlined, ReadOutlined, SearchOutlined, SolutionOutlined, TeamOutlined, TrophyOutlined, UserOutlined } from '@ant-design/icons';
 import { useNavigate } from '@tanstack/react-router';
 import { App, Modal } from 'antd';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -57,7 +57,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       { id: 'a:org', group: 'Quick actions', title: 'Go to Org units', subtitle: 'Graph and list', icon: <ApartmentOutlined />, run: go(() => void navigate({ to: '/org-units' })) },
       { id: 'a:locations', group: 'Quick actions', title: 'Go to locations', subtitle: 'Map, addresses, legal entities', icon: <EnvironmentOutlined />, run: go(() => void navigate({ to: '/locations' })) },
       { id: 'a:titles', feature: 'job_titles', group: 'Quick actions', title: 'Go to job titles', subtitle: 'What each job entails', icon: <IdcardOutlined />, run: go(() => void navigate({ to: '/job-titles' })) },
-      { id: 'a:growth', feature: 'growth_talks', group: 'Quick actions', title: 'Go to growth talks', subtitle: 'Due dates, my talks, team coverage', icon: <MessageOutlined />, run: go(() => void navigate({ to: '/growth-talks' })) },
+      { id: 'a:timeline', group: 'Quick actions', title: 'Go to timeline', subtitle: 'By when things have to be done', icon: <CalendarOutlined />, run: go(() => void navigate({ to: '/timeline' })) },
+      { id: 'a:growth', feature: 'growth_talks', group: 'Quick actions', title: 'Go to growth talks', subtitle: 'My talks, team coverage', icon: <MessageOutlined />, run: go(() => void navigate({ to: '/growth-talks' })) },
       { id: 'a:okrs', feature: 'okrs', group: 'Quick actions', title: 'Go to OKRs', subtitle: 'Company, units and people', icon: <AimOutlined />, run: go(() => void navigate({ to: '/okrs' })) },
       { id: 'a:goals', feature: 'goals', group: 'Quick actions', title: 'Go to goals', subtitle: 'Goals tied to the bonus', icon: <TrophyOutlined />, run: go(() => void navigate({ to: '/goals' })) },
       { id: 'a:positions', feature: 'positions', group: 'Quick actions', title: 'Go to open positions', subtitle: 'Jobs we want to fill', icon: <SolutionOutlined />, run: go(() => void navigate({ to: '/positions' })) },

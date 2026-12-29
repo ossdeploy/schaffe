@@ -9,7 +9,6 @@ import { growthTalksRoute } from '@/router';
 import { MyTalksTab } from './MyTalksTab';
 import { OrgTab } from './OrgTab';
 import { TeamTab } from './TeamTab';
-import { TimelineTab } from './TimelineTab';
 
 export default function GrowthTalksPage() {
   const search = growthTalksRoute.useSearch();
@@ -27,13 +26,12 @@ export default function GrowthTalksPage() {
   const update = (patch: Partial<GrowthSearch>) =>
     void navigate({ to: '/growth-talks', search: (prev) => validateGrowthSearch({ ...prev, ...patch }), replace: true });
 
-  // an HR account without a person has no due dates
-  const requested = search.tab ?? (isHr && !me.personId ? 'org' : 'timeline');
+  const fallback: GrowthTab = !hideMy && me?.personId ? 'my' : hasTeam ? 'team' : isHr ? 'org' : 'my';
+  const requested = search.tab ?? fallback;
   const hidden = (requested === 'my' && hideMy) || (requested === 'team' && !hasTeam && !coverage.isPending) || (requested === 'org' && !isHr);
-  const tab: GrowthTab = hidden ? 'timeline' : requested;
+  const tab: GrowthTab = hidden ? fallback : requested;
 
   const items = [
-    { key: 'timeline', label: 'Timeline' },
     ...(hideMy ? [] : [{ key: 'my', label: 'My talks' }]),
     ...(hasTeam || (requested === 'team' && coverage.isPending) ? [{ key: 'team', label: `My team${hasTeam ? ` · ${teamRows.filter((r) => r.depth === 1).length}` : ''}` }] : []),
     ...(isHr ? [{ key: 'org', label: 'Organisation' }] : []),
@@ -52,7 +50,6 @@ export default function GrowthTalksPage() {
         className="k-growth-tabs"
       />
       {tab === 'my' && <MyTalksTab personId={me?.personId ?? null} />}
-      {tab === 'timeline' && <TimelineTab personId={me?.personId ?? null} />}
       {tab === 'team' && <TeamTab rows={teamRows} loading={coverage.isPending} error={coverage.error} search={search} update={update} />}
       {tab === 'org' && isHr && <OrgTab search={search} update={update} />}
     </div>

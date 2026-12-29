@@ -4,6 +4,7 @@ import { App, Button, Card, Popconfirm, Segmented, Select, Space, Tag, Tooltip }
 import { useMemo, useState } from 'react';
 import type { BonusGoal } from '@schaffe/shared';
 import { useMe } from '@/api/auth';
+import { useMyDeadlines } from '@/api/deadlines';
 import { useFeatures } from '@/api/features';
 import { useAcknowledgeBonusGoals, useBonusGoals, useDeleteBonusGoal, useGoalPeriods, useGoalTalks, useNextGoalTalk, useOpenedPeriods, useOpenPeriod, useRemovePeriod } from '@/api/bonusGoals';
 import { useReports } from '@/api/reporting';
@@ -77,6 +78,7 @@ export default function GoalsPage() {
   const talksOn = useFeatures()('growth_talks') ?? false;
   const talks = useGoalTalks(period?.start.slice(0, 4), talksOn);
   const nextTalk = useNextGoalTalk(me?.personId, talksOn && scope === 'mine');
+  const setBy = useMyDeadlines(scope === 'mine').data?.find((d) => d.about === 'me' && d.step === 'goals_set' && d.due_on >= today);
   const openPeriod = useOpenPeriod();
   const removePeriod = useRemovePeriod();
   const acknowledge = useAcknowledgeBonusGoals();
@@ -192,7 +194,11 @@ export default function GoalsPage() {
               description={
                 <>
                   Your line manager has not set your goals yet. They will appear here once that is done.
-                  {nextTalk.data && (
+                  {setBy ? (
+                    <div>
+                      The goals for {setBy.period} are due by {fmtDate(setBy.due_on)}.
+                    </div>
+                  ) : nextTalk.data && (
                     <div>
                       Your {CADENCE_META[nextTalk.data.cadence!].label.toLowerCase()} talk is planned for{' '}
                       <Link to="/growth-talks/$talkId" params={{ talkId: nextTalk.data.id }} className="k-link">

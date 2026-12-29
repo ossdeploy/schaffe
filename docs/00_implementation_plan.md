@@ -890,5 +890,18 @@ people and org units are always on. All are on at first.
 ## 21. Deadlines of growth talks
 
 Computed in the frontend, nothing is stored: prep is due when it is shared (3 days before the talk), the host's summary 14 days after the talk (then the talk
-counts as overdue), the acknowledgement 14 days after completion, action items on their due date. The timeline shows one calendar year at a time, the current one first; a dot is a deadline, done or not;
-the opened day says what is due and when it was done. "Overdue" stands only in "My talks".
+counts as overdue), the acknowledgement 14 days after completion, action items on their due date. They are dots on `/timeline` (§22). "Overdue" stands only in "My talks".
+
+## 22. Company deadlines (`/timeline`)
+
+Migration `20261230000001_deadlines.ts`; steps and processes in `packages/shared/src/deadlines.ts`.
+
+- **`schaffe.deadlines`**: one row per `period` (the year it is about), `level` and `step`, with an optional start and a due date. **Level** = number of current solid reporting lines up to the
+  top: 0 has no manager. Evaluation goes top-down, so levels have different dates.
+- **Who sees what (RLS):** everyone the dates of their own level, line managers also those of the level below, HR all. Only HR writes. `api.my_deadlines()` says whether a date is about
+  the caller (`me`) or about their direct reports; the page then keeps the steps the caller has to do.
+- **Order:** a step before the previous one is due, a level before the one above is done, or too little time between two levels (`deadline_settings.buffer_days`, preset 14) gives HR
+  a warning in the dialog (`lib/deadlines.ts`) and is saved all the same. The database refuses only an end before its own start.
+- **Growth talks** have no order between levels.
+- Changes of deadlines are not in the change log.
+- The forms (evaluation, self-evaluation, proposals) do not exist yet: only their deadlines do.

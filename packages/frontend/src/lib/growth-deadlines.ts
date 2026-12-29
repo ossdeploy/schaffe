@@ -10,6 +10,8 @@ export interface Deadline {
   key: string;
   kind: 'prep' | 'talk' | 'summary' | 'ack' | 'item';
   talkId: string;
+  /** as the host of the talk, so for somebody else */
+  asHost: boolean;
   /** local calendar day, `YYYY-MM-DD` */
   day: string;
   label: string;
@@ -38,7 +40,7 @@ export function growthDeadlines(talks: DeadlineTalk[], items: GrowthActionItem[]
     const isPerson = t.person_id === me;
     const other = isPerson ? t.host_name : t.person_name;
     const add = (kind: Deadline['kind'], day: string, label: string, state: Deadline['state'], doneAt?: string | null) =>
-      out.push({ key: `${t.id}:${kind}`, kind, talkId: t.id, day, label, state, doneAt });
+      out.push({ key: `${t.id}:${kind}`, kind, talkId: t.id, asHost: !isPerson, day, label, state, doneAt });
 
     if (t.status === 'completed') {
       add('talk', localDay(new Date(t.scheduled_at)), `Talk with ${other}`, 'done');
@@ -64,8 +66,9 @@ export function growthDeadlines(talks: DeadlineTalk[], items: GrowthActionItem[]
       add('summary', day, `Write summary · ${other}`, open(day));
     }
   }
+  const hosted = new Set(talks.filter((t) => t.person_id !== me).map((t) => t.id));
   for (const i of items)
-    if (i.due_date) out.push({ key: i.id, kind: 'item', talkId: i.talk_id, day: i.due_date, label: i.title, state: i.status === 'done' ? 'done' : open(i.due_date), doneAt: i.done_at });
+    if (i.due_date) out.push({ key: i.id, kind: 'item', talkId: i.talk_id, asHost: hosted.has(i.talk_id), day: i.due_date, label: i.title, state: i.status === 'done' ? 'done' : open(i.due_date), doneAt: i.done_at });
 
   return out.sort((a, b) => a.day.localeCompare(b.day) || a.label.localeCompare(b.label));
 }
