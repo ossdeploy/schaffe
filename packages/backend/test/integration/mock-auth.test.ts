@@ -1,4 +1,4 @@
-/** Live stack (PostgREST on :6742 with `pnpm mock` data) + mock login, via app.inject. */
+/** Live stack (PostgREST with `pnpm mock:db` data) + mock login, via app.inject. */
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { signPostgrestJwt } from '../../src/lib/jwt.js';

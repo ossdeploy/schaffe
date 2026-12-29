@@ -25,7 +25,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       # Postgres and PostgREST with generated secrets and the demo data
-      - run: pnpm mock
+      - run: pnpm mock:db
       - run: pnpm --filter @schaffe/backend --filter @schaffe/mcp test
 
   package:

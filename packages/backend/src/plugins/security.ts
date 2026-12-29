@@ -12,7 +12,7 @@ import type { FastifyInstance } from 'fastify';
 import fp from 'fastify-plugin';
 import type { Env } from '../env.js';
 import { isHttps } from '../env.js';
-import { Authenticator, CSRF_HEADER, CSRF_HEADER_VALUE, SESSION_COOKIE } from '../lib/auth.js';
+import { Authenticator, CSRF_HEADER, CSRF_HEADER_VALUE } from '../lib/auth.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -42,7 +42,7 @@ export const securityPlugin = fp<{ env: Env; docsPrefix: string }>(async (app: F
 
     if (SAFE_METHODS.has(request.method)) return;
     if (Authenticator.bearerToken(request)) return;
-    const hasSessionCookie = Boolean(request.cookies[SESSION_COOKIE]);
+    const hasSessionCookie = Boolean(request.cookies[env.SESSION_COOKIE_NAME]);
     if (!hasSessionCookie && !request.url.startsWith('/api/auth/')) return;
     const header = request.headers[CSRF_HEADER];
     if (typeof header === 'string' && header.toLowerCase() === CSRF_HEADER_VALUE) return;

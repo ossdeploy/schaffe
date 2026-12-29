@@ -9,7 +9,6 @@
     "migrate:deploy": "tsx src/cli.ts migrate:deploy",
     "rollback": "tsx src/cli.ts rollback",
     "reset": "tsx src/cli.ts reset",
-    "seed:mock": "tsx src/cli.ts seed:mock",
     "reload": "tsx src/cli.ts reload",
     "mock": "tsx src/cli.ts mock",
     "jwt": "tsx src/cli.ts jwt",

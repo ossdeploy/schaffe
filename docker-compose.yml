@@ -1,17 +1,18 @@
 # Local dev stack. Run through the credentials helper so secrets come from ../credentials/.env.local:
 #   pnpm local:compose:up   /   pnpm local:compose:down
-name: schaffe-localhost
+# The mock stack is a second project from this file: pnpm with-mock pnpm local:compose:down
+name: ${SCHAFFE_STACK:-schaffe-localhost}
 
 services:
   postgres:
     image: postgres:18-alpine
-    container_name: schaffe-localhost-postgres
+    container_name: ${SCHAFFE_STACK:-schaffe-localhost}-postgres
     environment:
-      POSTGRES_DB: schaffe_localhost
+      POSTGRES_DB: ${SCHAFFE_DB:-schaffe_localhost}
       POSTGRES_USER: schaffe
       POSTGRES_PASSWORD: schaffe
     ports:
-      - "127.0.0.1:6741:5432"
+      - "127.0.0.1:${SCHAFFE_POSTGRES_PORT:-6741}:5432"
     volumes:
       # postgres 18 images keep PGDATA in /var/lib/postgresql/18/docker → mount the parent
       - schaffe_postgres_data:/var/lib/postgresql
@@ -24,13 +25,13 @@ services:
 
   postgrest:
     image: postgrest/postgrest:v13.0.7
-    container_name: schaffe-localhost-postgrest
+    container_name: ${SCHAFFE_STACK:-schaffe-localhost}-postgrest
     depends_on:
       postgres:
         condition: service_healthy
     environment:
       # schaffe_authenticator is created by the migrations; until then PostgREST keeps retrying.
-      PGRST_DB_URI: postgres://schaffe_authenticator:${SCHAFFE_AUTHENTICATOR_PASSWORD:?run pnpm local:credentials:init}@postgres:5432/schaffe_localhost
+      PGRST_DB_URI: postgres://schaffe_authenticator:${SCHAFFE_AUTHENTICATOR_PASSWORD:?run pnpm local:credentials:init}@postgres:5432/${SCHAFFE_DB:-schaffe_localhost}
       PGRST_DB_SCHEMAS: api
       PGRST_DB_ANON_ROLE: schaffe_anon
       PGRST_JWT_SECRET: ${PGRST_JWT_SECRET:?run pnpm local:credentials:init}
@@ -41,7 +42,7 @@ services:
       PGRST_SERVER_PORT: "3000"
       PGRST_LOG_LEVEL: warn
     ports:
-      - "127.0.0.1:6742:3000"
+      - "127.0.0.1:${SCHAFFE_POSTGREST_PORT:-6742}:3000"
     restart: unless-stopped
 
 volumes:

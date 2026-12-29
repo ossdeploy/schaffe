@@ -10,12 +10,22 @@ The single source of truth for architecture and contracts is [`docs/00_implement
 Requirements: Node ≥ 24, pnpm 10, Docker.
 
 ```sh
-pnpm install && pnpm mock && pnpm dev
+pnpm install
+pnpm mock   # demo data, http://localhost:6755
+pnpm dev    # your own data, http://localhost:6744
 ```
 
-`pnpm mock` creates `../credentials/` (never inside this repo), starts Postgres (`localhost:6741`) and PostgREST
-(`localhost:6742`), resets the database, runs the migrations and seeds the fictional **Nordlicht Group**
-(~900 people, ~80 org units). It is safe to run again at any time.
+Both create `../credentials/` (never inside this repo) if needed, start Postgres and PostgREST, run the migrations and
+then the app. They use separate containers, databases and ports, so they can run at the same time:
+
+| | `pnpm dev` | `pnpm mock` |
+|---|---|---|
+| App | http://localhost:6744 | http://localhost:6755 |
+| Backend / PostgREST / Postgres | 6743 / 6742 / 6741 | 6753 / 6752 / 6751 |
+| Database | `schaffe_localhost`, starts empty, never gets mock data | `schaffe_mock`, **erased and seeded again on every start** |
+
+The mock data is the fictional **Nordlicht Group** (~900 people, ~80 org units). To run any other script against the mock
+stack, put `pnpm with-mock` in front, e.g. `pnpm with-mock pnpm local:postgres:psql`.
 
 Demo users (mock login): `ceo@nordlicht.example`, `hr.admin@nordlicht.example` (HR, can edit),
 `manager@nordlicht.example`, `employee@nordlicht.example`.
@@ -24,11 +34,14 @@ Demo users (mock login): `ceo@nordlicht.example`, `hr.admin@nordlicht.example` (
 
 | script | does |
 |---|---|
-| `pnpm mock` | credentials init → compose up (wait healthy) → reset → migrate → seed → reload PostgREST |
-| `pnpm dev` / `build` / `lint` / `typecheck` | all packages |
+| `pnpm dev` | credentials init → compose up (wait healthy) → migrate → backend + frontend |
+| `pnpm mock` | the same on the mock stack, with reset and seed |
+| `pnpm mock:db` | only the mock database, without starting the app; needed once before the backend and MCP tests |
+| `pnpm with-mock <command>` | run a command against the mock stack |
+| `pnpm build` / `lint` / `typecheck` | all packages |
 | `pnpm local:credentials:init` / `:check` | create / verify `../credentials/**/.env.local` from the tracked `.env.example` files |
 | `pnpm local:compose:up` / `:down` / `:logs` | docker compose (secrets loaded from `../credentials/.env.local`) |
-| `pnpm local:postgres:migrate` / `:rollback` / `:reset` / `:seed` / `:psql` | database |
+| `pnpm local:postgres:migrate` / `:rollback` / `:reset` / `:psql` | database |
 | `pnpm local:postgrest:reload` | `NOTIFY pgrst, 'reload schema'` and wait until PostgREST is ready |
 | `pnpm local:jwt [role] [sub]` | print a PostgREST JWT, e.g. `curl -H "Authorization: Bearer $(pnpm -s local:jwt)" localhost:6742/people?limit=3` |
 | `pnpm mcp:stdio` | MCP server over stdio |

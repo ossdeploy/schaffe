@@ -58,28 +58,31 @@ keys whose example value is `__GENERATE__` with a random 48-char secret.
 
 ## 3. Ports (localhost)
 
-| service    | port |
-|------------|------|
-| postgres   | 6741 |
-| postgrest  | 6742 |
-| backend    | 6743 |
-| frontend   | 6744 (Vite proxies `/api` and `/mcp` → 6743) |
+| service    | `pnpm dev` | `pnpm mock` |
+|------------|------|------|
+| postgres   | 6741 | 6751 |
+| postgrest  | 6742 | 6752 |
+| backend    | 6743 | 6753 |
+| frontend (Vite proxies `/api` and `/mcp` to the backend) | 6744 | 6755 |
 
-Docker container names: `schaffe-localhost-postgres`, `schaffe-localhost-postgrest`.
-DB name `schaffe_localhost`, owner user `schaffe` / password `schaffe` (dev only).
+Two compose projects from one `docker-compose.yml`: `schaffe-localhost` (DB `schaffe_localhost`) and `schaffe-mock`
+(DB `schaffe_mock`); containers are named `<project>-postgres` and `<project>-postgrest`. `scripts/with-mock.sh` holds
+what differs. The backend and MCP tests use the mock stack. DB owner user `schaffe` / password `schaffe` (dev only).
 
 ## 4. Root scripts
 
 | script | does |
 |---|---|
-| `pnpm mock` | credentials:init (idempotent) → compose up (wait healthy) → reset schema → migrate → seed mock data → reload PostgREST schema cache |
-| `pnpm dev` | backend + frontend (+ MCP HTTP is mounted in backend) in parallel |
+| `pnpm dev` | credentials:init (idempotent) → compose up (wait healthy) → migrate → backend + frontend (+ MCP HTTP is mounted in backend) in parallel; never writes mock data |
+| `pnpm mock` | `pnpm mock:db`, then the same app on the mock stack |
+| `pnpm mock:db` | the mock stack only: compose up → reset schema → migrate → seed mock data → reload PostgREST schema cache |
+| `pnpm with-mock <command>` | run a command against the mock stack |
 | `pnpm build` / `pnpm lint` / `pnpm typecheck` | all packages |
 | `pnpm local:credentials:init` / `:check` | credentials |
 | `pnpm local:compose:up` / `:down` | docker |
 | `pnpm local:postgres:migrate` / `:reset` / `:psql` | db |
 | `pnpm mcp:stdio` | MCP server over stdio (for Claude Code / desktop) |
-| `pnpm local:postgres:rollback` / `:seed` / `pnpm local:postgrest:reload` | last migration batch / mock seed only / NOTIFY pgrst + wait ready |
+| `pnpm local:postgres:rollback` / `pnpm local:postgrest:reload` | last migration batch / NOTIFY pgrst + wait ready |
 | `pnpm local:jwt [role] [sub]` | print an HS256 PostgREST JWT (default `schaffe_employee`, sub = `employee@` demo user) |
 
 Root `.env.example` (→ `../credentials/.env.local`, used by compose and `@schaffe/db`): `DATABASE_URL`,

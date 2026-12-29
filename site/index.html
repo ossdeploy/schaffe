@@ -237,10 +237,10 @@
     <div class="wrap two-col">
       <div>
         <p class="eyebrow">Get started</p>
-        <h2>Run it locally in three commands</h2>
+        <h2>Run it locally in two commands</h2>
         <p>
           You need Node 24, pnpm 10 and Docker. <code>pnpm mock</code> starts Postgres and PostgREST,
-          runs the migrations and loads the demo company Nordlicht Group, so you can explore right away.
+          runs the migrations, loads the demo company Nordlicht Group and starts the app. <code>pnpm dev</code> does the same with an empty database for your own data, at port 6744.
         </p>
         <p class="muted">Demo logins: <code>ceo@</code>, <code>hr.admin@</code>, <code>manager@</code> and <code>employee@nordlicht.example</code>.</p>
         <div class="hero-cta">
@@ -252,10 +252,9 @@
           <div class="code-head">Quickstart <button class="copy" type="button" data-copy="c3">Copy</button></div>
 <pre id="c3"><span class="c-prompt">$</span> pnpm install
 <span class="c-prompt">$</span> pnpm mock
-<span class="c-prompt">$</span> pnpm dev
-<span class="c-cmt"># UI  → http://localhost:6744</span>
-<span class="c-cmt"># API → http://localhost:6743/api/docs</span>
-<span class="c-cmt"># MCP → http://localhost:6743/mcp  (or: pnpm mcp:stdio)</span></pre>
+<span class="c-cmt"># UI  → http://localhost:6755</span>
+<span class="c-cmt"># API → http://localhost:6753/api/docs</span>
+<span class="c-cmt"># MCP → http://localhost:6753/mcp  (or: pnpm with-mock pnpm -s mcp:stdio)</span></pre>
         </div>
         <p class="stack-line">Postgres 18 · PostgREST · Fastify · React 19 · TanStack · Ant Design · ECharts · MCP SDK</p>
       </div>

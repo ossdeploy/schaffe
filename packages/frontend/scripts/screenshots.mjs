@@ -1,5 +1,5 @@
-// Takes the README/docs screenshots with Playwright against a running dev server.
-//   pnpm --filter @schaffe/frontend screenshots            (BASE_URL defaults to http://localhost:6744)
+// Takes the README/docs screenshots with Playwright against a running `pnpm mock`.
+//   pnpm --filter @schaffe/frontend screenshots            (BASE_URL defaults to http://localhost:6755)
 // Env: BASE_URL, OUT_DIR (default ../../docs/screenshots), LOGIN_EMAIL (default hr.admin@nordlicht.example), ONLY (comma list)
 // Growth talk shots sign in as their own demo user (EMPLOYEE_EMAIL / MANAGER_EMAIL / HR_EMAIL; LOGIN_EMAIL is used for the rest).
 // Read-only: the script never writes data.
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const BASE = process.env.BASE_URL ?? 'http://localhost:6744';
+const BASE = process.env.BASE_URL ?? 'http://localhost:6755';
 const OUT = path.resolve(here, process.env.OUT_DIR ?? '../../../docs/screenshots');
 const EMAIL = process.env.LOGIN_EMAIL ?? 'hr.admin@nordlicht.example';
 const ONLY = process.env.ONLY?.split(',');

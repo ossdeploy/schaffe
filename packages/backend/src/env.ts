@@ -61,6 +61,7 @@ export const envSchema = z
     /** Accepted `aud`/`azp` of OIDC access tokens presented as Bearer (default: OIDC_CLIENT_ID). Comma separated. */
     OIDC_ACCESS_TOKEN_AUDIENCE: optionalString,
 
+    SESSION_COOKIE_NAME: withDefault('schaffe_session').pipe(z.string().regex(/^[\w-]+$/)),
     /** Sliding idle timeout of a session. */
     SESSION_IDLE_TTL_MINUTES: intWithDefault(8 * 60),
     /** Absolute lifetime of a session, regardless of activity. */

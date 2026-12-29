@@ -8,7 +8,7 @@ pnpm --filter @schaffe/frontend dev         # http://localhost:6744, proxies /ap
 pnpm --filter @schaffe/frontend typecheck
 pnpm --filter @schaffe/frontend lint
 pnpm --filter @schaffe/frontend build       # → dist/
-pnpm --filter @schaffe/frontend screenshots # Playwright → docs/screenshots/ (needs a running dev server)
+pnpm --filter @schaffe/frontend screenshots # Playwright → docs/screenshots/ (needs a running `pnpm mock`)
 ```
 
 ## Dev without the backend: `SCHAFFE_DEV_DIRECT=1`
@@ -16,8 +16,8 @@ pnpm --filter @schaffe/frontend screenshots # Playwright → docs/screenshots/ (
 When the BFF (`packages/backend`, port 6743) is not running, the SPA can talk to PostgREST directly:
 
 ```bash
-pnpm mock                                           # once: postgres + postgrest + mock data
-pnpm --filter @schaffe/frontend dev:direct          # = SCHAFFE_DEV_DIRECT=1 vite
+pnpm mock:db                                              # once: postgres + postgrest + mock data
+pnpm with-mock pnpm --filter @schaffe/frontend dev:direct # = SCHAFFE_DEV_DIRECT=1 vite, http://localhost:6755
 ```
 
 What it does (dev server only, `dev/direct.ts`, never in a build):
@@ -36,7 +36,7 @@ What it does (dev server only, `dev/direct.ts`, never in a build):
 
 ```
 index.html                  theme bootstrap (no flash), mounts src/main.tsx
-vite.config.ts              port 6744, proxy, dev-direct switch, manual chunks (antd / echarts)
+vite.config.ts              port 6744 (SCHAFFE_FRONTEND_PORT), proxy, dev-direct switch, manual chunks (antd / echarts)
 dev/direct.ts               SCHAFFE_DEV_DIRECT=1 proxy + auth stubs
 scripts/screenshots.mjs     Playwright screenshots (BASE_URL, OUT_DIR, LOGIN_EMAIL, PERSON_EMAIL, UNIT_CODE, ONLY,
                             EMPLOYEE_EMAIL / MANAGER_EMAIL / HR_EMAIL for the growth talk shots) — read-only

@@ -6,6 +6,7 @@ import { directProxy, directStubs, mintDevToken, POSTGREST_DIRECT_URL, repoRootF
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const BACKEND_URL = process.env.SCHAFFE_BACKEND_URL ?? 'http://127.0.0.1:6743';
+const PORT = Number(process.env.SCHAFFE_FRONTEND_PORT ?? 6744);
 
 export default defineConfig(({ command }) => {
   const plugins: PluginOption[] = [react()];
@@ -24,9 +25,11 @@ export default defineConfig(({ command }) => {
 
   return {
     plugins,
+    // `pnpm dev` and `pnpm mock` can run side by side
+    cacheDir: `node_modules/.vite/${PORT}`,
     resolve: { alias: { '@': path.resolve(here, 'src') } },
-    server: { port: 6744, strictPort: true, host: '127.0.0.1', proxy },
-    preview: { port: 6744, strictPort: true, proxy },
+    server: { port: PORT, strictPort: true, host: '127.0.0.1', proxy },
+    preview: { port: PORT, strictPort: true, proxy },
     build: {
       chunkSizeWarningLimit: 1600,
       rollupOptions: {

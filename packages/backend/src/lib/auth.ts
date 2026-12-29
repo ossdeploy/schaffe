@@ -15,7 +15,6 @@ import type { OidcService } from './oidc.js';
 import { effectiveRole, isAdmin, maySignIn, roleFromGroups } from './roles.js';
 import type { Session, SessionStore } from './sessions.js';
 
-export const SESSION_COOKIE = 'schaffe_session';
 export const OIDC_TX_COOKIE = 'schaffe_oidc';
 export const CSRF_HEADER = 'x-requested-with';
 export const CSRF_HEADER_VALUE = 'schaffe';
@@ -71,16 +70,16 @@ export class Authenticator {
   }
 
   setSessionCookie(reply: FastifyReply, token: string): void {
-    reply.setCookie(SESSION_COOKIE, token, this.cookieOptions(this.env.SESSION_MAX_AGE_HOURS * 3600));
+    reply.setCookie(this.env.SESSION_COOKIE_NAME, token, this.cookieOptions(this.env.SESSION_MAX_AGE_HOURS * 3600));
   }
 
   clearSessionCookie(reply: FastifyReply): void {
-    reply.clearCookie(SESSION_COOKIE, { path: '/', httpOnly: true, sameSite: 'lax', secure: isHttps(this.env) });
+    reply.clearCookie(this.env.SESSION_COOKIE_NAME, { path: '/', httpOnly: true, sameSite: 'lax', secure: isHttps(this.env) });
   }
 
   /** Unsigned session token from the cookie, or null. */
   sessionToken(request: FastifyRequest): string | null {
-    const raw = request.cookies[SESSION_COOKIE];
+    const raw = request.cookies[this.env.SESSION_COOKIE_NAME];
     if (!raw) return null;
     const unsigned = request.unsignCookie(raw);
     return unsigned.valid && unsigned.value ? unsigned.value : null;

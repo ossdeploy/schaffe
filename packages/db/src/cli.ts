@@ -5,14 +5,14 @@
  *   migrate:deploy  the same without waiting for PostgREST (container image: PostgREST starts after the migrations)
  *   rollback     roll back the last migration batch
  *   reset        drop the schaffe/api/audit/app_private schemas, then migrate
- *   seed:mock    insert the Nordlicht Group mock data (expects freshly migrated, empty tables)
  *   reload       NOTIFY pgrst 'reload schema' and wait until PostgREST serves the api
- *   mock         wait for postgres → reset → migrate → seed:mock → reload (what `pnpm mock` runs)
+ *   mock         wait for postgres → reset → migrate → insert the Nordlicht Group mock data → reload (`pnpm mock:db`);
+ *                refuses every database but schaffe_mock
  *   jwt [role] [sub]   print an HS256 JWT for PostgREST (default schaffe_employee, sub = employee@ demo user)
  */
 import type { Knex } from 'knex';
 import { MOCK_USERS, schaffeRoleSchema } from '@schaffe/shared';
-import { jwtSecret } from './env.js';
+import { databaseUrl, jwtSecret } from './env.js';
 import { signPostgrestJwt } from './jwt.js';
 import { createKnex, migrationConfig } from './knex.js';
 import { reloadPostgrest } from './postgrest.js';
@@ -90,14 +90,10 @@ async function main(): Promise<void> {
         await migrate(knex);
         await reloadPostgrest(knex);
       });
-    case 'seed:mock':
-      return withKnex(async (knex) => {
-        await seedMock(knex);
-        await knex.raw(`notify pgrst, 'reload schema'`);
-      });
     case 'reload':
       return withKnex(reloadPostgrest);
     case 'mock':
+      if (new URL(databaseUrl()).pathname !== '/schaffe_mock') throw new Error('mock erases the database, so it only runs on schaffe_mock. Use `pnpm mock:db`.');
       return withKnex(async (knex) => {
         await waitForPostgres(knex);
         await resetDatabase(knex);
@@ -109,7 +105,7 @@ async function main(): Promise<void> {
     case 'jwt':
       return jwt(args);
     default:
-      throw new Error('Usage: cli.ts <migrate|migrate:deploy|rollback|reset|seed:mock|reload|mock|jwt [role] [sub]>');
+      throw new Error('Usage: cli.ts <migrate|migrate:deploy|rollback|reset|reload|mock|jwt [role] [sub]>');
   }
 }
 

@@ -2,7 +2,7 @@
 export function requireEnv(name: string): string {
   const value = process.env[name];
   if (!value || value.trim() === '') {
-    throw new Error(`${name} is not set. Run through the root scripts (e.g. \`pnpm mock\`), which load ../credentials/.env.local.`);
+    throw new Error(`${name} is not set. Run through the root scripts (e.g. \`pnpm local:postgres:migrate\`), which load ../credentials/.env.local.`);
   }
   return value;
 }
@@ -12,4 +12,4 @@ export const postgrestUrl = (): string => process.env.POSTGREST_URL || 'http://l
 export const jwtSecret = (): string => requireEnv('PGRST_JWT_SECRET');
 export const authenticatorPassword = (): string => requireEnv('SCHAFFE_AUTHENTICATOR_PASSWORD');
 
-export const POSTGREST_CONTAINER = 'schaffe-localhost-postgrest';
+export const POSTGREST_CONTAINER = `${process.env.SCHAFFE_STACK || 'schaffe-localhost'}-postgrest`;

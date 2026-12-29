@@ -104,7 +104,7 @@ pnpm --filter @schaffe/mcp build      # tsc → dist (exports "." and "./http")
 pnpm --filter @schaffe/mcp typecheck
 pnpm --filter @schaffe/mcp lint
 pnpm --filter @schaffe/mcp stdio      # needs the env (use root `pnpm -s mcp:stdio`)
-pnpm --filter @schaffe/mcp test       # integration tests against the running local stack (pnpm mock)
+pnpm --filter @schaffe/mcp test       # integration tests against the running mock stack (pnpm mock:db)
 ```
 
 `test` loads `../credentials/packages/mcp/.env.local`, spawns the stdio server via the root

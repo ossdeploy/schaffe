@@ -1,5 +1,5 @@
 /**
- * Integration tests against the live local stack (PostgREST on POSTGREST_URL, seeded with `pnpm mock`).
+ * Integration tests against the live mock stack (PostgREST on POSTGREST_URL, seeded with `pnpm mock:db`).
  * Run with `pnpm --filter @schaffe/mcp test` (loads ../credentials/packages/mcp/.env.local).
  */
 import http from 'node:http';
@@ -315,7 +315,7 @@ describe('streamable HTTP handler (stateless, per-request token)', () => {
   beforeAll(async () => {
     if (!secret || !postgrestUrl) throw new Error('POSTGREST_URL / PGRST_JWT_SECRET missing — run via `pnpm test`');
     const [employee] = await serviceGet<Array<{ id: string }>>('/people?email=eq.employee@nordlicht.example&select=id');
-    if (!employee) throw new Error('demo user employee@nordlicht.example missing — run `pnpm mock`');
+    if (!employee) throw new Error('demo user employee@nordlicht.example missing — run `pnpm mock:db`');
     employeeId = employee.id;
     const handler = createMcpHttpHandler({ postgrestUrl });
     httpServer = http.createServer((req, res) => {

@@ -105,7 +105,7 @@ export async function seedMock(knex: Knex): Promise<void> {
   const started = Date.now();
   const existing = await knex('schaffe.people').count<{ count: string }[]>({ count: '*' });
   if (Number(existing[0]?.count ?? 0) > 0) {
-    throw new Error('schaffe.people is not empty — run `pnpm mock` (resets the database) instead of seed:mock.');
+    throw new Error('schaffe.people is not empty — run `pnpm mock:db`, which resets the mock database first.');
   }
   const { rows } = (await knex.raw(`select current_date::text as today`)) as { rows: { today: string }[] };
   const today = rows[0]!.today;
