@@ -13,6 +13,7 @@ import GoalsPage from './app/goals/page';
 import OkrsPage from './app/okrs/page';
 import OkrPage from './app/okrs/[okrId]/page';
 import PointInTimePage from './app/point-in-time/page';
+import RbacPage from './app/rbac/page';
 import RetentionPage from './app/retention/page';
 import PositionsPage from './app/positions/page';
 import PositionPage from './app/positions/[positionId]/page';
@@ -107,6 +108,12 @@ const accessRoute = createRoute({
   component: AccessPage,
 });
 
+const rbacRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/rbac',
+  component: RbacPage,
+});
+
 const retentionRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/retention',
@@ -164,7 +171,7 @@ export const positionRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([indexRoute, peopleRoute, personRoute, orgUnitsRoute, orgUnitRoute, growthTalksRoute, growthTalkRoute, changesRoute, accessRoute, retentionRoute, goalsRoute, oldOkrRoute, okrsRoute, okrRoute, positionsRoute, positionRoute, pointInTimeRoute]),
+  appRoute.addChildren([indexRoute, peopleRoute, personRoute, orgUnitsRoute, orgUnitRoute, growthTalksRoute, growthTalkRoute, changesRoute, accessRoute, rbacRoute, retentionRoute, goalsRoute, oldOkrRoute, okrsRoute, okrRoute, positionsRoute, positionRoute, pointInTimeRoute]),
 ]);
 
 export const router = createRouter({

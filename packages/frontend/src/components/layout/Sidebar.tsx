@@ -34,11 +34,12 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: Props) {
       i.label
     );
   const groupItems = (g: 'Directory' | 'Development' | 'Administration') =>
-    NAV_ITEMS.filter((i) => i.group === g && (!i.hr || me?.role === 'schaffe_hr')).map((i) => ({
+    NAV_ITEMS.filter((i) => i.group === g && (i.admin ? me?.isAdmin : data && (!i.hr || me?.role === 'schaffe_hr'))).map((i) => ({
       key: i.key,
       icon: collapsed && i.key === '/growth-talks' && badge > 0 ? <Badge dot offset={[2, 2]}>{i.icon}</Badge> : i.icon,
       label: label(i),
     }));
+  const administration = groupItems('Administration');
   const items: MenuProps['items'] = [
     ...(data
       ? [
@@ -46,7 +47,7 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: Props) {
           { type: 'group' as const, label: collapsed ? null : 'Development', children: groupItems('Development') },
         ]
       : []),
-    ...(me?.isAdmin ? [{ type: 'group' as const, label: collapsed ? null : 'Administration', children: groupItems('Administration') }] : []),
+    ...(administration.length > 0 ? [{ type: 'group' as const, label: collapsed ? null : 'Administration', children: administration }] : []),
   ];
 
   return (

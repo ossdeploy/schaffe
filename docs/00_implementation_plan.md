@@ -332,8 +332,8 @@ Ant Design 6, light + dark theme toggle, echarts for all charts. Routes:
 - `/org-units/$orgUnitId` — details, parents (multiple), children, lead, members table,
   sub-graph, headcount chart, history.
 - Ctrl+K / Cmd+K command palette (global) using `api.search` RPC + quick navigation.
-- Sidebar nav: Directory (People, Org units, Open positions, Change log, Point in time and Retention for HR), Development (Growth talks,
-  OKRs, Goals), Administration (Access, admins only).
+- Sidebar nav: Directory (People, Org units, Open positions), Development (Growth talks,
+  OKRs, Goals), Administration (Change log; HR: Point in time, Retention; admins: Access and RBAC, a description of roles, rights and scopes kept by hand).
 - `/changes` (change log): global `api.change_log` timeline (the `ChangeHistory` component with `showSubject`: each
   entry names its person / unit; transactions are split per subject), area filter `?area=people|org|growth|okrs|goals|positions`
   (default directory = all non-growth tables). Visibility is the DB's (growth rows: HR and the actor only). Ctrl+K action
