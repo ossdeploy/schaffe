@@ -66,6 +66,8 @@ export const personSchema = personBaseSchema.extend({
   direct_report_count: z.number().int(),
   /** days since start_date (until end_date if left), 0 while preboarding */
   tenure_days: z.number().int(),
+  /** absent today; reason and dates are confidential */
+  out_of_office: z.boolean(),
 });
 export type Person = z.infer<typeof personSchema>;
 

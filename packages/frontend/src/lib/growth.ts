@@ -40,19 +40,10 @@ export const RELATION_LABEL: Record<GrowthTalkRelation, string> = {
   hr: 'HR access',
 };
 
-export const MOODS = [
-  { value: 1, label: 'Drained', color: '#ef4444' },
-  { value: 2, label: 'Low', color: '#f97316' },
-  { value: 3, label: 'Okay', color: '#eab308' },
-  { value: 4, label: 'Good', color: '#22c55e' },
-  { value: 5, label: 'Great', color: '#10b981' },
-] as const;
-export const moodMeta = (v: number | null | undefined) => MOODS.find((m) => m.value === v);
-
 /** Chart colours for talk outcomes per theme (validated for CVD separation; cancelled is deliberately neutral). */
 export const GROWTH_CHART = {
-  light: { completed: '#059669', missed: '#f59e0b', cancelled: '#a1a1aa', scheduled: '#6366f1', mood: '#db2777', overdue: '#e11d48', none: '#d4d4d8' },
-  dark: { completed: '#10b981', missed: '#d97706', cancelled: '#71717a', scheduled: '#818cf8', mood: '#f472b6', overdue: '#fb7185', none: '#3f3f46' },
+  light: { completed: '#059669', missed: '#f59e0b', cancelled: '#a1a1aa', scheduled: '#6366f1', overdue: '#e11d48', none: '#d4d4d8' },
+  dark: { completed: '#10b981', missed: '#d97706', cancelled: '#71717a', scheduled: '#818cf8', overdue: '#fb7185', none: '#3f3f46' },
 };
 
 export const FIELD_LABEL: Record<GrowthTalkTextField, string> = {

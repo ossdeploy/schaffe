@@ -22,7 +22,7 @@ import TrainingPage from './app/trainings/[trainingId]/page';
 import { hasDataAccess, useMe } from './api/auth';
 import { RequireAuth } from './components/auth/RequireAuth';
 import Shell from './components/layout/Shell';
-import { validateChangesSearch, validateGoalsSearch, validateGrowthSearch, validateLoginSearch, validateOkrsSearch, validateOrgUnitsSearch, validatePeopleSearch, validatePointInTimeSearch, validatePositionsSearch, validateTrainingsSearch } from './lib/search-params';
+import { validateChangesSearch, validateGoalsSearch, validateGrowthSearch, validateLoginSearch, validateOkrsSearch, validateOrgUnitsSearch, validatePeopleSearch, validatePersonSearch, validatePointInTimeSearch, validatePositionsSearch, validateTrainingsSearch } from './lib/search-params';
 
 const rootRoute = createRootRoute({
   component: Outlet,
@@ -68,6 +68,7 @@ export const peopleRoute = createRoute({
 export const personRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/people/$personId',
+  validateSearch: validatePersonSearch,
   component: PersonPage,
 });
 

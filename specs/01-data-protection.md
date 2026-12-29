@@ -18,7 +18,7 @@ not replace it: it must itself meet Art. 5, 6 and 9 GDPR (CJEU C-65/23).
 |---|---|---|
 | Directory, org chart, reporting lines | name, work contact, job title, unit, manager, location | Art. 6(1)(b) or (f) |
 | Personnel administration | start and end date, leaving reason, worker type, attributes | Art. 6(1)(b), (c) |
-| Growth talks | preparation, notes, summary, mood, action items | Art. 6(1)(b) or (f); mood only voluntarily |
+| Growth talks | preparation, notes, summary, action items | Art. 6(1)(b) or (f) |
 | OKRs | objectives, key results and confidence of people and units | Art. 6(1)(b) or (f) |
 | Goals tied to the bonus | goals, weight, achievement, acknowledgement, maximum achievement | Art. 6(1)(b) |
 | Trainings | which training until when, completed when, attempts and scores | Art. 6(1)(c) where a law requires the instruction (e.g. § 12 ArbSchG), otherwise (b) or (f) |
@@ -31,9 +31,9 @@ not replace it: it must itself meet Art. 5, 6 and 9 GDPR (CJEU C-65/23).
 |---|---|---|
 | DP-1 | The controller must keep a register of processing activities (Art. 30). Section 2 is the input for it | Operator |
 | DP-2 | Hosting by a third party needs a processing agreement (Art. 28) that names all subprocessors | Operator |
-| DP-3 | A data protection impact assessment (Art. 35) must be considered before go-live; growth talks with mood ratings and performance goals about employees are a strong reason for one | Operator |
+| DP-3 | A data protection impact assessment (Art. 35) must be considered before go-live; growth talks and performance goals about employees are a strong reason for one | Operator |
 | DP-4 | Only data needed for the purpose is stored and shown (Art. 5(1)(c), Art. 25) | Partial: the database decides per row for growth talks, goals and positions. The directory shows too much, see ACC-3 |
-| DP-5 | Special categories (Art. 9), e.g. health, religion or union membership, must not be stored | Operator: free text and self-defined attributes cannot prevent it. "Mood" is a work rating, but answers may reveal health |
+| DP-5 | Special categories (Art. 9), e.g. health, religion or union membership, must not be stored | Operator: free text and self-defined attributes cannot prevent it. Pregnancy and illness are health data: record such absences as `out_of_office`, which has no reason |
 | DP-6 | Employees must be informed before their data is processed (Art. 13, 14). That includes the change log and the visibility of each area | Operator |
 | DP-7 | The software sends no personal data to third parties on its own | Done: no telemetry; the browser loads nothing from other hosts (Content-Security-Policy, `plugins/frontend.ts`). Exception by HR's choice: the job board feeds with title, description and contact e-mail. The hiring manager is not in them |
 | DP-8 | Transfers outside the EU need a basis (Art. 44 ff.) | Operator: depends on the host and on the AI assistant connected through MCP |

@@ -11,7 +11,7 @@ Proposal for Germany. Each period must be confirmed by the employer. Periods for
 | Payroll account | 6 years | § 41(1) EStG. Not stored in Schaffe |
 | Accounting vouchers | 8 years | § 147 AO, § 257 HGB, shortened from 10 years in 2025. Not stored in Schaffe |
 | Master data, memberships, reporting lines of people who left | 3 years after the end of the year they left | regular limitation period, §§ 195, 199 BGB |
-| Growth talks, notes, mood, personal OKRs, goals | at the latest when the person leaves, unless there is a dispute | purpose ends |
+| Growth talks, notes, personal OKRs, goals | at the latest when the person leaves, unless there is a dispute | purpose ends |
 | Trainings: attempts and results | with the master data. They are deleted with the person; there is no period of their own | evidence towards authorities and insurers |
 | Data of rejected applicants | about 6 months after the rejection | § 15(4) AGG, § 61b ArbGG. Schaffe stores no applicants |
 | Sessions | on expiry | done automatically, every 15 minutes |

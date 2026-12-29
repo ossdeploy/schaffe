@@ -16,7 +16,7 @@
 |---|---|---|
 | ACC-1 | Rights are enforced in the database, not only in the user interface | Done: row level security on every table in `schaffe`; the API runs under the role of the user |
 | ACC-2 | Administrators of the platform have no access to HR data by default | Done: role `schaffe_admin`; granting oneself a role is logged. Operators of the database can still read it |
-| ACC-3 | Employees see only the data of colleagues they need for their work | **Open.** Every employee can read through the API: leaving dates and reasons, all attributes (seniority, employment level, security clearance), people who left, and the change log of the directory |
+| ACC-3 | Employees see only the data of colleagues they need for their work | **Open.** Every employee can read through the API: leaving dates and reasons, all attributes (seniority, employment level, security clearance), people who left, and the change log of the directory. Exceptions since 2026-12-29, also in the change log (`20261002000001_planned_changes.ts`): planned changes (future records, end of a running record, last day), absences and their reason, retirement date and leaving reason are visible only to the person, the line managers above them, direct and transitive, and HR. Colleagues only see "Out of office" while somebody is absent, whatever the reason |
 | ACC-4 | Preparation for a talk is visible to its author only until 3 days before the talk | **Partial**: the talk itself hides it, but HR can read it in the change log. Checked on 2026-12-28 with the demo data: 10 upcoming talks |
 | ACC-5 | Rights end with the employment | Partial: sign-in ends when the account is removed at the identity provider; a running session lasts up to 7 days. Role grants must be removed by hand |
 | ACC-6 | Rights are reviewed regularly, at least once a year | Operator: page "Access" lists all grants |
@@ -28,7 +28,7 @@
 | SEC-11 | Uploaded training courses cannot act as the user | Done: they run on a host name of their own, without access to session or API; tests in `trainings.test.ts`. Limit: results come from the browser and can be forged by the person concerned |
 | SEC-6 | No secrets in the repository or in logs | Done: credentials directory outside the repository; the log hides tokens and cookies |
 | SEC-7 | Containers run without root and with a read-only file system | Done: `deploy/` |
-| SEC-8 | The demo sign-in is never active in production | Operator: `AUTH_MODE=mock` is the default of the backend. The packages in `deploy/` set `oidc` |
+| SEC-8 | The demo sign-in is never active in production | Done: `oidc` is the default of the backend, only `pnpm mock` sets `AUTH_MODE=mock` |
 | SEC-9 | Known vulnerabilities are found and fixed | Open: no dependency or image scan in CI |
 | SEC-10 | Public endpoints reveal no internal data | Done: only sign-in, health, API description and job board feeds need no sign-in. The feeds contain open positions that HR selected |
 

@@ -38,6 +38,7 @@ schaffe/
     packages/backend/.env.local
     packages/mcp/.env.local
     .env.local                    ← used by docker compose (postgres/postgrest)
+  logs/dev/  logs/mock/           ← output of `pnpm dev` / `pnpm mock`, one file per start (scripts/with-log.sh)
   src/                            ← repo root (pnpm-workspace.yaml lives here)
     package.json  pnpm-workspace.yaml  docker-compose.yml  tsconfig.base.json  .gitignore  README.md
     .env.example                  ← tracked templates next to where the env file "would" live
@@ -224,8 +225,8 @@ Fictional enterprise **"Nordlicht Group"** (~900 people, ~80 org units):
 
 Fastify on 6743. Env (`../credentials/packages/backend/.env.local`):
 `DATABASE_URL`, `POSTGREST_URL`, `PGRST_JWT_SECRET`, `SESSION_SECRET`, `PUBLIC_BASE_URL`
-(http://localhost:6744), `AUTH_MODE` (`oidc|mock`, default `mock` in example),
-`OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_SCOPES` (default `openid profile email`),
+(http://localhost:6744), `AUTH_MODE` (`oidc|mock`, default `oidc`; `pnpm mock` sets `mock`),
+`OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` (unset: public client, PKCE only), `OIDC_SCOPES` (default `openid profile email`),
 `OIDC_DISPLAY_NAME` (default `OSS Deploy`), `OIDC_GROUPS_CLAIM` (default `groups`),
 `OIDC_GROUP_HR` (default `schaffe-hr`), `OIDC_GROUPS_ADMIN` (default `tenant_owner,tenant_contributor`),
 `OIDC_GROUP_MEMBER` (default `tenant_member`), `OIDC_GROUPS_ALLOWED` (default empty = everyone), `OIDC_CALLBACK_PATH` (default `/api/auth/callback`), `SCORM_BASE_URL` (§18).
@@ -281,7 +282,7 @@ only counts while the user is an admin. `OIDC_GROUPS_ALLOWED` limits who may sig
   (`/…`, no `//`, no `\`, no control chars/whitespace), otherwise `/`.
 - Callback failures redirect to `${PUBLIC_BASE_URL}/login?error=<login_expired|idp_error|login_failed|not_allowed|not_enabled>`.
   Login transaction (state, nonce, PKCE verifier, returnTo) = signed httpOnly cookie `schaffe_oidc`, Path = callback path, 10 min.
-  Token endpoint auth: client_secret_post. Claims: id_token merged with UserInfo (UserInfo wins).
+  Token endpoint auth: client_secret_post, none for a public client. Claims: id_token merged with UserInfo (UserInfo wins).
 - `POST /api/auth/mock-login {email, returnTo?}` → `{ me, returnTo }` (+ session cookie); 400 unknown e-mail, 404 in oidc mode.
   Mock sessions have `sub = "mock:<email>"`.
 - `POST /api/auth/logout` → `{ redirectUrl }`: oidc → `end_session_endpoint?post_logout_redirect_uri=${PUBLIC_BASE_URL}/login&client_id&id_token_hint`;
@@ -321,7 +322,7 @@ PostgREST (API first), never directly to SQL. Tools (zod input schemas, read-onl
 
 Vite on 6744, proxy `/api` + `/mcp` → 6743. All data via TanStack Query hitting `/api/rest/...`.
 Ant Design 6, light + dark theme toggle, echarts for all charts. Routes:
-- `/login` — "Sign in with {displayName}" (oidc) or demo-user cards (mock)
+- `/login` — oidc: with `returnTo` straight to the IdP, after a logout or an error "Sign in with {displayName}"; mock: demo-user cards
 - `/` → redirect `/people`
 - `/people` — global directory: KPI tiles (active, contractors, preboarding, leaving), headcount
   timeline chart (echarts) or, on switch, a map of people per country, filter bar (search, status, worker type, org unit, location), table
@@ -640,7 +641,7 @@ children). The service role sees public goals only; over HTTP the user's token d
   description, parent and children, shares, edit / delete.
 - Person profile: "Goals" card (visible goals whose period contains today, only if any). Ctrl+K "Go to goals".
   "My team" = `my_access = manager`, or unit goals with `my_access = owner` (decided by the database).
-- Change log: area `goals`, goal rows described in sentences. Screenshots `goals.png`, `goal.png`.
+- Change log: area `goals`, goal rows described in sentences. Screenshots `okrs.png`, `okr.png`.
 
 ### Implementation notes (goals DB — binding for MCP / frontend)
 
@@ -752,6 +753,29 @@ Not in scope: calculation of the payment, locking after payout, reminders, an MC
 
 Migration `20260801000001_rename_okrs_weights.ts`; breaking for API clients (`/api/rest/goals` is gone). `goal_period` is shared by both and keeps its
 name. The change log is append-only: older entries keep `goals`, `goal_key_results`, `goal_shares` and `goal_id`, so readers must accept both.
+
+## 15. Growth talks without mood
+
+Migration `20260901000001_drop_talk_mood.ts` removes the self-rated mood of §10: `growth_talks.mood` and `growth_talk_stats().avg_mood` are gone
+(breaking for API clients) and the ratings are deleted. `20260901000002_erase_mood_from_change_log.ts` also erases
+the values from the change log, a one-off exception to append-only: every entry stays, and `changed_fields` may still name `mood`.
+
+## 16. Timeline of a person
+
+Migration `20261001000001_leave_and_retirement.ts`; no new tables, the timeline is built from dated records (`lib/timeline.ts`).
+
+- Attributes: `employment_level` (percent), `parental_leave` (true from the first to the last day), `retirement_date` (planned). HR records them through
+  `/api/rest/person_attributes`. Their keys are fixed: the timeline and the access rule refer to them.
+- `out_of_office` (true from the first to the last day) is for every absence that is no parental leave; it never has a reason.
+- **Read** (migration `20261002000001_planned_changes.ts`): the person, the current solid managers above them, direct and transitive, and HR see
+  everything. Colleagues and the service role see neither absences, retirement date and leaving reason nor planned changes.
+- `api.people.out_of_office`: absent today, for whatever reason; the only thing colleagues see of an absence.
+- **Planned changes**: records with a future `valid_from` (unless they start with the employment), a `valid_to` or `end_date` that has not passed
+  (null, status `active` instead of `leaving`), change-log entries with such dates.
+- The views `people`, `memberships`, `reporting_lines` and `person_attributes` are therefore written through `schaffe.write_through_view()`; they do not
+  support upserts (`on_conflict`).
+- `/people/$personId?tab=timeline`: one line with start, capacity, primary unit and solid manager changes, leaving and retirement date annotated above and below, leave marked on the line; the same events as a
+  table. What lies after today is marked as planned (muted, dashed line, hollow dots, label). Other memberships and dotted lines stay on the Organisation tab.
 
 ## 17. Retention and erasure
 

@@ -94,7 +94,7 @@ const sectionSchema = z.object({
 });
 
 const talkContentSchema = growthTalkSchema
-  .pick({ my_relation: true, prep_shared_at: true, summary: true, mood: true })
+  .pick({ my_relation: true, prep_shared_at: true, summary: true })
   .extend({ sections: z.array(sectionSchema) });
 
 const coverageRowSchema = growthCoverageRowSchema.omit({ primary_org_unit_id: true, manager_id: true, host_id: true });
@@ -195,7 +195,7 @@ export function registerGrowthTools(server: McpServer, pg: PostgrestClient, { re
       description:
         'One growth talk by talk_id (from list_growth_talks, growth_talk_coverage.next_talk_id or list_action_items): metadata ' +
         '(person, host, date, status, overdue, cadence, template) and its action items. The CONTENT — per template section the ' +
-        "person's prep, the host's prep and the shared notes, plus summary and the person's mood (1-5) — is included only if the " +
+        "person's prep, the host's prep and the shared notes, plus the summary — is included only if the " +
         "caller's token may read it (the person, the host, the person's current solid manager, HR). Otherwise content is null and " +
         'content_visible=false with a note; do not speculate about what the content says. Prep of the other party stays hidden until ' +
         'prep_shared_at (3 days before the talk). ' +
@@ -254,7 +254,6 @@ export function registerGrowthTools(server: McpServer, pg: PostgrestClient, { re
           my_relation: full.my_relation,
           prep_shared_at: full.prep_shared_at,
           summary: full.summary,
-          mood: full.mood,
           sections: sections
             .map((s) => ({
               ...s,
@@ -273,7 +272,7 @@ export function registerGrowthTools(server: McpServer, pg: PostgrestClient, { re
           ? hiddenPrep
             ? `Some preparation is not shared yet (visible to all participants from ${full?.prep_shared_at}).`
             : null
-          : 'Content not visible to this caller (only the person, the host, their manager and HR may read prep, notes, summary and mood); metadata and action item titles only.',
+          : 'Content not visible to this caller (only the person, the host, their manager and HR may read prep, notes and summary); metadata and action item titles only.',
         content,
         action_items: items.map((i) => {
           const row: z.infer<typeof talkActionItemSchema> = project(talkActionItemSchema.omit({ details: true }), i);
@@ -350,8 +349,7 @@ export function registerGrowthTools(server: McpServer, pg: PostgrestClient, { re
     {
       title: 'Growth talk statistics',
       description:
-        'Monthly growth talk counts (by month of the scheduled date, oldest first): completed, cancelled, missed, still scheduled, and ' +
-        'the average mood of completed talks (null for the service role and, for non-HR callers, months with < 3 ratings) — over the ' +
+        'Monthly growth talk counts (by month of the scheduled date, oldest first): completed, cancelled, missed, still scheduled — over the ' +
         "same scope as growth_talk_coverage (company-wide or one org unit subtree for HR / service; the caller's reports otherwise). " +
         'Also returns totals and the completion rate (completed / (completed + cancelled + missed)). ' +
         PRIVACY_NOTE,
@@ -376,7 +374,7 @@ export function registerGrowthTools(server: McpServer, pg: PostgrestClient, { re
     async (args) => {
       const unit = await resolveUnit({ org_unit_id: args.org_unit_id, code: args.code }, false);
       const points = (await pg.rpc<GrowthTalkStatsPoint>('growth_talk_stats', { months: args.months, org_unit_id: unit?.id })).map(
-        (p) => ({ ...project(growthTalkStatsPointSchema, p), avg_mood: p.avg_mood === null ? null : Number(p.avg_mood) }),
+        (p) => project(growthTalkStatsPointSchema, p),
       );
       const sum = (k: 'completed' | 'cancelled' | 'missed' | 'scheduled') => points.reduce((n, p) => n + p[k], 0);
       const [completed, cancelled, missed, scheduled] = [sum('completed'), sum('cancelled'), sum('missed'), sum('scheduled')];

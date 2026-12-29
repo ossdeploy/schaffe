@@ -1,4 +1,4 @@
-import { CheckCircleOutlined, MessageOutlined, SmileOutlined, WarningOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, MessageOutlined, WarningOutlined } from '@ant-design/icons';
 import { useNavigate } from '@tanstack/react-router';
 import { Card, Col, Row, Segmented, Table, Tag } from 'antd';
 import type { TableProps } from 'antd';
@@ -41,10 +41,7 @@ export function OrgTab({ search, update }: Props) {
     const quarter = (stats.data ?? []).filter((s) => s.month >= qStart);
     const completedQ = quarter.reduce((a, s) => a + s.completed, 0);
     const scheduledQ = quarter.reduce((a, s) => a + s.scheduled, 0);
-    const recent = (stats.data ?? []).slice(-3).filter((s) => s.avg_mood != null);
-    const weight = recent.reduce((a, s) => a + s.completed, 0);
-    const mood = weight ? recent.reduce((a, s) => a + Number(s.avg_mood) * s.completed, 0) / weight : null;
-    return { total, covered, overdue, completedQ, scheduledQ, mood };
+    return { total, covered, overdue, completedQ, scheduledQ };
   }, [rows, stats.data]);
 
   const divisions = useMemo<DivisionCoverage[]>(() => {
@@ -153,15 +150,6 @@ export function OrgTab({ search, update }: Props) {
               icon={<MessageOutlined />}
               accent="#6366f1"
               loading={stats.isPending}
-            />
-            <KpiTile
-              label="Avg mood"
-              value={kpi.mood == null ? undefined : Math.round(kpi.mood * 10) / 10}
-              hint="of 5 · completed talks, last 3 months"
-              icon={<SmileOutlined />}
-              accent="#ec4899"
-              loading={stats.isPending}
-              decimals={1}
             />
           </div>
           <Row gutter={[16, 16]}>

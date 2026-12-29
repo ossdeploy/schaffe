@@ -67,6 +67,15 @@ export function toPeopleFilters(s: PeopleSearch): PeopleFilters {
   };
 }
 
+export interface PersonSearch {
+  /** default: organisation */
+  tab?: 'timeline' | 'growth' | 'employment' | 'history';
+}
+export function validatePersonSearch(raw: Record<string, unknown>): PersonSearch {
+  const tab = str(raw.tab);
+  return tab === 'timeline' || tab === 'growth' || tab === 'employment' || tab === 'history' ? { tab } : {};
+}
+
 export interface OrgUnitsSearch {
   tab?: 'graph' | 'list' | 'tree';
   q?: string;

@@ -62,8 +62,8 @@ src/
     auth/RequireAuth.tsx    guard for every route except /login
     search/CommandPalette   Ctrl/⌘+K palette
     charts/                 EChart (wrapper), HeadcountChart, LayeredGraph (DAG renderer), GrowthStatsChart,
-                            CoverageByDivisionChart, MoodTrendChart
-    growth/                 SectionField (autosave cell), ActionItems, PrivateNotes, MoodPicker, SeriesDialog,
+                            CoverageByDivisionChart
+    growth/                 SectionField (autosave cell), ActionItems, PrivateNotes, SeriesDialog,
                             RescheduleDialog, CompleteTalkModal, GrowthProfileCard, PersonSelect, GrowthTags
     org/OrgGraph.tsx        org unit DAG + legend/kind toggles
     history/ChangeHistory   change_log → human-readable timeline
@@ -96,10 +96,10 @@ Filter values with user input go through `pgQuote()` / `inList()`.
 
 | route | content |
 |---|---|
-| `/login` | demo-user cards (mock) or "Sign in with {displayName}" (oidc); `?returnTo=` preserved, `?error=` shown |
+| `/login` | demo-user cards (mock); oidc: straight to the identity provider, or "Sign in with {displayName}" after a logout or an error; `?returnTo=` preserved, `?error=` shown |
 | `/` | → `/people` |
 | `/people` | KPI tiles (click = filter), headcount chart (12/24/36 months), filters in the URL (`q,status,type,unit,sub,loc,sort,desc,page,size`), server-side paginated/sorted table, CSV export of the current filter |
-| `/people/$personId` | header, details, attributes (current + history), reporting (chain breadcrumb, solid vs dotted cards, neighbourhood graph, reports lists), memberships (current/past), change history |
+| `/people/$personId` | header + tabs (`?tab=`): Organisation (default: chain breadcrumb, dotted managers, neighbourhood graph if there is more than a solid manager, reports, memberships current/past), Timeline (start, parental leave, capacity, unit and manager changes, leaving and retirement date, as a chart and a table), Growth & OKRs (next/last growth talk, current OKRs), Employment (details + attributes, current + history), History (change history) |
 | `/org-units` | `?tab=` graph (default) / `list` / `tree`; `?hide=chapter,guild` hides kinds; `?q=` highlights/filters |
 | `/org-units/$orgUnitId` | header, parents (primary/secondary), children, sub-graph of all descendants, members (direct or whole subtree), headcount chart, change history |
 | `/okrs` | OKRs: `?period=` `2026` / `2026-Q4` / `2026-12` (default: current quarter), `unit` (default: the company; shows the unit and those directly below, aligned OKRs to drill down), `owner=me\|below`; New OKR dialog |
@@ -112,12 +112,12 @@ Filter values with user input go through `pgQuote()` / `inList()`.
 | `/point-in-time` | HR: who worked where at `?at=YYYY-MM-DDTHH:mm:ssZ` (UTC), `q`; CSV export |
 | `/changes` | global change log, newest first; `?area=` `people` / `org` / `growth` / `okrs` / `goals` / `positions` / `trainings` (default: all directory tables) |
 | `/growth-talks` | `?tab=` `my` (default) / `team` (only if `growth_talk_coverage` returns rows with a `depth`) / `org` (HR only); team: `scope=all`, `f=overdue\|soon\|none`, `q`; org: `unit`, `months=24` |
-| `/growth-talks/$talkId` | talk workspace: header (person ↔ host, prev/next in series, Complete, reschedule/cancel/series), agenda (person prep / host prep / shared notes per template section, autosave), mood, action items, private notes, series |
+| `/growth-talks/$talkId` | talk workspace: header (person ↔ host, prev/next in series, Complete, reschedule/cancel/series), agenda (person prep / host prep / shared notes per template section, autosave), action items, private notes, series |
 
 ## Growth talks (UI notes)
 
 - **Editability** is derived from `my_relation` (`lib/growth.ts`, mirrors the DB column check): person → own prep, shared
-  notes, mood, ack; host → host prep, shared notes, Complete; manager / HR → scheduling only (banner + lock icons).
+  notes, ack; host → host prep, shared notes, Complete; manager / HR → scheduling only (banner + lock icons).
   Content cells are editable while the talk is `scheduled`; afterwards they are the record (read-only).
 - **Autosave** (`components/growth/SectionField.tsx`): each cell saves through `rpc/set_growth_talk_section` (one section
   key at a time, so the other party's text is never overwritten), debounced 900 ms, on blur, Ctrl+S, and on unmount.

@@ -162,8 +162,9 @@ export function LayeredGraph({
           nodeScaleRatio: 0.6,
           left: pad.left,
           top: pad.top,
-          width: Math.max(1, layout.width),
-          height: Math.max(1, layout.height),
+          // echarts pads a zero-extent axis to 2 units; match it or symbols get squashed
+          width: layout.width || 2,
+          height: layout.height || 2,
           symbol: 'circle',
           data,
           links,

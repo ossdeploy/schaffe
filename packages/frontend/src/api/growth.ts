@@ -23,7 +23,7 @@ import { qk } from './keys';
 
 /** Talk list columns (no prep / notes — those are only loaded on the talk page). */
 export const TALK_LIST_COLUMNS =
-  'id,series_id,person_id,host_id,template_id,title,scheduled_at,duration_minutes,status,completed_at,person_ack_at,person_name,person_job_title,host_name,template_name,cadence,is_overdue,open_action_items,my_relation,summary,mood,prep_shared_at';
+  'id,series_id,person_id,host_id,template_id,title,scheduled_at,duration_minutes,status,completed_at,person_ack_at,person_name,person_job_title,host_name,template_name,cadence,is_overdue,open_action_items,my_relation,summary,prep_shared_at';
 
 export type TalkListRow = Pick<
   GrowthTalk,
@@ -47,7 +47,6 @@ export type TalkListRow = Pick<
   | 'open_action_items'
   | 'my_relation'
   | 'summary'
-  | 'mood'
   | 'prep_shared_at'
 >;
 

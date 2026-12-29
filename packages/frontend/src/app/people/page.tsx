@@ -15,7 +15,7 @@ import { OrgUnitLink, PersonLink } from '@/components/ui/links';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PersonAvatar } from '@/components/ui/PersonAvatar';
 import { CardSkeleton, EmptyState, QueryError } from '@/components/ui/states';
-import { StatusTag, WorkerTypeTag } from '@/components/ui/tags';
+import { OutOfOfficeTag, StatusTag, WorkerTypeTag } from '@/components/ui/tags';
 import { toCsv, downloadText } from '@/lib/csv';
 import { fmtDate, fmtNumber, isoDate } from '@/lib/format';
 import { toPeopleFilters, validatePeopleSearch, type PeopleSearch } from '@/lib/search-params';
@@ -140,7 +140,8 @@ export default function PeoplePage() {
       sorter: true,
       sortOrder: sortOrder('status'),
       width: 146,
-      render: (_, p) => <StatusTag status={p.status} startDate={p.start_date} endDate={p.end_date} />,
+      // one tag fits: a planned last day matters more
+      render: (_, p) => (p.out_of_office && p.status === 'active' ? <OutOfOfficeTag /> : <StatusTag status={p.status} startDate={p.start_date} endDate={p.end_date} />),
     },
     {
       title: 'Start',
@@ -227,16 +228,19 @@ export default function PeoplePage() {
           onClick={() => update({ status: 'preboarding', type: undefined, sort: 'start_date', desc: undefined })}
           active={status === 'preboarding'}
         />
-        <KpiTile
-          label="Leaving"
-          value={kpis.data?.leaving}
-          loading={kpis.isPending}
-          icon={<LogoutOutlined />}
-          accent="#f59e0b"
-          hint="Notice given, next 90 days"
-          onClick={() => update({ status: 'leaving', type: undefined, sort: 'end_date', desc: undefined })}
-          active={status === 'leaving'}
-        />
+        {/* only HR and line managers get planned last days */}
+        {!!kpis.data?.leaving && (
+          <KpiTile
+            label="Leaving"
+            value={kpis.data.leaving}
+            loading={false}
+            icon={<LogoutOutlined />}
+            accent="#f59e0b"
+            hint="Notice given, next 90 days"
+            onClick={() => update({ status: 'leaving', type: undefined, sort: 'end_date', desc: undefined })}
+            active={status === 'leaving'}
+          />
+        )}
       </div>
 
       <Card

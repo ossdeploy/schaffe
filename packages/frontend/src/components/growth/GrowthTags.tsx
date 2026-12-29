@@ -1,7 +1,7 @@
 import { ClockCircleOutlined, SyncOutlined, WarningFilled } from '@ant-design/icons';
 import { Tag, Tooltip } from 'antd';
 import type { GrowthCadence, GrowthTalkStatus } from '@schaffe/shared';
-import { CADENCE_META, moodMeta, TALK_STATUS_META } from '@/lib/growth';
+import { CADENCE_META, TALK_STATUS_META } from '@/lib/growth';
 
 const tagStyle = { marginInlineEnd: 0 };
 
@@ -33,19 +33,5 @@ export function CadenceTag({ cadence }: { cadence: GrowthCadence | null | undefi
     <Tag variant="filled" style={tagStyle} icon={<SyncOutlined />}>
       {CADENCE_META[cadence].short}
     </Tag>
-  );
-}
-
-/** Small coloured dot + label, e.g. for the history timeline. */
-export function MoodBadge({ mood, showLabel = true }: { mood: number | null | undefined; showLabel?: boolean }) {
-  const m = moodMeta(mood);
-  if (!m) return null;
-  return (
-    <Tooltip title={`Mood ${m.value}/5 · ${m.label}`}>
-      <span className="k-mood-badge" style={{ ['--mood' as string]: m.color }}>
-        <span className="k-mood-badge-dot" />
-        {showLabel ? m.label : m.value}
-      </span>
-    </Tooltip>
   );
 }

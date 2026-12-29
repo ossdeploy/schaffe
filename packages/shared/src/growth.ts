@@ -126,8 +126,6 @@ export const growthTalkSchema = z.object({
   host_prep: growthTextMapSchema.nullable(),
   shared_notes: growthTextMapSchema,
   summary: z.string().nullable(),
-  /** the person's self-rated mood / energy 1..5 */
-  mood: z.number().int().min(1).max(5).nullable(),
   my_relation: growthTalkRelationSchema,
   /** scheduled_at − 3 days: from then on both preps are visible to all content readers */
   prep_shared_at: isoDateTimeSchema,
@@ -136,7 +134,7 @@ export type GrowthTalk = z.infer<typeof growthTalkSchema>;
 
 /**
  * Body for PATCH `api.growth_talks`. Permitted columns depend on `my_relation` (others → 403 / 42501):
- * person: person_prep, shared_notes, mood, person_ack_at; host: host_prep, shared_notes, summary, status,
+ * person: person_prep, shared_notes, person_ack_at; host: host_prep, shared_notes, summary, status,
  * scheduled_at, duration_minutes, title; manager / hr: status, scheduled_at, duration_minutes, title, host_id.
  */
 export const growthTalkPatchSchema = z
@@ -145,7 +143,6 @@ export const growthTalkPatchSchema = z
     host_prep: growthTextMapSchema,
     shared_notes: growthTextMapSchema,
     summary: z.string().nullable(),
-    mood: z.number().int().min(1).max(5).nullable(),
     person_ack_at: isoDateTimeSchema.nullable(),
     status: growthTalkStatusSchema,
     scheduled_at: isoDateTimeSchema,
@@ -262,11 +259,6 @@ export const growthTalkStatsPointSchema = z.object({
   cancelled: z.number().int(),
   missed: z.number().int(),
   scheduled: z.number().int(),
-  /**
-   * average mood of the completed talks (PostgREST serializes numeric as a number); null for the service role
-   * and, for non-HR callers, when fewer than 3 ratings exist in the month
-   */
-  avg_mood: z.number().nullable(),
 });
 export type GrowthTalkStatsPoint = z.infer<typeof growthTalkStatsPointSchema>;
 

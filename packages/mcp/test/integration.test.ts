@@ -111,12 +111,10 @@ describe('stdio server (pnpm mcp:stdio)', () => {
 
     const d = new Date();
     const in90 = new Date(d.getTime() + 90 * 86400_000).toISOString().slice(0, 10);
-    const leaving = await call(client, 'list_people', {
-      leaving_between: { from: d.toISOString().slice(0, 10), to: in90 },
-      sort: 'end_date',
-      limit: 3,
-    });
-    expect(leaving.total).toBeGreaterThan(0);
+    // the service role sees who left, not who is going to leave
+    const today = d.toISOString().slice(0, 10);
+    expect((await call(client, 'list_people', { leaving_between: { from: today, to: in90 }, limit: 3 })).total).toBe(0);
+    expect((await call(client, 'list_people', { leaving_between: { from: '2020-01-01', to: today }, sort: 'end_date', limit: 3 })).total).toBeGreaterThan(0);
     const starting = await call(client, 'list_people', { starting_between: { from: d.toISOString().slice(0, 10) }, limit: 3 });
     expect(starting.people.every((p: Json) => p.status === 'preboarding')).toBe(true);
   });
@@ -250,7 +248,7 @@ describe('stdio server (pnpm mcp:stdio)', () => {
     expect(t.action_items.length).toBeGreaterThan(0);
     expect(t.action_items.every((i: Json) => !('details' in i))).toBe(true);
     const text = JSON.stringify(t);
-    for (const field of ['person_prep', 'host_prep', 'shared_notes', 'summary', 'mood']) expect(text).not.toContain(`"${field}"`);
+    for (const field of ['person_prep', 'host_prep', 'shared_notes', 'summary']) expect(text).not.toContain(`"${field}"`);
   });
 
   it('growth_talk_coverage: ~85 % with series, some overdue', async () => {
@@ -273,13 +271,12 @@ describe('stdio server (pnpm mcp:stdio)', () => {
     expect(eng.summary.people).toBeLessThan(c.summary.people);
   });
 
-  it('growth_talk_stats: monthly counts, no mood for the service', async () => {
+  it('growth_talk_stats: monthly counts', async () => {
     const s = await call(client, 'growth_talk_stats', { months: 6 });
     expect(s.points.length).toBeGreaterThan(0);
     expect(s.points.length).toBeLessThanOrEqual(6);
     expect(s.totals.completed).toBeGreaterThan(100);
     expect(s.totals.completion_rate_percent).toBeGreaterThan(50);
-    expect(s.points.every((p: Json) => p.avg_mood === null)).toBe(true);
   });
 
   it('list_action_items: open items of the demo employee, carried-over copies once', async () => {

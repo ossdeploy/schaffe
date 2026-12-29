@@ -3,10 +3,9 @@ import { ArrowRightOutlined, MessageOutlined } from '@ant-design/icons';
 import { Link } from '@tanstack/react-router';
 import { Card, Descriptions } from 'antd';
 import { usePersonSeries, usePersonTalks } from '@/api/growth';
-import { PersonLink } from '@/components/ui/links';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { relativeTalk } from '@/lib/growth';
-import { CadenceTag, MoodBadge, TalkStatusTag } from './GrowthTags';
+import { TalkStatusTag } from './GrowthTags';
 
 export function GrowthProfileCard({ personId }: { personId: string }) {
   const series = usePersonSeries(personId);
@@ -15,10 +14,8 @@ export function GrowthProfileCard({ personId }: { personId: string }) {
   const all = talks.data;
   if (all.length === 0 && series.data.length === 0) return null;
 
-  const active = series.data.filter((s) => s.active);
   const next = [...all].filter((t) => t.status === 'scheduled').sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))[0];
   const last = all.find((t) => t.status === 'completed');
-  const main = active[0];
   const target = next ?? all[0];
 
   return (
@@ -66,26 +63,9 @@ export function GrowthProfileCard({ personId }: { personId: string }) {
                 <Link to="/growth-talks/$talkId" params={{ talkId: last.id }} className="k-link-muted k-tabular">
                   {fmtDate(last.scheduled_at)}
                 </Link>
-                <MoodBadge mood={last.mood} />
               </span>
             ) : (
               <span className="k-muted">Never</span>
-            ),
-          },
-          {
-            key: 'cadence',
-            label: 'Cadence',
-            children: main ? <CadenceTag cadence={main.cadence} /> : <span className="k-muted">No active series</span>,
-          },
-          ...(main ? [{ key: 'host', label: 'Host', children: <PersonLink id={main.host_id}>{main.host_name}</PersonLink> }] : []),
-          {
-            key: 'count',
-            label: 'Talks',
-            children: (
-              <span className="k-tabular">
-                {all.filter((t) => t.status === 'completed').length} completed
-                {all.some((t) => t.status === 'missed') && <span className="k-muted"> · {all.filter((t) => t.status === 'missed').length} missed</span>}
-              </span>
             ),
           },
         ]}

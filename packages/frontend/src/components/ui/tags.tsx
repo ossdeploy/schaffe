@@ -25,6 +25,12 @@ export function StatusTag({ status, startDate, endDate }: { status: PersonStatus
   return tip ? <Tooltip title={tip}>{tag}</Tooltip> : tag;
 }
 
+export const OutOfOfficeTag = () => (
+  <Tag variant="filled" style={{ marginInlineEnd: 0 }}>
+    Out of office
+  </Tag>
+);
+
 export function WorkerTypeTag({ type, company }: { type: WorkerType; company?: string | null }) {
   const meta = WORKER_TYPE_META[type];
   const tag = (

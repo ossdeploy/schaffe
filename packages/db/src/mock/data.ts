@@ -212,14 +212,14 @@ export const CONTRACTOR_COMPANIES = [
   'Atlantico Tech Partners Lda.', 'Self-employed (Freelancer)',
 ];
 
-export const END_REASONS = ['Resignation', 'Resignation', 'Resignation', 'Relocation', 'Career change', 'Mutual agreement', 'Retirement', 'Parental leave (extended)'];
+export const END_REASONS = ['Resignation', 'Resignation', 'Resignation', 'Relocation', 'Career change', 'Mutual agreement', 'Retirement', 'Personal reasons'];
 
 export const SENIORITIES = ['junior', 'mid', 'senior', 'staff', 'principal', 'lead', 'head', 'executive'] as const;
 export type Seniority = (typeof SENIORITIES)[number];
 
+/** Besides employment_level, parental_leave, out_of_office and retirement_date, which migrations define. */
 export const ATTRIBUTE_DEFINITIONS = [
   { key: 'seniority', label: 'Seniority', value_type: 'enum', enum_values: [...SENIORITIES], description: 'Career level of the current role.' },
-  { key: 'employment_level', label: 'Employment level (%)', value_type: 'number', enum_values: null, description: 'Contracted working time in percent of full time.' },
   { key: 'cost_center', label: 'Cost center', value_type: 'text', enum_values: null, description: 'Cost center the person is booked on.' },
   { key: 'work_model', label: 'Work model', value_type: 'enum', enum_values: ['remote', 'hybrid', 'office'], description: 'Agreed work model.' },
   { key: 'languages', label: 'Languages', value_type: 'text', enum_values: null, description: 'Working languages, comma-separated.' },

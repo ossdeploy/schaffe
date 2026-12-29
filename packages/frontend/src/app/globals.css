@@ -452,6 +452,11 @@ body {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
+@media (min-width: 1101px) {
+  .k-kpis:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 @media (max-width: 1100px) {
   .k-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -852,6 +857,15 @@ a.k-contact:hover {
 .k-desc .ant-descriptions-row > td {
   padding-bottom: 8px !important;
 }
+/* auto-fit: a card the viewer may not see leaves no gap */
+.k-profile-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 16px;
+}
+.k-profile-employment {
+  max-width: 720px;
+}
 .k-attr-list {
   display: flex;
   flex-direction: column;
@@ -911,14 +925,10 @@ a.k-contact:hover {
 .k-chain-self {
   font-weight: 600;
 }
-.k-reporting-managers,
 .k-line-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 8px;
-}
-.k-line-list {
-  grid-template-columns: 1fr;
 }
 .k-line-card {
   display: flex;
@@ -954,13 +964,9 @@ a.k-contact:hover {
 .k-line-card-name {
   font-weight: 550;
 }
-.k-reporting-toolbar {
-  display: flex;
-  justify-content: space-between;
-}
-
 /* history */
 .k-history-dot {
+  flex: none;
   display: inline-grid;
   place-items: center;
   width: 22px;
@@ -1433,71 +1439,6 @@ a.k-contact:hover {
   text-decoration: underline;
 }
 
-/* mood */
-.k-mood {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
-}
-.k-mood-opt {
-  font: inherit;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 8px 2px 7px;
-  border-radius: 8px;
-  border: 1px solid var(--k-border);
-  background: var(--k-surface);
-  color: var(--k-text-2);
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s, color 0.15s;
-}
-.k-mood-opt:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--mood) 60%, var(--k-border));
-}
-.k-mood-opt:focus-visible {
-  outline: 2px solid var(--k-primary);
-  outline-offset: 1px;
-}
-.k-mood-opt.is-active {
-  border-color: var(--mood);
-  background: color-mix(in srgb, var(--mood) 12%, var(--k-surface));
-  color: var(--k-text);
-}
-.k-mood.is-readonly .k-mood-opt {
-  cursor: default;
-}
-.k-mood.is-readonly .k-mood-opt:not(.is-active) {
-  opacity: 0.45;
-}
-.k-mood-num {
-  font-weight: 650;
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-}
-.k-mood-opt.is-active .k-mood-num {
-  color: var(--mood);
-}
-.k-mood-label {
-  font-size: 11px;
-  white-space: nowrap;
-}
-.k-mood-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  color: var(--k-text-2);
-  white-space: nowrap;
-}
-.k-mood-badge-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--mood);
-}
-
 /* upcoming card */
 .k-next .ant-card-body {
   padding: 0;
@@ -1936,16 +1877,6 @@ a.k-contact:hover {
   margin: 0 6px;
   color: var(--k-text-3);
 }
-
-/* ─── trainings ───────────────────────────────────────────────────────── */
-.k-course {
-  width: 100%;
-  height: calc(100vh - 210px);
-  min-height: 420px;
-  border: 1px solid var(--k-border);
-  border-radius: 10px;
-  background: #fff;
-}
 .k-talk-meta {
   display: flex;
   align-items: center;
@@ -2334,4 +2265,158 @@ a.k-series-row:hover {
 .k-row-actions {
   display: inline-flex;
   gap: 2px;
+}
+
+/* ─── person timeline ─────────────────────────────────────────────────── */
+.k-ptl-scroll {
+  overflow-x: auto;
+}
+/* the right margin is the room for the last annotation; 180px = 28 % (ANNOTATION_WIDTH) of the smallest axis */
+.k-ptl {
+  position: relative;
+  min-width: 840px;
+  padding-left: 8px;
+  padding-right: 184px;
+}
+.k-ptl-axis {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--k-border);
+  position: relative;
+}
+.k-ptl-tick {
+  position: absolute;
+  top: -4px;
+  height: 12px;
+  border-left: 1px solid var(--k-text-3);
+}
+.k-ptl-leave {
+  position: absolute;
+  top: -3px;
+  height: 10px;
+  min-width: 4px;
+  border-radius: 5px;
+  background: var(--c);
+}
+/* planned: muted, dashed line, hollow marks, a label */
+.k-ptl-axis-future {
+  position: absolute;
+  inset: 0 0 0 auto;
+  background: repeating-linear-gradient(to right, var(--k-border) 0 6px, var(--k-surface) 6px 11px);
+}
+.k-ptl-leave.is-future {
+  opacity: 0.6;
+  border: 2px solid var(--c);
+  background: var(--k-surface);
+}
+.k-ptl-event.is-future {
+  opacity: 0.6;
+  border-left-style: dashed;
+}
+.k-ptl-planned {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px dashed currentColor;
+  border-radius: 4px;
+  font-size: 10.5px;
+  line-height: 14px;
+  color: var(--k-text-2);
+}
+.k-ptl-event {
+  position: absolute;
+  border-left: 1px solid color-mix(in srgb, var(--c) 50%, transparent);
+}
+.k-ptl-event.is-top {
+  bottom: 2px;
+}
+.k-ptl-event.is-bottom {
+  top: 2px;
+}
+/* the dot on the line */
+.k-ptl-event::after {
+  content: '';
+  position: absolute;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 2px var(--k-surface);
+}
+.k-ptl-event.is-future::after {
+  background: var(--k-surface);
+  border: 2px solid var(--c);
+}
+.k-ptl-event.is-top::after {
+  bottom: -6px;
+}
+.k-ptl-event.is-bottom::after {
+  top: -6px;
+}
+.k-ptl-text {
+  position: absolute;
+  left: 8px;
+  width: 166px;
+  font-size: 12px;
+  line-height: 17px;
+}
+.k-ptl-event.is-top .k-ptl-text {
+  top: 0;
+}
+.k-ptl-event.is-bottom .k-ptl-text {
+  bottom: 0;
+}
+.k-ptl-detail {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.k-ptl-today {
+  position: absolute;
+  top: -10px;
+  height: 24px;
+  border-left: 2px dashed var(--k-primary);
+}
+.k-ptl-labels {
+  position: absolute;
+  left: 8px;
+  right: 184px;
+  bottom: 0;
+  height: 36px;
+  font-size: 11px;
+  color: var(--k-text-3);
+  font-variant-numeric: tabular-nums;
+}
+.k-ptl-labels > span {
+  position: absolute;
+  top: 18px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.k-ptl-labels > .is-today {
+  top: 0;
+  font-weight: 600;
+  color: var(--k-primary);
+}
+.k-tl-note {
+  margin-top: 8px;
+  font-size: 12px;
+}
+.k-tl-future td > * {
+  opacity: 0.6;
+}
+.k-tl-future td {
+  color: var(--k-text-3);
+}
+
+/* ─── trainings ───────────────────────────────────────────────────────── */
+.k-course {
+  width: 100%;
+  height: calc(100vh - 210px);
+  min-height: 420px;
+  border: 1px solid var(--k-border);
+  border-radius: 10px;
+  background: #fff;
 }

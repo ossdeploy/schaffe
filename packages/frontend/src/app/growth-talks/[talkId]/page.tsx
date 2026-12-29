@@ -27,8 +27,7 @@ import { useMe } from '@/api/auth';
 import { usePatchTalk, useSeries, useSeriesTalks, useTalk, useTalkActionItems, useTemplates } from '@/api/growth';
 import { ActionItems } from '@/components/growth/ActionItems';
 import { CompleteTalkModal } from '@/components/growth/CompleteTalkModal';
-import { CadenceTag, MoodBadge, TalkStatusTag } from '@/components/growth/GrowthTags';
-import { MoodPicker } from '@/components/growth/MoodPicker';
+import { CadenceTag, TalkStatusTag } from '@/components/growth/GrowthTags';
 import { PrivateNotes } from '@/components/growth/PrivateNotes';
 import { RescheduleDialog, type RescheduleTarget } from '@/components/growth/RescheduleDialog';
 import { hasUnsavedChanges, SectionField, useSaveState } from '@/components/growth/SectionField';
@@ -37,7 +36,7 @@ import { PersonLink } from '@/components/ui/links';
 import { PersonAvatar } from '@/components/ui/PersonAvatar';
 import { CardSkeleton, NotFound, QueryError } from '@/components/ui/states';
 import { fmtDate, fmtDateTime } from '@/lib/format';
-import { canManageMeta, canWriteField, firstName, fmtTime, isContentOpen, moodMeta, possessive, RELATION_LABEL, relativeTalk, tzLabel } from '@/lib/growth';
+import { canManageMeta, canWriteField, firstName, fmtTime, isContentOpen, possessive, RELATION_LABEL, relativeTalk, tzLabel } from '@/lib/growth';
 import { growthTalkRoute } from '@/router';
 
 export default function GrowthTalkPage() {
@@ -263,7 +262,7 @@ function Workspace({ talk }: { talk: GrowthTalk }) {
           icon={<LockOutlined />}
           title={
             <span>
-              <b>{rel === 'hr' ? 'Read-only HR view.' : `You see this talk as ${possessive(firstName(talk.person_name))} manager.`}</b> Prep, notes, mood and
+              <b>{rel === 'hr' ? 'Read-only HR view.' : `You see this talk as ${possessive(firstName(talk.person_name))} manager.`}</b> Prep, notes and
               action items are written by {firstName(talk.person_name)} and {firstName(talk.host_name)} — you can change scheduling only.
             </span>
           }
@@ -288,23 +287,6 @@ function Workspace({ talk }: { talk: GrowthTalk }) {
         </Col>
         <Col xs={24} xl={7}>
           <div className="k-stack k-talk-side">
-            <Card className="k-card" title={rel === 'person' ? 'How is your energy?' : `${possessive(firstName(talk.person_name))} mood`}>
-              {rel === 'person' ? (
-                <>
-                  <MoodPicker value={talk.mood} onChange={(v) => patch.mutate({ mood: v }, { onError: (e) => message.error(e.message) })} />
-                  <div className="k-hint">Your self-rating for this talk, 1 = drained, 5 = great. Visible to {firstName(talk.host_name)}.</div>
-                </>
-              ) : talk.mood ? (
-                <div className="k-mood-read">
-                  <MoodPicker value={talk.mood} readOnly />
-                  <div className="k-hint">
-                    Rated {talk.mood}/5 · {moodMeta(talk.mood)?.label} by {firstName(talk.person_name)}
-                  </div>
-                </div>
-              ) : (
-                <div className="k-muted">Not rated yet — only {firstName(talk.person_name)} can rate it.</div>
-              )}
-            </Card>
             <Card className="k-card" title="Action items" extra={openItems > 0 && <span className="k-muted">{openItems} open</span>}>
               <ActionItems talk={talk} me={myId} />
             </Card>
@@ -396,7 +378,6 @@ function SummaryCard({ talk, onAck, acking }: { talk: GrowthTalk; onAck: () => v
               Not acknowledged yet
             </Tag>
           )}
-          <MoodBadge mood={talk.mood} />
         </div>
       </div>
     </Card>

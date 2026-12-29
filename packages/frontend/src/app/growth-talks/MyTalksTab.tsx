@@ -4,8 +4,7 @@ import { App, Button, Card, Checkbox, Col, Progress, Row, Segmented, Tag, Toolti
 import { useMemo, useState } from 'react';
 import type { GrowthActionItem, GrowthTalk, GrowthTalkTemplate } from '@schaffe/shared';
 import { useHostedUpcoming, useMyActionItems, useMyTalks, useTalk, useTemplates, useToggleActionItem, type TalkListRow } from '@/api/growth';
-import { MoodTrendChart } from '@/components/charts/MoodTrendChart';
-import { CadenceTag, MoodBadge, TalkStatusTag } from '@/components/growth/GrowthTags';
+import { CadenceTag, TalkStatusTag } from '@/components/growth/GrowthTags';
 import { PersonAvatar } from '@/components/ui/PersonAvatar';
 import { CardSkeleton, EmptyState, QueryError } from '@/components/ui/states';
 import { fmtDate, isoDate } from '@/lib/format';
@@ -68,11 +67,6 @@ export function MyTalksTab({ personId }: { personId: string | null }) {
               <MyItems items={items.data} />
             )}
           </Card>
-          {past.filter((t) => t.mood != null).length >= 2 && (
-            <Card className="k-card" title="Your mood over time" extra={<span className="k-muted">1–5, self-rated</span>}>
-              <MoodTrendChart points={past.filter((t) => t.mood != null).map((t) => ({ date: t.scheduled_at.slice(0, 10), mood: t.mood! })).reverse()} />
-            </Card>
-          )}
         </div>
       </Col>
     </Row>
@@ -184,8 +178,6 @@ function History({ talks }: { talks: TalkListRow[] }) {
                 <span className="k-tl-date k-tabular">{fmtDate(t.scheduled_at)}</span>
                 <span className="k-tl-title">{t.title}</span>
                 <TalkStatusTag status={t.status} />
-                <span style={{ flex: 1 }} />
-                <MoodBadge mood={t.mood} />
               </div>
               <div className="k-tl-meta">
                 <span>

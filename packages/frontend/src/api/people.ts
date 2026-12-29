@@ -36,7 +36,7 @@ export const PEOPLE_SORT_FIELDS = [
 export type PeopleSortField = (typeof PEOPLE_SORT_FIELDS)[number];
 
 export const PEOPLE_LIST_COLUMNS =
-  'id,employee_number,display_name,given_name,family_name,email,job_title,worker_type,contractor_company,location,country_code,start_date,end_date,status,primary_org_unit_id,primary_org_unit_name,primary_org_unit_code,manager_id,manager_name,direct_report_count,avatar_url';
+  'id,employee_number,display_name,given_name,family_name,email,job_title,worker_type,contractor_company,location,country_code,start_date,end_date,status,primary_org_unit_id,primary_org_unit_name,primary_org_unit_code,manager_id,manager_name,direct_report_count,avatar_url,out_of_office';
 
 export type PersonListRow = Pick<
   Person,
@@ -54,6 +54,7 @@ export type PersonListRow = Pick<
   | 'start_date'
   | 'end_date'
   | 'status'
+  | 'out_of_office'
   | 'primary_org_unit_id'
   | 'primary_org_unit_name'
   | 'primary_org_unit_code'

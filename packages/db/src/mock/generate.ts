@@ -528,6 +528,30 @@ export function generateMockData(today: string): MockData {
     addAttr(p.id, 'security_clearance', DISCIPLINES[p.discipline].clearance ? rng.chance(0.85) : rng.chance(0.04), s);
   }
 
+  // Parental leave, then part-time for a year, then back to the old level; planned retirement. A PRNG of its own keeps all other data as it was.
+  const lifeRng = new Rng(SEED + 1);
+  for (const p of plans) {
+    const isDemoEmployee = p.id === employee.id;
+    if (p.worker_type !== 'employee' || !isActiveNow(p) || (p.isDemo && !isDemoEmployee)) continue;
+    const level = attributes.find((a) => a.row.person_id === p.id && a.row.attribute_key === 'employment_level')!.row;
+    const add = (key: string, value: unknown, from: string, to: string | null) =>
+      attributes.push({ row: { id: lifeRng.uuid(), person_id: p.id, attribute_key: key, value, valid_from: from, valid_to: to }, createdOn: created(from) });
+    if (isDemoEmployee || (diffDays(today, p.start_date) > 900 && lifeRng.chance(0.12))) {
+      const from = addDays(p.start_date, isDemoEmployee ? 300 : lifeRng.int(200, 700));
+      const back = addDays(from, isDemoEmployee ? 180 : lifeRng.int(60, 365));
+      const full = addDays(back, 365);
+      if (isDemoEmployee) level.value = 100;
+      add('parental_leave', true, from, addDays(back, -1));
+      if (Number(level.value) > 50 && back <= today) {
+        level.valid_to = addDays(back, -1);
+        add('employment_level', 50, back, full <= today ? addDays(full, -1) : null);
+        if (full <= today) add('employment_level', level.value, full, null);
+      }
+    } else if (diffDays(today, p.start_date) > 1500 && lifeRng.chance(0.08)) {
+      add('retirement_date', addMonths(`${today.slice(0, 7)}-01`, lifeRng.int(4, 60)), addDays(today, -lifeRng.int(5, 200)), null);
+    }
+  }
+
   // ── history events ──
   // Resignations (leaving + alumni employees): end date recorded by HR some weeks before the last day.
   for (const p of plans) {
@@ -596,6 +620,71 @@ export function generateMockData(today: string): MockData {
       newLine: { id: rng.uuid(), person_id: p.id, manager_id: finalManager, line_type: 'solid', valid_from: on, valid_to: null },
       oldCostCenterAttrId: newCc ? ccAttr!.id : null, newCostCenterAttr: newCc,
     });
+  }
+
+  // Eventful timelines for the demo logins. Past records are written directly, not as events.
+  const demoRng = new Rng(SEED + 2);
+  const demoUser = (name: string) => plans.find((p) => p.email === `${name}@${MOCK_DOMAIN}`)!;
+  const addDemoAttr = (p: Plan, key: string, value: unknown, from: string, to: string | null = null) =>
+    attributes.push({ row: { id: demoRng.uuid(), person_id: p.id, attribute_key: key, value, valid_from: from, valid_to: to }, createdOn: created(from) });
+  const setLevel = (p: Plan, level: number, from: string) => {
+    const open = attributes.find((a) => a.row.person_id === p.id && a.row.attribute_key === 'employment_level' && a.row.valid_to === null)!.row;
+    if (open.valid_from === p.start_date) open.value = 100;
+    open.valid_to = addDays(from, -1);
+    addDemoAttr(p, 'employment_level', level, from);
+  };
+  /** the units before the current one, each until the day the next one starts */
+  const setEarlierUnits = (p: Plan, steps: { code: string; days: number }[]) => {
+    let from = p.start_date;
+    for (const { code, days } of steps) {
+      const to = addDays(from, days - 1);
+      memberships.push({ row: { ...primaryMembership.get(p.id)!, id: demoRng.uuid(), org_unit_id: unit(code).id, role: 'member', valid_from: from, valid_to: to }, createdOn: from });
+      lines.push({ row: { ...solidLine.get(p.id)!, id: demoRng.uuid(), manager_id: managerFor(p, code, from).id, valid_from: from, valid_to: to }, createdOn: from });
+      from = addDays(to, 1);
+    }
+    primaryMembership.get(p.id)!.valid_from = from;
+    solidLine.get(p.id)!.valid_from = from;
+    return from;
+  };
+
+  addDemoAttr(ceo, 'parental_leave', true, addDays(ceo.start_date, 900), addDays(ceo.start_date, 1019));
+  setLevel(ceo, 60, addDays(ceo.start_date, 1020));
+  setLevel(ceo, 80, addDays(ceo.start_date, 1400));
+  setLevel(ceo, 100, addDays(ceo.start_date, 1900));
+  setLevel(ceo, 80, addDays(today, 370));
+  addDemoAttr(ceo, 'retirement_date', addMonths(`${today.slice(0, 7)}-01`, 30), addDays(today, -30));
+
+  const hrAdmin = demoUser('hr.admin');
+  setEarlierUnits(hrAdmin, [{ code: 'PPL-TAL', days: 700 }, { code: 'PPL-LND', days: 600 }]);
+  addDemoAttr(hrAdmin, 'parental_leave', true, addDays(hrAdmin.start_date, 1500), addDays(hrAdmin.start_date, 1849));
+  setLevel(hrAdmin, 50, addDays(hrAdmin.start_date, 1850));
+  setLevel(hrAdmin, 75, addDays(hrAdmin.start_date, 2200));
+  setLevel(hrAdmin, 100, addDays(today, 120));
+
+  const manager = demoUser('manager');
+  const leadFrom = setEarlierUnits(manager, [{ code: 'ENG-APP-MOB', days: 400 }, { code: 'ENG-APP-INT', days: 400 }]);
+  // until then the team reported to the head of the department
+  const headOfDepartment = solidLine.get(manager.id)!.manager_id;
+  for (const { row } of [...lines]) {
+    if (row.manager_id !== manager.id || row.line_type !== 'solid' || row.valid_from >= leadFrom) continue;
+    if ((lastDay(person(row.person_id)) ?? leadFrom) < leadFrom) row.manager_id = headOfDepartment;
+    else {
+      lines.push({ row: { ...row, id: demoRng.uuid(), manager_id: headOfDepartment, valid_to: addDays(leadFrom, -1) }, createdOn: leadFrom });
+      row.valid_from = leadFrom;
+    }
+  }
+  addDemoAttr(manager, 'parental_leave', true, addDays(manager.start_date, 1200), addDays(manager.start_date, 1259));
+  setLevel(manager, 80, addDays(manager.start_date, 1260));
+  setLevel(manager, 100, addDays(manager.start_date, 1700));
+  addDemoAttr(manager, 'parental_leave', true, addDays(today, 75), addDays(today, 134));
+
+  setLevel(employee, 80, addDays(today, 60));
+
+  // absent today: parental leave or, without a reason, something else
+  for (const p of plans) {
+    if (p.isDemo || p.worker_type !== 'employee' || !isActiveNow(p) || p.start_date > addDays(today, -200) || !demoRng.chance(0.025)) continue;
+    const hadLeave = attributes.some((a) => a.row.person_id === p.id && a.row.attribute_key === 'parental_leave');
+    addDemoAttr(p, !hadLeave && demoRng.chance(0.5) ? 'parental_leave' : 'out_of_office', true, addDays(today, -demoRng.int(5, 90)), addDays(today, demoRng.int(10, 120)));
   }
 
   // Relocations.

@@ -5,7 +5,7 @@
  * The plan is computed in TypeScript from the seeded directory (current people, solid managers, units → job
  * family) with a fixed-seed PRNG relative to `today`. It is applied as a chronological list of events per series
  * — series created by the manager, talks inserted (as the recurrence trigger would: by whoever completed /
- * cancelled the previous talk), preps by person and host, completion by the host, mood / acknowledgement by the
+ * cancelled the previous talk), preps by person and host, completion by the host, acknowledgement by the
  * person, misses flipped by the HR admin, action items resolved by their owner — through a temporary plpgsql
  * function that sets schaffe.actor / schaffe.occurred_at per event. So the real audit trigger writes a backdated
  * change log with the right actors (private note bodies redacted), at a few thousand events per round trip.
@@ -103,7 +103,6 @@ class GrowthPlanner {
   /** latest moment any seeded event may have (yesterday evening) */
   readonly limit: string;
   readonly templateIds = {} as Record<TemplateKey, string>;
-  private readonly moods = new Map<string, number>();
 
   constructor(readonly today: string, readonly hr: Actor) {
     this.limit = at(addDays(today, -1), 19 * 60 + 30);
@@ -136,12 +135,6 @@ class GrowthPlanner {
     const picked = new Set<string>();
     for (let i = 0; i < n * 4 && picked.size < n; i++) picked.add(this.rng.pick(pool));
     return [...picked].map((s) => this.fill(s, v)).join(' ');
-  }
-
-  private mood(personId: string): number {
-    let base = this.moods.get(personId);
-    if (base === undefined) this.moods.set(personId, (base = Number(this.rng.weighted({ '2': 1, '3': 3, '4': 5, '5': 2 }))));
-    return Math.max(1, Math.min(5, base + this.rng.pick([-1, 0, 0, 0, 1])));
   }
 
   private sectionsOf(template: TemplateKey, owner: 'person' | 'host' | 'shared') {
@@ -200,7 +193,7 @@ class GrowthPlanner {
       this.ev(insertAt, insertBy, 'talk', {
         id: talkId, series_id: seriesId, person_id: p.id, host_id: host.id, template_id: this.templateIds[template],
         title: GROWTH_TEMPLATES[template].name, scheduled_at: scheduledAt, duration_minutes: duration, status: 'scheduled',
-        completed_at: null, person_prep: {}, host_prep: {}, shared_notes: {}, summary: null, mood: null, person_ack_at: null,
+        completed_at: null, person_prep: {}, host_prep: {}, shared_notes: {}, summary: null, person_ack_at: null,
       });
       const open = carried.map((orig) => {
         const copy: Item = { ...orig, id: rng.uuid(), talkId, createdAt: insertAt, carriedFrom: orig.id };
@@ -271,8 +264,8 @@ class GrowthPlanner {
         const summary = [SUMMARY_OPENERS, SUMMARY_MIDDLES, SUMMARY_CLOSINGS].map((bank) => this.fill(rng.pick(bank), v)).join(' ');
         this.ev(end, host, 'talk_u', { status: 'completed', completed_at: end, shared_notes: shared, summary }, talkId);
         const follow = at(addDays(date, rng.int(0, 2)), 17 * 60 + rng.int(0, 150));
-        if (rich || rng.chance(0.92)) {
-          this.ev(isoMax(follow, plusMinutes(end, 5)), p, 'talk_u', { mood: this.mood(p.id), person_ack_at: rich || rng.chance(0.75) ? isoMin(isoMax(follow, plusMinutes(end, 5)), this.limit) : null }, talkId);
+        if (rich || rng.chance(0.7)) {
+          this.ev(isoMax(follow, plusMinutes(end, 5)), p, 'talk_u', { person_ack_at: isoMin(isoMax(follow, plusMinutes(end, 5)), this.limit) }, talkId);
         }
         if ((rich && rng.chance(0.5)) || rng.chance(0.2)) {
           this.ev(plusMinutes(end, 12), host, 'note', { id: rng.uuid(), talk_id: talkId, author_id: host.id, body: this.fill(rng.pick(PRIVATE_NOTES), v) });
@@ -442,8 +435,8 @@ export async function seedGrowthTalks(trx: Knex.Transaction, input: GrowthSeedIn
               insert into schaffe.growth_talk_private_notes select * from jsonb_populate_record(null::schaffe.growth_talk_private_notes, r);
             when 'talk_u' then
               update schaffe.growth_talks t
-              set (status, completed_at, person_prep, host_prep, shared_notes, summary, mood, person_ack_at) = (
-                select x.status, x.completed_at, x.person_prep, x.host_prep, x.shared_notes, x.summary, x.mood, x.person_ack_at
+              set (status, completed_at, person_prep, host_prep, shared_notes, summary, person_ack_at) = (
+                select x.status, x.completed_at, x.person_prep, x.host_prep, x.shared_notes, x.summary, x.person_ack_at
                 from jsonb_populate_record(t, e -> 'r') x)
               where t.id = (e ->> 'id')::uuid;
             when 'item_u' then
