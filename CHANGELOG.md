@@ -2,6 +2,10 @@
 
 Written by `pnpm commit`. A version here is published as an image only once it is tagged.
 
+## 0.6.0 (2026-12-30)
+
+- New, trainings: HR uploads a SCORM course from every tab, its title is filled in from the package
+
 ## 0.5.0 (2026-12-30)
 
 - New, timeline: all deadlines of a person on one page, set by HR per level of the hierarchy
