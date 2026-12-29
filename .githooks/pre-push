@@ -1,0 +1,25 @@
+#!/bin/sh
+# Scans the commits about to be pushed for secrets. git passes "<local ref> <local sha> <remote ref> <remote sha>" on stdin.
+set -eu
+
+shas=
+while read -r _ sha _ _; do
+  case $sha in *[!0]*) shas="$shas$sha " ;; esac # an all-zero sha deletes a remote ref
+done
+[ -n "$shas" ] || exit 0
+
+root=$(git rev-parse --show-toplevel)
+# in a worktree the git dir lives outside the root
+git_dir=$(git rev-parse --path-format=absolute --git-common-dir)
+
+status=0
+output=$(docker run --rm -v "$root:$root:ro" -v "$git_dir:$git_dir:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 \
+  git --no-banner --no-color --redact --verbose --log-opts="$shas--not --remotes=$1" "$root" 2>&1) || status=$?
+printf '%s\n' "$output" >&2
+
+# gitleaks exits 0 even if its git call failed and nothing was scanned
+case $output in *" ERR "*) status=1 ;; esac
+if [ "$status" -ne 0 ]; then
+  echo "pre-push: gitleaks found secrets or could not run (is Docker up?), push aborted." >&2
+  exit 1
+fi

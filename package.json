@@ -9,8 +9,9 @@
   },
   "scripts": {
     "postinstall": "pnpm --filter @schaffe/shared build && pnpm --filter @schaffe/mcp build",
-    "dev": "pnpm local:setup && pnpm local:postgres:migrate && pnpm -r --parallel --if-present dev",
-    "mock": "pnpm mock:db && pnpm with-mock pnpm -r --parallel --if-present dev",
+    "prepare": "git config core.hooksPath .githooks",
+    "dev": "scripts/with-log.sh dev 'pnpm local:setup && pnpm local:postgres:migrate && pnpm -r --parallel --if-present dev'",
+    "mock": "scripts/with-log.sh mock 'pnpm mock:db && pnpm with-mock pnpm -r --parallel --if-present dev'",
     "mock:db": "pnpm with-mock pnpm local:setup && pnpm with-mock pnpm with-env:root pnpm --filter @schaffe/db mock",
     "with-mock": "scripts/with-mock.sh",
     "build": "pnpm -r --if-present build",

@@ -22,13 +22,18 @@ then the app. They use separate containers, databases and ports, so they can run
 |---|---|---|
 | App | http://localhost:6744 | http://localhost:6755 |
 | Backend / PostgREST / Postgres | 6743 / 6742 / 6741 | 6753 / 6752 / 6751 |
+| Sign-in | OpenID Connect; set `OIDC_ISSUER`, `OIDC_CLIENT_ID` and, unless the client is public, `OIDC_CLIENT_SECRET` in `../credentials/packages/backend/.env.local` | demo users |
 | Database | `schaffe_localhost`, starts empty, never gets mock data | `schaffe_mock`, **erased and seeded again on every start** |
+| Log files, one per start | `../logs/dev/` | `../logs/mock/` |
 
 The mock data is the fictional **Nordlicht Group** (~900 people, ~80 org units). To run any other script against the mock
 stack, put `pnpm with-mock` in front, e.g. `pnpm with-mock pnpm local:postgres:psql`.
 
 Demo users (mock login): `ceo@nordlicht.example`, `hr.admin@nordlicht.example` (HR, can edit),
 `manager@nordlicht.example`, `employee@nordlicht.example`.
+
+`pnpm install` also activates the git hooks in `.githooks/`: `pre-push` scans the commits to be pushed for secrets with
+[gitleaks](https://github.com/gitleaks/gitleaks) (needs Docker). For a false positive, append `gitleaks:allow` as a comment to the line.
 
 ## Scripts
 

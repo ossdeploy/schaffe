@@ -7,11 +7,6 @@ stability = "unstable"
 
 capabilities = ["secrets", "oidc", "backup"]
 
-[capacity]
-cpu_milli = 300
-memory_mi = 768
-volumes = 1
-
 [ingress]
 ports = [6743]
 # 503 while the database or PostgREST is down
