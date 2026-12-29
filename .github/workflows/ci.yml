@@ -11,6 +11,22 @@ permissions:
   contents: read
 
 jobs:
+  commits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Commit messages are Conventional Commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          # a tag, a new branch or a rewritten history has no base: only the last commit
+          git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE="$HEAD~1"
+          scripts/check-commit-msg.sh "$BASE..$HEAD"
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20

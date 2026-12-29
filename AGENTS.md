@@ -14,3 +14,15 @@ A reload, a bookmark or a link sent to a colleague shows the same thing again.
 - Other view state: `useUrlChoice` / `useUrlParams` (`lib/url-state.ts`) instead of `useState`.
 - Params of a route are listed and checked in `lib/search-params.ts`. A page that rebuilds its params with `validate…Search` drops
   every param the function does not know: wanted for `page` when a filter changes, not for `sort`.
+
+## Commits
+
+- **One task, one commit**, as soon as its checks pass and before the next task starts. Split a large task into steps that each work.
+- Look at `git status` first. Changes that are not from this task stay out of the commit; name them to the user.
+- Code, tests, docs and screenshots of a task belong in the same commit.
+- Never commit with failing checks (`pnpm lint`, `pnpm typecheck`, the tests of what you changed) and never commit secrets.
+- Commit on `master`. Do not push and do not tag unless the user asks for it: a tag publishes an image.
+- Messages are [Conventional Commits](https://www.conventionalcommits.org): `feat(goals): achievement range per person`, `fix(trainings): …`, `docs: …`.
+  Types: `feat` `fix` `docs` `style` `refactor` `perf` `test` `build` `ci` `chore` `revert`; `!` before the colon marks a change that breaks something.
+
+The hooks in `.githooks/` check the message and scan for secrets, CI checks the messages again, and Claude Code is reminded when it stops with uncommitted changes.
