@@ -16,11 +16,3 @@ securityContext:
 - name: {{ index . 0 }}
   valueFrom: { secretKeyRef: { name: {{ index . 1 }}, key: {{ index . 2 }} } }
 {{- end -}}
-
-{{/* libpq settings of the database owner */}}
-{{- define "schaffe.pgEnv" -}}
-- { name: PGHOST, value: schaffe-db-rw }
-- { name: PGUSER, value: schaffe }
-- { name: PGDATABASE, value: schaffe }
-{{ include "schaffe.secretEnv" (list "PGPASSWORD" "schaffe-db-app" "password") }}
-{{- end -}}

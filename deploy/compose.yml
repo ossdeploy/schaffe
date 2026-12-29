@@ -5,7 +5,7 @@
 name: schaffe
 
 x-app: &app
-  image: ghcr.io/ossdeploy/schaffe:0.1.0
+  image: ghcr.io/ossdeploy/schaffe:0.2.0
   environment: &env
     DATABASE_URL: postgres://schaffe:${POSTGRES_PASSWORD:?}@postgres:5432/schaffe
     SCHAFFE_AUTHENTICATOR_PASSWORD: ${SCHAFFE_AUTHENTICATOR_PASSWORD:?}

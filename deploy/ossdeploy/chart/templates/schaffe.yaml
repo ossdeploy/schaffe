@@ -23,7 +23,7 @@ spec:
           image: {{ .Values.app.image | quote }}
           command: [migrate]
           env:
-            {{- include "schaffe.secretEnv" (list "DATABASE_URL" "schaffe-db-app" "uri") | nindent 12 }}
+            {{- include "schaffe.secretEnv" (list "DATABASE_URL" "ossdeploy-postgres-main" "DATABASE_URL") | nindent 12 }}
             {{- include "schaffe.secretEnv" (list "SCHAFFE_AUTHENTICATOR_PASSWORD" "ossdeploy-secret-app" "AUTHENTICATOR_PASSWORD") | nindent 12 }}
           {{- include "schaffe.containerSecurity" . | nindent 10 }}
           volumeMounts:
@@ -43,7 +43,7 @@ spec:
             - { name: POSTGREST_URL, value: "http://127.0.0.1:3000" }
             - { name: AUTH_MODE, value: oidc }
             - { name: OIDC_GROUPS_ALLOWED, value: {{ .Values.app.groupsAllowed | quote }} }
-            {{- include "schaffe.secretEnv" (list "DATABASE_URL" "schaffe-db-app" "uri") | nindent 12 }}
+            {{- include "schaffe.secretEnv" (list "DATABASE_URL" "ossdeploy-postgres-main" "DATABASE_URL") | nindent 12 }}
             {{- include "schaffe.secretEnv" (list "PGRST_JWT_SECRET" "ossdeploy-secret-app" "JWT_SECRET") | nindent 12 }}
             {{- include "schaffe.secretEnv" (list "SESSION_SECRET" "ossdeploy-secret-app" "SESSION_SECRET") | nindent 12 }}
             {{- include "schaffe.secretEnv" (list "OIDC_ISSUER" "ossdeploy-oidc" "OPENID_ISSUER") | nindent 12 }}
@@ -67,7 +67,9 @@ spec:
           env:
             {{- include "schaffe.secretEnv" (list "AUTHENTICATOR_PASSWORD" "ossdeploy-secret-app" "AUTHENTICATOR_PASSWORD") | nindent 12 }}
             {{- include "schaffe.secretEnv" (list "PGRST_JWT_SECRET" "ossdeploy-secret-app" "JWT_SECRET") | nindent 12 }}
-            - { name: PGRST_DB_URI, value: "postgres://schaffe_authenticator:$(AUTHENTICATOR_PASSWORD)@schaffe-db-rw:5432/schaffe" }
+            {{- include "schaffe.secretEnv" (list "DB_HOST" "ossdeploy-postgres-main" "PGHOST") | nindent 12 }}
+            {{- include "schaffe.secretEnv" (list "DB_NAME" "ossdeploy-postgres-main" "PGDATABASE") | nindent 12 }}
+            - { name: PGRST_DB_URI, value: "postgres://schaffe_authenticator:$(AUTHENTICATOR_PASSWORD)@$(DB_HOST):5432/$(DB_NAME)" }
             - { name: PGRST_DB_SCHEMAS, value: api }
             - { name: PGRST_DB_ANON_ROLE, value: schaffe_anon }
             - { name: PGRST_DB_MAX_ROWS, value: "1000" }

@@ -1,6 +1,6 @@
 {
   "name": "@schaffe/db",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Schaffe database: knex migrations (schemas schaffe/api/audit/app_private) and the mock data generator",

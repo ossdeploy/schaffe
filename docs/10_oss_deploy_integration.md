@@ -8,16 +8,15 @@ The package is in `deploy/ossdeploy/` (`ossdeploy.toml`, Helm chart, product pag
   (`FRONTEND_DIR`) and MCP; the command `migrate` runs the database migrations. It runs as uid 1000 with a read-only
   root file system (`/tmp` must be writable).
 - **Pod**: init container `migrate`, the app, and PostgREST as a sidecar that listens on 127.0.0.1 only.
-- **Database**: CloudNativePG. The owner `schaffe` is no superuser but needs `CREATEROLE`: the migrations create the roles
-  PostgREST switches to.
-- **Backup** (`ossdeploy-backup`): one plain `pg_dump` without the sessions. **Restore** (`ossdeploy-restore`) replaces the
-  four schemas in one transaction. The database roles are not part of the dump, the migrations of the new installation
-  create them. Do not use `DROP OWNED` there: it also revokes the role memberships of `schaffe_authenticator`.
+- **Database**: `[postgres.main]` in `ossdeploy.toml`, run by the platform. Its user may create roles, which the
+  migrations need for those PostgREST switches to.
+- **Backup and restore**: by the platform, which dumps the database. The dump has no roles; the migrations of the new
+  installation create them before a restore. It includes the sessions, so sign-ins from the time of the backup work again.
 - **Trainings**: SCORM courses need a second host name (`courseHost` in `chart/values.yaml`, `SCORM_BASE_URL` in the
   environment), see `00_implementation_plan.md` §18. OSS Deploy assigns one host per installation, so on OSS Deploy
   trainings can be created, uploaded and assigned, but not started. HR cannot record a result by hand.
-- **Release**: raise `app_version`, the image tag in `chart/values.yaml` and `deploy/compose.yml`, `version` in
-  `ossdeploy.toml` and the version in the screenshot URLs of `page.json`.
+- **Release**: raise `version` in `package.json`; `scripts/check-version.sh` (also run by CI) names every other file that must
+  follow. Also raise the revision, `version` in `ossdeploy.toml`, if the last one is on OSS Deploy already.
 
 ## 1. Topology
 

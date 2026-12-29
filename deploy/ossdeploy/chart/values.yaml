@@ -3,7 +3,7 @@ host: "{{HOST}}"
 courseHost: ""
 
 app:
-  image: ghcr.io/ossdeploy/schaffe:0.1.0
+  image: ghcr.io/ossdeploy/schaffe:0.2.0
   # Besides admins and HR
   groupsAllowed: "{{OPTION_SIGN_IN}}"
   resources:
@@ -16,17 +16,3 @@ postgrest:
   resources:
     requests: { cpu: 25m, memory: 64Mi }
     limits: { memory: 256Mi }
-
-database:
-  image: ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie
-  storage: 5Gi
-  resources:
-    requests: { cpu: 100m, memory: 256Mi }
-    limits: { memory: 512Mi }
-
-backup:
-  # Encrypts and uploads the backup, downloads and decrypts it for a restore.
-  toolsImage: ghcr.io/hekori/ossdeploy-com-backup-tools:1.0.1@sha256:86406f86da5d5b0c3b67aed975bca10777e4ea2ee82fe04b72f2a4969a68aca7
-  resources:
-    requests: { cpu: 50m, memory: 128Mi }
-    limits: { memory: 512Mi }

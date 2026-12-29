@@ -1,7 +1,7 @@
 product = "schaffe"
 product_name = "Schaffe"
 version = 1
-app_version = "v0.1.0"
+app_version = "v0.2.0"
 description = "Schaffe is an open-source people directory for growing companies: people, org units and reporting lines with a complete change history, growth talks and goals. Built API-first, with an MCP server for AI assistants."
 stability = "unstable"
 
@@ -16,6 +16,12 @@ health_path = "/api/health"
 mode = "on_demand"
 idle_minutes = 30
 
+# Run and backed up by the platform
+[postgres.main]
+version = 18
+size = "10 GB"
+extensions = ["pgcrypto", "citext", "pg_trgm", "btree_gist"]
+
 # hex: AUTHENTICATOR_PASSWORD is used inside a connection string
 [secrets]
 AUTHENTICATOR_PASSWORD = "hex32"
@@ -24,10 +30,6 @@ SESSION_SECRET = "hex32"
 
 [oidc]
 redirect_paths = ["/api/auth/callback"]
-
-# A volume of CloudNativePG: <cluster>-1
-[volumes]
-schaffe-db-1 = "db"
 
 # Owners and contributors can always sign in: they are Schaffe's admins (no HR data until they grant themselves a role).
 [[option_definitions]]
