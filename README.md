@@ -87,7 +87,7 @@ packages/frontend  @schaffe/frontend Vite + React SPA
 scripts/           credentials helpers (SCHAFFE_CREDENTIALS_DIR, default ../credentials)
 ```
 
-Compliance specifications (GDPR, audit log, retention, …): [`specs/`](specs/README.md).
+What the app can do, with pictures: [`docs/features/`](docs/features/README.md). Compliance specifications (GDPR, audit log, retention, …): [`specs/`](specs/README.md).
 
 Secrets: env files live in `../credentials/` and are loaded with
 `tsx scripts/credentials-cli.ts with-env <file> -- <command>`. Never create `.env` files inside the repo.

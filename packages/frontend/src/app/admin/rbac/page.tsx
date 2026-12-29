@@ -88,11 +88,16 @@ const AREAS: Area[] = [
     hr: [{ can: 'View', scopes: ['all'] }, { can: 'Edit', scopes: ['direct'] }, { can: 'Edit', scopes: ['all'], note: 'achievement range only' }],
   },
   {
-    area: 'Positions',
+    area: 'Company deadlines (timeline)',
+    employee: [{ can: 'View', scopes: ['own', 'direct'], note: 'those of the level in the hierarchy' }],
+    hr: [{ can: 'View', scopes: ['all'] }, { can: 'Edit', scopes: ['all'] }],
+  },
+  {
+    area: 'Positions (external ones are public on the career page)',
     employee: [
       { can: 'View', scopes: ['all'], note: 'open ones' },
       { can: 'View', scopes: ['own', 'unit', 'subunits'], note: 'any status; own = you are the hiring manager' },
-      { can: 'Edit', scopes: ['unit', 'subunits'], note: 'drafts only' },
+      { can: 'Edit', scopes: ['unit', 'subunits'], note: 'drafts only; announcing and ads are up to HR' },
     ],
     hr: [{ can: 'View', scopes: ['all'] }, { can: 'Edit', scopes: ['all'] }],
     service: [{ can: 'View', scopes: ['all'], note: 'open ones' }],
