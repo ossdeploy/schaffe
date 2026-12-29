@@ -92,6 +92,10 @@ export const AUDITED_TABLES = [
   'retention_periods',
   'retention_runs',
   'erasure_requests',
+  'trainings',
+  'training_assignments',
+  'training_records',
+  'training_attempts',
 ] as const;
 export const auditedTableSchema = z.enum(AUDITED_TABLES);
 export type AuditedTable = z.infer<typeof auditedTableSchema>;
@@ -166,3 +170,15 @@ export type PositionStatus = z.infer<typeof positionStatusSchema>;
 export const JOB_BOARDS = ['linkedin', 'stepstone', 'indeed'] as const;
 export const jobBoardSchema = z.enum(JOB_BOARDS);
 export type JobBoard = z.infer<typeof jobBoardSchema>;
+
+// ─── trainings ─────────────────────────────────────────────────────────
+
+/** Postgres enum `schaffe.training_attempt_status`. */
+export const TRAINING_ATTEMPT_STATUSES = ['in_progress', 'passed', 'failed'] as const;
+export const trainingAttemptStatusSchema = z.enum(TRAINING_ATTEMPT_STATUSES);
+export type TrainingAttemptStatus = z.infer<typeof trainingAttemptStatusSchema>;
+
+/** `api.training_records.status`, computed from the due date. */
+export const TRAINING_STATUSES = ['past_due', 'pending', 'completed'] as const;
+export const trainingStatusSchema = z.enum(TRAINING_STATUSES);
+export type TrainingStatus = z.infer<typeof trainingStatusSchema>;

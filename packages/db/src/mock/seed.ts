@@ -6,7 +6,8 @@
  * valid. Afterwards the history events (promotions, team moves, resignations, relocations, org changes) are
  * applied as UPDATEs/INSERTs by the HR admin demo user, backdated to the day they happened.
  * Finally the growth talk history (templates, series, talks, action items, private notes) is seeded by
- * growth.ts, as the hosts / persons / HR admin who would have made each change, the OKRs by okrs.ts, the bonus goals of the demo team by bonus-goals.ts and the open positions by positions.ts.
+ * growth.ts, as the hosts / persons / HR admin who would have made each change, the OKRs by okrs.ts, the bonus goals of the demo team by bonus-goals.ts the open positions by positions.ts
+ * and the trainings by trainings.ts.
  */
 import type { Knex } from 'knex';
 import { MOCK_USERS } from '@schaffe/shared';
@@ -15,6 +16,7 @@ import { seedBonusGoals } from './bonus-goals.js';
 import { seedOkrs } from './okrs.js';
 import { type GrowthSeedStats, seedGrowthTalks } from './growth.js';
 import { seedPositions } from './positions.js';
+import { seedTrainings } from './trainings.js';
 import { addDays } from './random.js';
 
 const SEED_ACTOR = 'system:mock-seed';
@@ -116,6 +118,7 @@ export async function seedMock(knex: Knex): Promise<void> {
   let okrs: Record<string, number> = {};
   let bonusGoals = 0;
   let positions: Record<string, number> = {};
+  let trainings: Record<string, number> = {};
   await knex.transaction(async (trx) => {
     await setContext(trx, SEED_ACTOR, null, `${data.founding}T07:00:00Z`);
     await trx('schaffe.attribute_definitions').insert(
@@ -142,6 +145,7 @@ export async function seedMock(knex: Knex): Promise<void> {
     okrs = await seedOkrs(trx, { today, demo: data.demo });
     bonusGoals = await seedBonusGoals(trx, { today, managerId: data.demo['manager@nordlicht.example']!, hrAdmin: { id: hrAdminId, email: hrAdmin.email } });
     positions = await seedPositions(trx, { today, managerId: data.demo['manager@nordlicht.example']!, hrAdmin: { id: hrAdminId, email: hrAdmin.email } });
+    trainings = await seedTrainings(trx, { today, hrAdmin: { id: hrAdminId, email: hrAdmin.email } });
   });
   await knex.raw('analyze');
 
@@ -169,6 +173,7 @@ export async function seedMock(knex: Knex): Promise<void> {
   console.log(`  bonus goals: ${bonusGoals}`);
   console.log(`  OKRs: ${Object.entries(okrs).map(([k, v]) => `${k}=${v}`).join('  ')}`);
   console.log(`  positions: ${Object.entries(positions).map(([k, v]) => `${k}=${v}`).join('  ')}`);
+  console.log(`  trainings: ${Object.entries(trainings).map(([k, v]) => `${k}=${v}`).join('  ')}`);
   // coverage as HR sees it (the function scopes by the JWT role)
   const coverage = await knex.transaction(async (trx) => {
     await trx.raw(`select set_config('request.jwt.claims', '{"role":"schaffe_hr"}', true)`);
