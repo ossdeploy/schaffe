@@ -39,12 +39,13 @@ export async function apiFetch(path: string, opts: FetchOptions = {}): Promise<R
   const h = new Headers(headers);
   h.set('X-Requested-With', 'schaffe');
   if (!h.has('Accept')) h.set('Accept', 'application/json');
-  if (body !== undefined) h.set('Content-Type', 'application/json');
+  const isFile = body instanceof Blob;
+  if (body !== undefined) h.set('Content-Type', isFile ? body.type : 'application/json');
   const res = await fetch(path, {
     credentials: 'same-origin',
     ...init,
     headers: h,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined || isFile ? body : JSON.stringify(body),
   });
   if (res.status === 401 && redirectOn401) {
     redirectToLogin();

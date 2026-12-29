@@ -31,8 +31,9 @@ const AREA_TABLES: Record<ChangeLogArea, string> = {
   okrs: 'in.(okrs,okr_key_results,okr_shares,goals,goal_key_results,goal_shares)', // goal…: names in older entries,
   goals: 'in.(bonus_goals,bonus_goal_limits)',
   positions: 'eq.positions',
+  trainings: 'in.(trainings,training_assignments,training_attempts)', // not training_records: one entry per person and assignment
 };
-export const CHANGE_LOG_AREAS = ['directory', 'people', 'org', 'growth', 'okrs', 'goals', 'positions'] as const;
+export const CHANGE_LOG_AREAS = ['directory', 'people', 'org', 'growth', 'okrs', 'goals', 'positions', 'trainings'] as const;
 export type ChangeLogArea = (typeof CHANGE_LOG_AREAS)[number];
 
 /** Growth talk / OKR rows (they carry subject_person_id too) stay out of the directory history. */

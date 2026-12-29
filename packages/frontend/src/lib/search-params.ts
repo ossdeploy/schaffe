@@ -1,5 +1,5 @@
 /** URL search-param parsing for routes (TanStack Router `validateSearch`). Arrays are comma-separated. */
-import { PERSON_STATUSES, WORKER_TYPES, type WorkerType } from '@schaffe/shared';
+import { PERSON_STATUSES, TRAINING_STATUSES, WORKER_TYPES, type TrainingStatus, type WorkerType } from '@schaffe/shared';
 import { parsePeriodKey } from '@/lib/okrs';
 import { CHANGE_LOG_AREAS, type ChangeLogArea } from '@/api/changeLog';
 import { PEOPLE_SORT_FIELDS, type PeopleFilters, type PeopleSortField, type StatusFilter } from '@/api/people';
@@ -156,6 +156,34 @@ export function validatePositionsSearch(raw: Record<string, unknown>): Positions
   if (q) out.q = q;
   const unit = str(raw.unit);
   if (unit && /^[0-9a-f-]{36}$/i.test(unit)) out.unit = unit;
+  return out;
+}
+
+export interface TrainingsSearch {
+  /** default: my trainings; `compliance` for line managers and HR, `courses` for HR */
+  tab?: 'compliance' | 'courses';
+  /** org unit id; includes the units below */
+  unit?: string;
+  training?: string;
+  /** default `past_due` */
+  status?: Exclude<TrainingStatus, 'past_due'> | 'all';
+  q?: string;
+  /** weeks in the chart, default 26 */
+  weeks?: 52;
+}
+export function validateTrainingsSearch(raw: Record<string, unknown>): TrainingsSearch {
+  const out: TrainingsSearch = {};
+  const tab = str(raw.tab);
+  if (tab === 'compliance' || tab === 'courses') out.tab = tab;
+  const unit = str(raw.unit);
+  if (unit && /^[0-9a-f-]{36}$/i.test(unit)) out.unit = unit;
+  const training = str(raw.training);
+  if (training && /^[0-9a-f-]{36}$/i.test(training)) out.training = training;
+  const status = str(raw.status);
+  if (status && status !== 'past_due' && ['all', ...TRAINING_STATUSES].includes(status)) out.status = status as TrainingsSearch['status'];
+  const q = str(raw.q);
+  if (q) out.q = q;
+  if (Number(raw.weeks) === 52) out.weeks = 52;
   return out;
 }
 

@@ -1936,6 +1936,16 @@ a.k-contact:hover {
   margin: 0 6px;
   color: var(--k-text-3);
 }
+
+/* ─── trainings ───────────────────────────────────────────────────────── */
+.k-course {
+  width: 100%;
+  height: calc(100vh - 210px);
+  min-height: 420px;
+  border: 1px solid var(--k-border);
+  border-radius: 10px;
+  background: #fff;
+}
 .k-talk-meta {
   display: flex;
   align-items: center;

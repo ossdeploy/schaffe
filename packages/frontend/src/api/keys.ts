@@ -1,5 +1,6 @@
 /** Query keys, organised per resource. Invalidate a whole resource via its `all` key. */
 import type { PeopleFilters } from './people';
+import type { TrainingRecordFilter } from './trainings';
 
 export const qk = {
   auth: {
@@ -94,6 +95,17 @@ export const qk = {
     periods: ['retention', 'periods'] as const,
     runs: ['retention', 'runs'] as const,
     requests: ['retention', 'requests'] as const,
+  },
+  trainings: {
+    all: ['trainings'] as const,
+    mine: (personId: string) => ['trainings', 'mine', personId] as const,
+    list: ['trainings', 'list'] as const,
+    detail: (id: string) => ['trainings', 'detail', id] as const,
+    assignments: ['trainings', 'assignments'] as const,
+    compliance: (unit?: string) => ['trainings', 'compliance', unit] as const,
+    trend: (weeks: number, unit?: string, training?: string) => ['trainings', 'trend', weeks, unit, training] as const,
+    records: (f: TrainingRecordFilter, page: number) => ['trainings', 'records', f, page] as const,
+    launch: (id: string) => ['training-launch', id] as const, // not below `all`: a refresh would restart the course
   },
   roleGrants: ['role-grants'] as const,
   search: (q: string) => ['search', q] as const,

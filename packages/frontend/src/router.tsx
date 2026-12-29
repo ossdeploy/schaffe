@@ -17,10 +17,12 @@ import RbacPage from './app/rbac/page';
 import RetentionPage from './app/retention/page';
 import PositionsPage from './app/positions/page';
 import PositionPage from './app/positions/[positionId]/page';
+import TrainingsPage from './app/trainings/page';
+import TrainingPage from './app/trainings/[trainingId]/page';
 import { hasDataAccess, useMe } from './api/auth';
 import { RequireAuth } from './components/auth/RequireAuth';
 import Shell from './components/layout/Shell';
-import { validateChangesSearch, validateGoalsSearch, validateGrowthSearch, validateLoginSearch, validateOkrsSearch, validateOrgUnitsSearch, validatePeopleSearch, validatePointInTimeSearch, validatePositionsSearch } from './lib/search-params';
+import { validateChangesSearch, validateGoalsSearch, validateGrowthSearch, validateLoginSearch, validateOkrsSearch, validateOrgUnitsSearch, validatePeopleSearch, validatePointInTimeSearch, validatePositionsSearch, validateTrainingsSearch } from './lib/search-params';
 
 const rootRoute = createRootRoute({
   component: Outlet,
@@ -169,9 +171,22 @@ export const positionRoute = createRoute({
   component: PositionPage,
 });
 
+export const trainingsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/trainings',
+  validateSearch: validateTrainingsSearch,
+  component: TrainingsPage,
+});
+
+export const trainingRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/trainings/$trainingId',
+  component: TrainingPage,
+});
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([indexRoute, peopleRoute, personRoute, orgUnitsRoute, orgUnitRoute, growthTalksRoute, growthTalkRoute, changesRoute, accessRoute, rbacRoute, retentionRoute, goalsRoute, oldOkrRoute, okrsRoute, okrRoute, positionsRoute, positionRoute, pointInTimeRoute]),
+  appRoute.addChildren([indexRoute, peopleRoute, personRoute, orgUnitsRoute, orgUnitRoute, growthTalksRoute, growthTalkRoute, changesRoute, accessRoute, rbacRoute, retentionRoute, goalsRoute, oldOkrRoute, okrsRoute, okrRoute, positionsRoute, positionRoute, trainingsRoute, trainingRoute, pointInTimeRoute]),
 ]);
 
 export const router = createRouter({

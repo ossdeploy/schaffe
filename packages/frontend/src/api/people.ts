@@ -121,6 +121,7 @@ export function usePerson(id: string) {
       const { data } = await rest<Person[]>('people', { params: { id: `eq.${id}`, limit: 1 }, signal });
       return data[0] ?? null;
     },
+    enabled: Boolean(id),
   });
 }
 

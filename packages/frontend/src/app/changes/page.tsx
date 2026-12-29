@@ -14,6 +14,7 @@ const AREAS: Array<{ value: ChangeLogArea; label: string }> = [
   { value: 'okrs', label: 'OKRs' },
   { value: 'goals', label: 'Goals' },
   { value: 'positions', label: 'Positions' },
+  { value: 'trainings', label: 'Trainings' },
 ];
 
 /** Global change log — what the database lets the caller see (growth rows: HR and own changes only). */

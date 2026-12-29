@@ -1,8 +1,9 @@
 import { RightOutlined, StarFilled } from '@ant-design/icons';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Card, Col, Input, Row, Segmented, Skeleton, Table, Tag, Tooltip } from 'antd';
+import { Button, Card, Col, Input, Row, Segmented, Skeleton, Table, Tag, Tooltip } from 'antd';
 import { useMemo, useState } from 'react';
 import { ORG_UNIT_KINDS, type OrgUnit, type OrgUnitKind } from '@schaffe/shared';
+import { useMe } from '@/api/auth';
 import { useOrgUnitHistory } from '@/api/changeLog';
 import { useHeadcountTimeline } from '@/api/headcount';
 import { useUnitMembers, type UnitMember } from '@/api/memberships';
@@ -11,6 +12,7 @@ import { HeadcountChart } from '@/components/charts/HeadcountChart';
 import { ChangeHistory } from '@/components/history/ChangeHistory';
 import { GraphLegend, OrgGraph } from '@/components/org/OrgGraph';
 import { UnitPositionsCard } from '@/components/positions/UnitPositionsCard';
+import { AssignTrainingDialog } from '@/components/trainings/AssignTrainingDialog';
 import { KindIcon } from '@/components/ui/KindIcon';
 import { OrgUnitLink, PersonLink } from '@/components/ui/links';
 import { PersonAvatar } from '@/components/ui/PersonAvatar';
@@ -53,6 +55,8 @@ function UnitDetail({ u }: { u: OrgUnit }) {
   const timeline = useHeadcountTimeline(months, u.id);
   const history = useOrgUnitHistory(u.id);
   const meta = KIND_META[u.kind];
+  const isHr = useMe().data?.role === 'schaffe_hr';
+  const [assigning, setAssigning] = useState(false);
 
   const parentEdges = (edges.data ?? []).filter((e) => e.child_id === u.id).sort((a) => (a.edge_type === 'primary' ? -1 : 1));
   const childEdges = (edges.data ?? []).filter((e) => e.parent_id === u.id);
@@ -110,6 +114,11 @@ function UnitDetail({ u }: { u: OrgUnit }) {
                   Valid until {fmtDate(u.valid_to)}
                 </Tag>
               )}
+              {isHr && (
+                <Button size="small" onClick={() => setAssigning(true)}>
+                  Assign training
+                </Button>
+              )}
             </div>
             {u.description && <div className="k-profile-title">{u.description}</div>}
             <div className="k-unit-facts">
@@ -133,6 +142,7 @@ function UnitDetail({ u }: { u: OrgUnit }) {
           </div>
         </div>
       </Card>
+      <AssignTrainingDialog target={assigning ? { unitId: u.id } : null} onClose={() => setAssigning(false)} />
 
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={12}>

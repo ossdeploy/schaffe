@@ -107,8 +107,10 @@ Filter values with user input go through `pgQuote()` / `inList()`.
 | `/goals` | goals tied to the bonus: `?period=` (default: current year), `scope=team` (managers) / `all` (HR); acknowledge, New goal (managers), maximum achievement (HR) |
 | `/positions` | open positions: `?status=all` (drafts and closed ones the caller may see), `unit` (incl. sub-units), `q`; New position (HR, unit leads); job board feed URLs (HR) |
 | `/positions/$positionId` | position: description, details, history; edit / delete if `can_edit` |
+| `/trainings` | `?tab=` my (default) / `compliance` (line managers: everybody below them; HR: all): `unit` (incl. sub-units), `training`, `status`, `q`, `weeks=52`; CSV / `courses` (HR): upload, assign |
+| `/trainings/$trainingId` | runs the SCORM course in an iframe from its own host |
 | `/point-in-time` | HR: who worked where at `?at=YYYY-MM-DDTHH:mm:ssZ` (UTC), `q`; CSV export |
-| `/changes` | global change log, newest first; `?area=` `people` / `org` / `growth` / `okrs` / `goals` / `positions` (default: all directory tables) |
+| `/changes` | global change log, newest first; `?area=` `people` / `org` / `growth` / `okrs` / `goals` / `positions` / `trainings` (default: all directory tables) |
 | `/growth-talks` | `?tab=` `my` (default) / `team` (only if `growth_talk_coverage` returns rows with a `depth`) / `org` (HR only); team: `scope=all`, `f=overdue\|soon\|none`, `q`; org: `unit`, `months=24` |
 | `/growth-talks/$talkId` | talk workspace: header (person ↔ host, prev/next in series, Complete, reschedule/cancel/series), agenda (person prep / host prep / shared notes per template section, autosave), mood, action items, private notes, series |
 

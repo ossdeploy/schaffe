@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import type { ChangeLogEntry } from '@schaffe/shared';
 import { useAttributeDefinitions } from '@/api/attributes';
 import { useOrgUnitMap } from '@/api/orgUnits';
+import { useTrainings } from '@/api/trainings';
 import { usePeopleNames } from '@/api/people';
 import { OrgUnitLink, PersonLink } from '@/components/ui/links';
 import { CardSkeleton, EmptyState, QueryError } from '@/components/ui/states';
@@ -81,6 +82,7 @@ interface Ctx {
   unitName: (id: unknown) => ReactNode;
   personName: (id: unknown) => ReactNode;
   attrLabel: (key: unknown) => string;
+  trainingName: (id: unknown) => string;
   /** the subject of the history (person or unit) — omitted from sentences */
   subjectId: string;
 }
@@ -350,6 +352,16 @@ function describeTx(entries: ChangeLogEntry[], ctx: Ctx): Line[] {
           }
         break;
       }
+      case 'trainings':
+        lines.push({ key, icon: e.operation === 'INSERT' ? 'create' : 'edit', node: <><B>Training</B> {String(d.title ?? '')} {e.operation === 'INSERT' ? 'created' : e.operation === 'DELETE' ? 'deleted' : fieldList(e)}</> });
+        break;
+      case 'training_assignments':
+        if (e.operation === 'UPDATE') lines.push({ key, icon: 'edit', node: <><B>Training assignment</B> {ctx.trainingName(d.training_id)} · {fieldList(e)}</> });
+        else lines.push({ key, icon: 'unit', node: <><B>Training {e.operation === 'INSERT' ? 'assigned' : 'withdrawn'}</B> {ctx.trainingName(d.training_id)} → {ctx.unitName(d.org_unit_id)}{d.include_subunits ? ' and units below' : ''} · due {fmtValue(d.due_on)}</> });
+        break;
+      case 'training_attempts':
+        lines.push({ key, icon: 'edit', node: <><B>Course {e.operation === 'INSERT' && n.status === 'in_progress' ? 'started' : String(d.status ?? '')}</B> {ctx.trainingName(d.training_id)}{d.score != null && <> · {fmtValue(d.score)} %</>}</> });
+        break;
       default:
         lines.push({ key, icon: 'edit', node: <>{humanize(e.table_name)} {e.operation.toLowerCase()}</> });
     }
@@ -396,6 +408,7 @@ export function ChangeHistory({ subjectId, showSubject, pages, isPending, error,
     .flatMap((r) => [r.subject_person_id, ...[r.old_data, r.new_data].flatMap((d) => [d?.manager_id, d?.person_id, d?.host_id, d?.hiring_manager_id, d?.filled_by_person_id])])
     .filter((x): x is string => typeof x === 'string');
   const names = usePeopleNames(personIds);
+  const trainings = useTrainings(rows.some((r) => r.table_name.startsWith('training_')));
 
   if (isPending) return <CardSkeleton rows={6} />;
   if (error) return <QueryError error={error} onRetry={onRetry} compact />;
@@ -414,6 +427,7 @@ export function ChangeHistory({ subjectId, showSubject, pages, isPending, error,
       return <PersonLink id={id}>{n ?? '…'}</PersonLink>;
     },
     attrLabel: (key) => defs.data?.find((d) => d.key === key)?.label ?? humanize(String(key ?? '')),
+    trainingName: (id) => trainings.data?.find((t) => t.id === id)?.title ?? '(deleted training)',
   };
 
   // group rows of one transaction (per subject in the global log, so a bulk import is not one giant entry)

@@ -1,4 +1,4 @@
-import { AimOutlined, ApartmentOutlined, BgColorsOutlined, EnterOutlined, HistoryOutlined, LoadingOutlined, MessageOutlined, SearchOutlined, SolutionOutlined, TeamOutlined, TrophyOutlined, UserOutlined } from '@ant-design/icons';
+import { AimOutlined, ApartmentOutlined, BgColorsOutlined, EnterOutlined, HistoryOutlined, LoadingOutlined, MessageOutlined, ReadOutlined, SearchOutlined, SolutionOutlined, TeamOutlined, TrophyOutlined, UserOutlined } from '@ant-design/icons';
 import { useNavigate } from '@tanstack/react-router';
 import { App, Modal } from 'antd';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -54,6 +54,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       { id: 'a:okrs', group: 'Quick actions', title: 'Go to OKRs', subtitle: 'Company, units and people', icon: <AimOutlined />, run: go(() => void navigate({ to: '/okrs' })) },
       { id: 'a:goals', group: 'Quick actions', title: 'Go to goals', subtitle: 'Goals tied to the bonus', icon: <TrophyOutlined />, run: go(() => void navigate({ to: '/goals' })) },
       { id: 'a:positions', group: 'Quick actions', title: 'Go to open positions', subtitle: 'Jobs we want to fill', icon: <SolutionOutlined />, run: go(() => void navigate({ to: '/positions' })) },
+      { id: 'a:trainings', group: 'Quick actions', title: 'Go to trainings', subtitle: 'My trainings, compliance', icon: <ReadOutlined />, run: go(() => void navigate({ to: '/trainings' })) },
       { id: 'a:changes', group: 'Quick actions', title: 'Go to change log', subtitle: 'Recent changes', icon: <HistoryOutlined />, run: go(() => void navigate({ to: '/changes' })) },
       ...(me?.personId
         ? [{ id: 'a:me', group: 'Quick actions' as const, title: 'Go to my profile', subtitle: me.name, icon: <UserOutlined />, run: go(() => void navigate({ to: '/people/$personId', params: { personId: me.personId! } })) }]

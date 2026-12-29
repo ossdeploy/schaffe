@@ -98,10 +98,15 @@ const AREAS: Area[] = [
     service: [{ can: 'View', scopes: ['all'], note: 'open ones' }],
   },
   {
+    area: 'Trainings: who has to do what, and is it done',
+    employee: [{ can: 'View', scopes: ['own', 'below'], note: 'attempts and scores: own only' }],
+    hr: [{ can: 'View', scopes: ['all'] }, { can: 'Edit', scopes: ['all'], note: 'courses and assignments; not the results' }],
+  },
+  {
     area: 'Change log',
-    employee: [{ can: 'View', scopes: ['all'], note: 'entries about data you may see; growth talks: own changes only' }],
+    employee: [{ can: 'View', scopes: ['all'], note: 'entries about data you may see; growth talks: own changes only; training results: own only' }],
     hr: [{ can: 'View', scopes: ['all'], note: 'except private notes and private OKRs' }],
-    service: [{ can: 'View', scopes: ['all'], note: 'entries about data it may see; no growth talks' }],
+    service: [{ can: 'View', scopes: ['all'], note: 'entries about data it may see; no growth talks, no trainings' }],
   },
   { area: 'Point in time', hr: [{ can: 'View', scopes: ['all'] }], service: [{ can: 'View', scopes: ['all'] }] },
   {
