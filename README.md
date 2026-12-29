@@ -76,3 +76,7 @@ Compliance specifications (GDPR, audit log, retention, …): [`specs/`](specs/RE
 
 Secrets: env files live in `../credentials/` and are loaded with
 `tsx scripts/credentials-cli.ts with-env <file> -- <command>`. Never create `.env` files inside the repo.
+
+## License
+
+[GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only).

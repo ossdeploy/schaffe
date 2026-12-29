@@ -1,6 +1,7 @@
 {
   "name": "@schaffe/shared",
   "version": "0.2.0",
+  "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
   "description": "Zod schemas + TS types for the Schaffe API (PostgREST rows), shared by all packages",

@@ -1,6 +1,7 @@
 {
   "name": "@schaffe/db",
   "version": "0.2.0",
+  "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
   "description": "Schaffe database: knex migrations (schemas schaffe/api/audit/app_private) and the mock data generator",

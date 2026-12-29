@@ -1,6 +1,7 @@
 {
   "name": "@schaffe/backend",
   "version": "0.2.0",
+  "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
   "description": "Schaffe BFF: OIDC (OSS Deploy compatible) + mock login, server-side sessions, PostgREST proxy, MCP mount, OpenAPI",
