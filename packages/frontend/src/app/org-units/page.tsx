@@ -1,19 +1,23 @@
-import { ApartmentOutlined, NodeIndexOutlined, SearchOutlined, TableOutlined } from '@ant-design/icons';
+import { ApartmentOutlined, DeleteOutlined, NodeIndexOutlined, PlusOutlined, SearchOutlined, TableOutlined } from '@ant-design/icons';
 import { useNavigate } from '@tanstack/react-router';
-import { Card, Input, Segmented, Table, Tabs, Tree } from 'antd';
+import { Alert, Button, Card, DatePicker, Input, Segmented, Space, Tabs, Tag, Tree } from 'antd';
 import type { TableProps } from 'antd';
+import dayjs from 'dayjs';
 import { useMemo, useState } from 'react';
 import { ORG_UNIT_KINDS, type OrgUnit, type OrgUnitKind } from '@schaffe/shared';
-import { useOrgUnitEdges, useOrgUnits } from '@/api/orgUnits';
+import { useMe } from '@/api/auth';
+import { useOrgUnitEdges, useOrgUnits, useOrgUnitsOn } from '@/api/orgUnits';
 import { GraphLegend, OrgGraph } from '@/components/org/OrgGraph';
+import { AddOrgUnitDialog, RemoveOrgUnitDialog } from '@/components/org/OrgUnitDialogs';
 import { KindIcon } from '@/components/ui/KindIcon';
 import { OrgUnitLink, PersonLink } from '@/components/ui/links';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { UrlTable } from '@/components/ui/UrlTable';
 import { CardSkeleton, EmptyState, QueryError } from '@/components/ui/states';
 import { KindTag } from '@/components/ui/tags';
 import { KIND_META } from '@/lib/colors';
 import { fmtNumber } from '@/lib/format';
-import { buildPrimaryTree, type OrgTreeNode } from '@/lib/org-tree';
+import { buildPrimaryTree, hasEnded, plannedChange, type OrgTreeNode } from '@/lib/org-tree';
 import { splitList, validateOrgUnitsSearch, type OrgUnitsSearch } from '@/lib/search-params';
 import { useDebounced } from '@/lib/useDebounced';
 import { orgUnitsRoute } from '@/router';
@@ -21,8 +25,13 @@ import { orgUnitsRoute } from '@/router';
 export default function OrgUnitsPage() {
   const search = orgUnitsRoute.useSearch();
   const navigate = useNavigate();
-  const units = useOrgUnits();
-  const edges = useOrgUnitEdges();
+  const isHr = useMe().data?.role === 'schaffe_hr';
+  const on = isHr ? search.on : undefined;
+  const live = useOrgUnits();
+  const liveEdges = useOrgUnitEdges();
+  const past = useOrgUnitsOn(on);
+  const units = on ? past : live;
+  const [adding, setAdding] = useState(false);
   const [q, setQ] = useState(search.q ?? '');
   const debouncedQ = useDebounced(q, 150);
 
@@ -38,7 +47,12 @@ export default function OrgUnitsPage() {
   };
 
   const tab = search.tab === 'list' || search.tab === 'tree' ? 'list' : 'graph';
-  const all = useMemo(() => units.data ?? [], [units.data]);
+  const all = useMemo(() => (units.data ?? []).filter((u) => on || !hasEnded(u)), [units.data, on]);
+  const edges = useMemo(() => {
+    if (on) return all.flatMap((u) => u.parent_ids.map((p) => ({ parent_id: p, child_id: u.id, edge_type: p === u.primary_parent_id ? ('primary' as const) : ('secondary' as const) })));
+    const ids = new Set(all.map((u) => u.id));
+    return (liveEdges.data ?? []).filter((e) => ids.has(e.parent_id) && ids.has(e.child_id));
+  }, [on, all, liveEdges.data]);
   const counts = useMemo(() => {
     const c = new Map<OrgUnitKind, number>();
     for (const u of all) c.set(u.kind, (c.get(u.kind) ?? 0) + 1);
@@ -46,8 +60,8 @@ export default function OrgUnitsPage() {
   }, [all]);
   const multiParent = all.filter((u) => u.parent_ids.length > 1).length;
 
-  const loading = units.isPending || edges.isPending;
-  const error = units.error ?? edges.error;
+  const loading = units.isPending || (!on && liveEdges.isPending);
+  const error = units.error ?? (on ? null : liveEdges.error);
 
   return (
     <div className="k-page">
@@ -55,10 +69,34 @@ export default function OrgUnitsPage() {
         title="Org units"
         subtitle={
           units.data
-            ? `${fmtNumber(all.length)} units · ${fmtNumber(edges.data?.length)} edges · ${multiParent} with multiple parents (matrix)`
+            ? `${fmtNumber(all.length)} units · ${fmtNumber(edges.length)} edges · ${multiParent} with multiple parents (matrix)`
             : 'Company structure as a directed acyclic graph'
         }
+        extra={
+          isHr &&
+          !on && (
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>
+              New org unit
+            </Button>
+          )
+        }
       />
+      <AddOrgUnitDialog open={adding} onClose={() => setAdding(false)} />
+      {on && (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title={
+            <Space wrap>
+              Structure at the end of
+              <DatePicker allowClear={false} maxDate={dayjs()} value={dayjs(on)} onChange={(d) => d && update({ on: d.format('YYYY-MM-DD') })} aria-label="Show the structure of this day" />
+            </Space>
+          }
+          description="As recorded then. A unit you open is shown as it is today."
+          action={<Button onClick={() => update({ on: undefined })}>Back to today</Button>}
+        />
+      )}
       <Tabs
         activeKey={tab}
         onChange={(k) => update({ tab: k === 'list' ? 'list' : undefined })}
@@ -83,7 +121,7 @@ export default function OrgUnitsPage() {
         }
       />
       {error ? (
-        <QueryError error={error} onRetry={() => void Promise.all([units.refetch(), edges.refetch()])} />
+        <QueryError error={error} onRetry={() => void Promise.all([units.refetch(), liveEdges.refetch()])} />
       ) : tab === 'graph' ? (
         <Card className="k-card" styles={{ body: { padding: 0 } }}>
           <div className="k-graph-toolbar">
@@ -94,12 +132,12 @@ export default function OrgUnitsPage() {
               <CardSkeleton rows={12} />
             </div>
           ) : (
-            <OrgGraph units={all} edges={edges.data ?? []} hiddenKinds={hidden} highlight={debouncedQ} minHeight={560} />
+            <OrgGraph units={all} edges={edges} hiddenKinds={hidden} highlight={debouncedQ} minHeight={560} />
           )}
           <div className="k-graph-hint">Scroll to zoom · drag to pan · hover to focus neighbours · click a unit to open it</div>
         </Card>
       ) : (
-        <ListTab units={all} loading={loading} q={debouncedQ} view={search.tab === 'tree' ? 'tree' : 'table'} onView={(v) => update({ tab: v === 'tree' ? 'tree' : 'list' })} />
+        <ListTab units={all} canRemove={isHr && !on} loading={loading} q={debouncedQ} view={search.tab === 'tree' ? 'tree' : 'table'} onView={(v) => update({ tab: v === 'tree' ? 'tree' : 'list' })} />
       )}
     </div>
   );
@@ -107,18 +145,21 @@ export default function OrgUnitsPage() {
 
 function ListTab({
   units,
+  canRemove,
   loading,
   q,
   view,
   onView,
 }: {
   units: OrgUnit[];
+  canRemove: boolean;
   loading: boolean;
   q: string;
   view: 'table' | 'tree';
   onView: (v: 'table' | 'tree') => void;
 }) {
   const navigate = useNavigate();
+  const [removing, setRemoving] = useState<OrgUnit | null>(null);
   const byId = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
   const term = q.trim().toLowerCase();
   const filtered = term
@@ -139,9 +180,12 @@ function ListTab({
       sorter: (a, b) => a.name.localeCompare(b.name),
       defaultSortOrder: 'ascend',
       render: (_, u) => (
-        <OrgUnitLink id={u.id} style={{ fontWeight: 550 }}>
-          {u.name}
-        </OrgUnitLink>
+        <span className="k-inline-gap">
+          <OrgUnitLink id={u.id} style={{ fontWeight: 550 }}>
+            {u.name}
+          </OrgUnitLink>
+          {plannedChange(u) && <Tag color="blue">{plannedChange(u)}</Tag>}
+        </span>
       ),
     },
     {
@@ -192,10 +236,32 @@ function ListTab({
       sorter: (a, b) => a.total_headcount - b.total_headcount,
       render: (v: number) => <HeadcountBar value={v} max={Math.max(...units.map((u) => u.total_headcount), 1)} />,
     },
+    ...(canRemove
+      ? [
+          {
+            key: 'actions',
+            width: 60,
+            render: (_: unknown, u: OrgUnit) => (
+              <Button
+                type="text"
+                size="small"
+                danger
+                icon={<DeleteOutlined />}
+                aria-label={`Remove ${u.name}`}
+                onClick={(e) => {
+                  e.stopPropagation(); // the row opens the unit
+                  setRemoving(u);
+                }}
+              />
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
     <Card className="k-card" styles={{ body: { padding: 0 } }}>
+      {removing && <RemoveOrgUnitDialog unit={removing} onClose={() => setRemoving(null)} />}
       <div className="k-card-toolbar">
         <Segmented
           size="small"
@@ -213,13 +279,13 @@ function ListTab({
           <CardSkeleton rows={10} />
         </div>
       ) : view === 'table' ? (
-        <Table<OrgUnit>
+        <UrlTable<OrgUnit>
           rowKey="id"
           size="middle"
           dataSource={filtered}
           columns={columns}
           showSorterTooltip={false}
-          pagination={{ pageSize: 50, hideOnSinglePage: true, showSizeChanger: false, style: { padding: '0 16px' } }}
+          pagination={{ pageSize: 50, hideOnSinglePage: true, style: { padding: '0 16px' } }}
           scroll={{ x: 1000 }}
           onRow={(u) => ({ onClick: () => void navigate({ to: '/org-units/$orgUnitId', params: { orgUnitId: u.id } }), style: { cursor: 'pointer' } })}
           locale={{ emptyText: <EmptyState title="No org units match" /> }}
@@ -267,6 +333,7 @@ function OrgTree({ units, term }: { units: OrgUnit[]; term: string }) {
               <KindIcon kind={u.kind} />
             </span>
             <span className="k-tree-name">{u.name}</span>
+            {plannedChange(u) && <Tag color="blue">{plannedChange(u)}</Tag>}
             <span className="k-muted k-mono">{u.code}</span>
             {u.parent_ids.length > 1 && <span className="k-tree-matrix">+{u.parent_ids.length - 1} secondary</span>}
             <span className="k-tree-spacer" />

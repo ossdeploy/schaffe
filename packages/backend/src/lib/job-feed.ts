@@ -4,7 +4,7 @@
  *   https://docs.indeed.com/job-sync-xml/xml-feed
  * shortcut: StepStone has no public spec and gets the Indeed format; adapt it once StepStone has sent its own.
  */
-import type { JobBoard, Position, WorkerType } from '@schaffe/shared';
+import { renderMarkdown, type JobBoard, type Position, type WorkerType } from '@schaffe/shared';
 import type { Knex } from 'knex';
 
 type Published = Pick<Position, 'id' | 'title' | 'worker_type' | 'location' | 'country_code' | 'description' | 'opened_on' | 'job_url' | 'contact_email'>;
@@ -16,7 +16,7 @@ export async function loadFeedJobs(db: Knex, board: JobBoard): Promise<FeedJob[]
     `select p.id, p.title, p.worker_type::text, btrim(p.location) as location, p.country_code, p.description, p.opened_on::text, p.job_url, p.contact_email,
        coalesce((select u.name from schaffe.org_units u where u.kind = 'company' and schaffe.is_current(u.valid_from, u.valid_to) order by u.created_at, u.id limit 1), '') as company
      from schaffe.positions p
-     where p.status = 'open' and ?::schaffe.job_board = any (p.boards)
+     where (select f.enabled from schaffe.features f where f.key = 'positions') and p.status = 'open' and ?::schaffe.job_board = any (p.boards)
      order by p.opened_on desc, p.id`,
     [board],
   )) as { rows: FeedJob[] };
@@ -24,16 +24,14 @@ export async function loadFeedJobs(db: Knex, board: JobBoard): Promise<FeedJob[]
 }
 
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
-/** Escapes markup and drops the control characters XML 1.0 forbids. */
+/** Drops the control characters XML 1.0 forbids. */
 // eslint-disable-next-line no-control-regex
-const esc = (value: string) => value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/[&<>"']/g, (c) => ENTITIES[c]!);
+const clean = (value: string) => value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '');
+const esc = (value: string) => clean(value).replace(/[&<>"']/g, (c) => ENTITIES[c]!);
 const el = (name: string, value: string) => `    <${name}>${esc(value)}</${name}>`;
 
-/** Plain text → HTML paragraphs in CDATA (the escaped text cannot contain `]]>`). */
-const description = (text: string) => {
-  const html = text.trim().split(/\n\s*\n/).map((p) => `<p>${esc(p).replace(/\r?\n/g, '<br>')}</p>`).join('');
-  return `    <description><![CDATA[${html}]]></description>`;
-};
+/** Markdown → HTML in CDATA (renderMarkdown escapes `>`, so the text cannot contain `]]>`). */
+const description = (text: string) => `    <description><![CDATA[${renderMarkdown(clean(text))}]]></description>`;
 
 const LINKEDIN_JOB_TYPE: Partial<Record<WorkerType, string>> = { contractor: 'CONTRACT', intern: 'INTERNSHIP', working_student: 'PART_TIME' };
 

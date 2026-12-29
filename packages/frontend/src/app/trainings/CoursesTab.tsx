@@ -1,6 +1,6 @@
 import { PlusOutlined, UploadOutlined } from '@ant-design/icons';
 import { Link } from '@tanstack/react-router';
-import { Alert, App, Button, Card, Form, Input, Modal, Popconfirm, Space, Table, Upload } from 'antd';
+import { Alert, App, Button, Card, Form, Input, Modal, Popconfirm, Space, Upload } from 'antd';
 import { useState } from 'react';
 import { MAX_SCORM_PACKAGE_MB, type Training, type TrainingAssignment } from '@schaffe/shared';
 import { useDeleteAssignment, useDeleteTraining, useSaveTraining, useTrainingAssignments, useTrainings } from '@/api/trainings';
@@ -8,6 +8,7 @@ import { AssignTrainingDialog, type AssignTarget } from '@/components/trainings/
 import { OrgUnitLink } from '@/components/ui/links';
 import { EmptyState, QueryError } from '@/components/ui/states';
 import { ApiError } from '@/api/client';
+import { UrlTable } from '@/components/ui/UrlTable';
 import { fmtDate } from '@/lib/format';
 
 /** Courses and to whom they are assigned (HR). */
@@ -35,7 +36,7 @@ export function CoursesTab() {
         }
         styles={{ body: { padding: 0 } }}
       >
-        <Table<Training>
+        <UrlTable<Training>
           rowKey="id"
           size="middle"
           loading={trainings.isPending}
@@ -79,7 +80,7 @@ export function CoursesTab() {
         />
       </Card>
       <Card className="k-card" title="Assignments" styles={{ body: { padding: 0 } }}>
-        <Table<TrainingAssignment>
+        <UrlTable<TrainingAssignment> name="assignments"
           rowKey="id"
           size="middle"
           loading={assignments.isPending}

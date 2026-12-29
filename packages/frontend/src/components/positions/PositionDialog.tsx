@@ -142,7 +142,7 @@ function PositionForm({ position: p, onClose }: { position: Position | null; onC
           },
         ]}
       >
-        <Input.TextArea autoSize={{ minRows: 4, maxRows: 12 }} placeholder="Tasks, requirements, what you offer" />
+        <Input.TextArea autoSize={{ minRows: 4, maxRows: 12 }} placeholder="Tasks, requirements, what you offer (Markdown)" />
       </Form.Item>
 
       {isHr && (

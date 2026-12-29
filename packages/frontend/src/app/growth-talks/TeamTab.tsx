@@ -1,7 +1,7 @@
 import { CalendarOutlined, CheckCircleOutlined, ClockCircleOutlined, PlusOutlined, SearchOutlined, SettingOutlined, TeamOutlined, WarningOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Button, Card, Input, Segmented, Space, Table, Tooltip } from 'antd';
+import { Button, Card, Input, Segmented, Space, Tooltip } from 'antd';
 import type { TableProps } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import type { GrowthCoverageRow, GrowthTalkSeries } from '@schaffe/shared';
@@ -13,6 +13,7 @@ import { SeriesDialog, type SeriesDialogTarget } from '@/components/growth/Serie
 import { KpiTile } from '@/components/ui/KpiTile';
 import { OrgUnitLink, PersonLink } from '@/components/ui/links';
 import { PersonAvatar } from '@/components/ui/PersonAvatar';
+import { UrlTable } from '@/components/ui/UrlTable';
 import { CardSkeleton, EmptyState, QueryError } from '@/components/ui/states';
 import { fmtDate } from '@/lib/format';
 import { dayDiff, fmtTime, relativeTalk } from '@/lib/growth';
@@ -268,12 +269,12 @@ export function TeamTab({ rows, loading, error, search, update }: Props) {
             <CardSkeleton rows={8} />
           </div>
         ) : (
-          <Table<GrowthCoverageRow>
+          <UrlTable<GrowthCoverageRow>
             rowKey="person_id"
             size="middle"
             columns={columns}
             dataSource={shown}
-            pagination={shown.length > 50 ? { pageSize: 50, showSizeChanger: false } : false}
+            pagination={shown.length > 50 ? { pageSize: 50 } : false}
             rowClassName={(r) => (r.next_talk_id ? 'k-row-click' : '')}
             onRow={(r) => ({
               onClick: () => r.next_talk_id && void navigate({ to: '/growth-talks/$talkId', params: { talkId: r.next_talk_id } }),

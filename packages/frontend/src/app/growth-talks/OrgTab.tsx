@@ -1,6 +1,6 @@
 import { CheckCircleOutlined, MessageOutlined, WarningOutlined } from '@ant-design/icons';
 import { useNavigate } from '@tanstack/react-router';
-import { Card, Col, Row, Segmented, Table, Tag } from 'antd';
+import { Card, Col, Row, Segmented, Tag } from 'antd';
 import type { TableProps } from 'antd';
 import { useMemo } from 'react';
 import type { GrowthCoverageRow } from '@schaffe/shared';
@@ -13,6 +13,7 @@ import { OrgUnitTreeSelect } from '@/components/org/OrgUnitTreeSelect';
 import { KpiTile } from '@/components/ui/KpiTile';
 import { OrgUnitLink, PersonLink } from '@/components/ui/links';
 import { PersonAvatar } from '@/components/ui/PersonAvatar';
+import { UrlTable } from '@/components/ui/UrlTable';
 import { CardSkeleton, EmptyState, QueryError } from '@/components/ui/states';
 import { fmtDate, fmtNumber } from '@/lib/format';
 import { divisionOf } from '@/lib/growth';
@@ -190,12 +191,12 @@ export function OrgTab({ search, update }: Props) {
                 <CardSkeleton rows={6} />
               </div>
             ) : (
-              <Table<GrowthCoverageRow>
+              <UrlTable<GrowthCoverageRow>
                 rowKey="person_id"
                 size="middle"
                 columns={columns}
                 dataSource={overdue}
-                pagination={overdue.length > 15 ? { pageSize: 15, showSizeChanger: false } : false}
+                pagination={overdue.length > 15 ? { pageSize: 15 } : false}
                 rowClassName={() => 'k-row-click'}
                 onRow={(r) => ({ onClick: () => r.next_talk_id && void navigate({ to: '/growth-talks/$talkId', params: { talkId: r.next_talk_id } }) })}
                 scroll={{ x: 900 }}

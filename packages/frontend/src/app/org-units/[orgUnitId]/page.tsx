@@ -1,25 +1,32 @@
 import { RightOutlined, StarFilled } from '@ant-design/icons';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Button, Card, Col, Input, Row, Segmented, Skeleton, Table, Tag, Tooltip } from 'antd';
+import { App, Button, Card, Input, Segmented, Skeleton, Space, Tabs, Tag, Tooltip } from 'antd';
 import { useMemo, useState } from 'react';
 import { ORG_UNIT_KINDS, type OrgUnit, type OrgUnitKind } from '@schaffe/shared';
 import { useMe } from '@/api/auth';
+import { useFeatures } from '@/api/features';
 import { useOrgUnitHistory } from '@/api/changeLog';
 import { useHeadcountTimeline } from '@/api/headcount';
 import { useUnitMembers, type UnitMember } from '@/api/memberships';
-import { useOrgUnit, useOrgUnitAncestors, useOrgUnitDescendants, useOrgUnitEdges, useOrgUnitMap } from '@/api/orgUnits';
+import { useOrgUnit, useOrgUnitDescendants, useOrgUnitEdges, useOrgUnitMap, usePatchOrgUnit } from '@/api/orgUnits';
 import { HeadcountChart } from '@/components/charts/HeadcountChart';
 import { ChangeHistory } from '@/components/history/ChangeHistory';
 import { GraphLegend, OrgGraph } from '@/components/org/OrgGraph';
+import { RemoveOrgUnitDialog } from '@/components/org/OrgUnitDialogs';
+import { PeopleMap } from '@/components/people/PeopleMap';
 import { UnitPositionsCard } from '@/components/positions/UnitPositionsCard';
 import { AssignTrainingDialog } from '@/components/trainings/AssignTrainingDialog';
 import { KindIcon } from '@/components/ui/KindIcon';
 import { OrgUnitLink, PersonLink } from '@/components/ui/links';
 import { PersonAvatar } from '@/components/ui/PersonAvatar';
+import { UrlTable } from '@/components/ui/UrlTable';
 import { CardSkeleton, EmptyState, NotFound, QueryError } from '@/components/ui/states';
 import { KindTag, MembershipRoleTag, StatusTag, WorkerTypeTag } from '@/components/ui/tags';
 import { KIND_META } from '@/lib/colors';
 import { fmtDate, fmtNumber } from '@/lib/format';
+import { hasEnded, plannedChange } from '@/lib/org-tree';
+import { validateOrgUnitSearch } from '@/lib/search-params';
+import { useUrlChoice, useUrlParams } from '@/lib/url-state';
 import { orgUnitRoute } from '@/router';
 
 export default function OrgUnitPage() {
@@ -44,26 +51,21 @@ export default function OrgUnitPage() {
 function UnitDetail({ u }: { u: OrgUnit }) {
   const units = useOrgUnitMap();
   const edges = useOrgUnitEdges();
-  const ancestors = useOrgUnitAncestors(u.id);
   const descendants = useOrgUnitDescendants(u.id);
-  const [memberScope, setMemberScope] = useState<'direct' | 'subtree'>('direct');
+  const [memberScope, setMemberScope] = useUrlChoice<'direct' | 'subtree'>('members', ['direct', 'subtree']);
   const members = useUnitMembers(u.id);
   const subtreeIds = useMemo(() => (descendants.data ?? []).map((d) => d.id), [descendants.data]);
   const subtreeMembers = useUnitMembers(u.id, memberScope === 'subtree' ? subtreeIds : undefined);
   const shownMembers = memberScope === 'subtree' ? subtreeMembers : members;
-  const [months, setMonths] = useState(24);
-  const timeline = useHeadcountTimeline(months, u.id);
-  const history = useOrgUnitHistory(u.id);
+  const { tab = 'overview' } = validateOrgUnitSearch({ ...orgUnitRoute.useSearch() });
   const meta = KIND_META[u.kind];
   const isHr = useMe().data?.role === 'schaffe_hr';
+  const isOn = useFeatures();
   const [assigning, setAssigning] = useState(false);
-
-  const parentEdges = (edges.data ?? []).filter((e) => e.child_id === u.id).sort((a) => (a.edge_type === 'primary' ? -1 : 1));
-  const childEdges = (edges.data ?? []).filter((e) => e.parent_id === u.id);
-  const children = childEdges
-    .map((e) => ({ edge: e, unit: units.map.get(e.child_id) }))
-    .filter((c): c is { edge: typeof c.edge; unit: OrgUnit } => Boolean(c.unit))
-    .sort((a, b) => ORG_UNIT_KINDS.indexOf(a.unit.kind) - ORG_UNIT_KINDS.indexOf(b.unit.kind) || a.unit.name.localeCompare(b.unit.name));
+  const [removing, setRemoving] = useState(false);
+  const patch = usePatchOrgUnit();
+  const navigate = useNavigate();
+  const { message } = App.useApp();
 
   // primary path (breadcrumb): walk primary parents
   const path: OrgUnit[] = [];
@@ -71,12 +73,14 @@ function UnitDetail({ u }: { u: OrgUnit }) {
     path.unshift(p);
 
   const subUnits = useMemo(() => {
-    const ids = new Set((descendants.data ?? []).map((d) => d.id));
-    return {
-      units: [...ids].map((id) => units.map.get(id)).filter((x): x is OrgUnit => Boolean(x)),
-      edges: (edges.data ?? []).filter((e) => ids.has(e.parent_id) && ids.has(e.child_id)),
-    };
-  }, [descendants.data, edges.data, units.map]);
+    // the direct parents too, matrix ones included: the breadcrumb only has the primary path
+    const below = new Set((descendants.data ?? []).map((d) => d.id));
+    const shown = (edges.data ?? []).filter((e) => e.child_id === u.id || below.has(e.parent_id));
+    const ids = new Set([...below, ...shown.map((e) => e.parent_id)]);
+    const list = [...ids].map((id) => units.map.get(id)).filter((x): x is OrgUnit => x !== undefined && (x.id === u.id || !hasEnded(x)));
+    const visible = new Set(list.map((x) => x.id));
+    return { units: list, edges: shown.filter((e) => visible.has(e.parent_id) && visible.has(e.child_id)) };
+  }, [descendants.data, edges.data, units.map, u.id]);
   const subKinds = ORG_UNIT_KINDS.filter((k) => subUnits.units.some((x) => x.kind === k)) as OrgUnitKind[];
 
   return (
@@ -109,14 +113,21 @@ function UnitDetail({ u }: { u: OrgUnit }) {
               <Tag variant="filled" className="k-mono" style={{ marginInlineEnd: 0 }}>
                 {u.code}
               </Tag>
-              {u.valid_to && (
-                <Tag color="default" variant="filled">
-                  Valid until {fmtDate(u.valid_to)}
-                </Tag>
+              {hasEnded(u) && <Tag variant="filled">Removed, last day {fmtDate(u.valid_to)}</Tag>}
+              {plannedChange(u) && <Tag color="blue">{plannedChange(u)}</Tag>}
+              {isHr && u.valid_to && !hasEnded(u) && (
+                <Button size="small" loading={patch.isPending} onClick={() => patch.mutate({ id: u.id, valid_to: null }, { onError: (e) => void message.error(e.message) })}>
+                  Keep unit
+                </Button>
               )}
-              {isHr && (
+              {isHr && isOn('trainings') && (
                 <Button size="small" onClick={() => setAssigning(true)}>
                   Assign training
+                </Button>
+              )}
+              {isHr && !hasEnded(u) && (
+                <Button size="small" danger onClick={() => setRemoving(true)}>
+                  Remove
                 </Button>
               )}
             </div>
@@ -142,44 +153,24 @@ function UnitDetail({ u }: { u: OrgUnit }) {
           </div>
         </div>
       </Card>
+      {removing && <RemoveOrgUnitDialog unit={u} onClose={() => setRemoving(false)} onRemoved={() => void navigate({ to: '/org-units' })} />}
       <AssignTrainingDialog target={assigning ? { unitId: u.id } : null} onClose={() => setAssigning(false)} />
 
-      <Row gutter={[16, 16]}>
-        <Col xs={24} lg={12}>
-          <Card className="k-card" title={`Parents · ${parentEdges.length}`}>
-            {parentEdges.length === 0 ? (
-              <span className="k-muted">Top-level unit</span>
-            ) : (
-              <div className="k-unit-chips">
-                {parentEdges.map((e) => {
-                  const p = units.map.get(e.parent_id);
-                  return <UnitChip key={e.parent_id} unit={p} id={e.parent_id} secondary={e.edge_type === 'secondary'} />;
-                })}
-              </div>
-            )}
-            {(ancestors.data?.length ?? 0) > parentEdges.length + 1 && (
-              <div className="k-muted" style={{ marginTop: 10, fontSize: 12 }}>
-                {ancestors.data!.length - 1} ancestors in total (all paths)
-              </div>
-            )}
-          </Card>
-        </Col>
-        <Col xs={24} lg={12}>
-          <Card className="k-card" title={`Children · ${children.length}`}>
-            {children.length === 0 ? (
-              <span className="k-muted">No sub-units</span>
-            ) : (
-              <div className="k-unit-chips">
-                {children.map((c) => (
-                  <UnitChip key={c.unit.id} unit={c.unit} id={c.unit.id} secondary={c.edge.edge_type === 'secondary'} />
-                ))}
-              </div>
-            )}
-          </Card>
-        </Col>
-      </Row>
+      <PurposeCard key={u.purpose} unit={u} canEdit={isHr} />
 
-      {subUnits.units.length > 1 && (
+      <Tabs
+        activeKey={tab}
+        onChange={(k) => void navigate({ to: '/org-units/$orgUnitId', params: { orgUnitId: u.id }, search: validateOrgUnitSearch({ tab: k }), resetScroll: false })}
+        items={[
+          { key: 'overview', label: 'Overview' },
+          { key: 'people', label: 'People' },
+          { key: 'statistics', label: 'Statistics' },
+          { key: 'history', label: 'History' },
+        ]}
+        className="k-growth-tabs"
+      />
+      {tab === 'overview' && isOn('positions') && <UnitPositionsCard unitIds={subtreeIds} />}
+      {tab === 'overview' && subUnits.units.length > 1 && (
         <Card className="k-card" title="Structure" styles={{ body: { padding: 0 } }}>
           <div className="k-graph-toolbar">
             <GraphLegend kinds={subKinds} />
@@ -188,76 +179,89 @@ function UnitDetail({ u }: { u: OrgUnit }) {
         </Card>
       )}
 
-      <Row gutter={[16, 16]}>
-        <Col xs={24} xl={14}>
-          <Card
-            className="k-card"
-            title="Members"
-            styles={{ body: { padding: 0 } }}
-            extra={
-              subtreeIds.length > 1 && (
-                <Segmented
-                  size="small"
-                  value={memberScope}
-                  onChange={(v) => setMemberScope(v as 'direct' | 'subtree')}
-                  options={[
-                    { value: 'direct', label: `Direct (${members.data?.length ?? '…'})` },
-                    { value: 'subtree', label: 'Incl. sub-units' },
-                  ]}
-                />
-              )
-            }
-          >
-            <Members
-              rows={shownMembers.data}
-              loading={shownMembers.isPending}
-              error={shownMembers.error}
-              showUnit={memberScope === 'subtree'}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} xl={10}>
-          <div className="k-stack">
-            <UnitPositionsCard unitIds={subtreeIds} />
-            <Card
-              className="k-card"
-              title="Headcount (incl. sub-units)"
-              extra={
-                <Segmented
-                  size="small"
-                  value={months}
-                  onChange={(v) => setMonths(Number(v))}
-                  options={[
-                    { value: 12, label: '12 mo' },
-                    { value: 24, label: '24 mo' },
-                  ]}
-                />
-              }
-            >
-              {timeline.isPending ? (
-                <CardSkeleton rows={5} />
-              ) : timeline.isError ? (
-                <QueryError error={timeline.error} compact />
-              ) : (
-                <HeadcountChart data={timeline.data} height={240} />
-              )}
-            </Card>
-            <Card className="k-card" title="Change history">
-              <ChangeHistory
-                subjectId={u.id}
-                pages={history.data?.pages}
-                isPending={history.isPending}
-                error={history.error}
-                onRetry={() => void history.refetch()}
-                hasNextPage={history.hasNextPage}
-                fetchNextPage={() => void history.fetchNextPage()}
-                isFetchingNextPage={history.isFetchingNextPage}
+      {tab === 'people' && (
+        <Card
+          className="k-card"
+          title="Members"
+          styles={{ body: { padding: 0 } }}
+          extra={
+            subtreeIds.length > 1 && (
+              <Segmented
+                size="small"
+                value={memberScope}
+                onChange={setMemberScope}
+                options={[
+                  { value: 'direct', label: `Direct (${members.data?.length ?? '…'})` },
+                  { value: 'subtree', label: 'Incl. sub-units' },
+                ]}
               />
-            </Card>
-          </div>
-        </Col>
-      </Row>
+            )
+          }
+        >
+          <Members
+            rows={shownMembers.data}
+            loading={shownMembers.isPending}
+            error={shownMembers.error}
+            showUnit={memberScope === 'subtree'}
+          />
+        </Card>
+      )}
+      {tab === 'statistics' && <StatisticsTab unitId={u.id} />}
+      {tab === 'history' && <HistoryTab unitId={u.id} />}
     </div>
+  );
+}
+
+function StatisticsTab({ unitId }: { unitId: string }) {
+  const [months, setMonths] = useUrlChoice<number>('months', [24, 12]);
+  const timeline = useHeadcountTimeline(months, unitId);
+  return (
+    <>
+      <Card
+        className="k-card"
+        title="Headcount (incl. sub-units)"
+        extra={
+          <Segmented
+            size="small"
+            value={months}
+            onChange={(v) => setMonths(v)}
+            options={[
+              { value: 12, label: '12 mo' },
+              { value: 24, label: '24 mo' },
+            ]}
+          />
+        }
+      >
+        {timeline.isPending ? (
+          <CardSkeleton rows={5} />
+        ) : timeline.isError ? (
+          <QueryError error={timeline.error} compact />
+        ) : (
+          <HeadcountChart data={timeline.data} height={240} />
+        )}
+      </Card>
+      <Card className="k-card" title="Where people work (incl. sub-units)">
+        <PeopleMap filters={{ orgUnit: unitId }} />
+      </Card>
+    </>
+  );
+}
+
+function HistoryTab({ unitId }: { unitId: string }) {
+  const history = useOrgUnitHistory(unitId);
+  return (
+    <Card className="k-card" title="Change history">
+      <ChangeHistory
+        subjectId={unitId}
+        pages={history.data?.pages}
+        isPending={history.isPending}
+        error={history.error}
+        onRetry={() => void history.refetch()}
+        hasNextPage={history.hasNextPage}
+        fetchNextPage={() => void history.fetchNextPage()}
+        isFetchingNextPage={history.isFetchingNextPage}
+      />
+    </Card>
   );
 }
 
@@ -270,31 +274,57 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-function UnitChip({ unit, id, secondary }: { unit: OrgUnit | undefined; id: string; secondary: boolean }) {
-  const kind = unit?.kind ?? 'team';
+/** Why the unit exists. HR edits it; without a purpose only HR sees the card. */
+function PurposeCard({ unit, canEdit }: { unit: OrgUnit; canEdit: boolean }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const patch = usePatchOrgUnit();
+  const { message } = App.useApp();
+  if (!unit.purpose && !canEdit) return null;
+  const save = () =>
+    patch.mutate({ id: unit.id, purpose: draft?.trim() || null }, { onSuccess: () => setDraft(null), onError: (e) => void message.error(e.message) });
   return (
-    <Link to="/org-units/$orgUnitId" params={{ orgUnitId: id }} className={`k-unit-chip${secondary ? ' is-secondary' : ''}`}>
-      <span className="k-kind-dot is-sm" style={{ background: KIND_META[kind].color }}>
-        <KindIcon kind={kind} />
-      </span>
-      <span className="k-unit-chip-text">
-        <span className="k-unit-chip-name">{unit?.name ?? '…'}</span>
-        <span className="k-muted">
-          {KIND_META[kind].label} · {fmtNumber(unit?.total_headcount)} people
-        </span>
-      </span>
-      <Tooltip title={secondary ? 'Secondary (matrix) edge' : 'Primary edge'}>
-        <Tag variant="filled" color={secondary ? 'purple' : 'default'} style={{ marginInlineEnd: 0 }}>
-          {secondary ? 'Secondary' : 'Primary'}
-        </Tag>
-      </Tooltip>
-    </Link>
+    <Card
+      className="k-card"
+      title="Purpose"
+      extra={
+        canEdit &&
+        draft === null && (
+          <Button size="small" onClick={() => setDraft(unit.purpose ?? '')}>
+            {unit.purpose ? 'Edit' : 'Add'}
+          </Button>
+        )
+      }
+    >
+      {draft === null ? (
+        <div className={unit.purpose ? undefined : 'k-muted'} style={{ whiteSpace: 'pre-wrap', fontSize: unit.purpose ? 16 : undefined }}>
+          {unit.purpose ?? 'Why does this unit exist, and what is it responsible for?'}
+        </div>
+      ) : (
+        <Space orientation="vertical" style={{ width: '100%' }}>
+          <Input.TextArea
+            autoFocus
+            aria-label="Purpose"
+            autoSize={{ minRows: 3, maxRows: 12 }}
+            placeholder="Why does this unit exist, and what is it responsible for?"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          <Space>
+            <Button type="primary" loading={patch.isPending} onClick={save}>
+              Save
+            </Button>
+            <Button onClick={() => setDraft(null)}>Cancel</Button>
+          </Space>
+        </Space>
+      )}
+    </Card>
   );
 }
 
 function Members({ rows, loading, error, showUnit }: { rows: UnitMember[] | undefined; loading: boolean; error: unknown; showUnit: boolean }) {
   const navigate = useNavigate();
-  const [q, setQ] = useState('');
+  const [params, setParams] = useUrlParams();
+  const q = String(params.q ?? '');
   if (loading) return <div style={{ padding: 16 }}><CardSkeleton rows={6} /></div>;
   if (error) return <QueryError error={error} compact />;
   const term = q.trim().toLowerCase();
@@ -310,14 +340,14 @@ function Members({ rows, loading, error, showUnit }: { rows: UnitMember[] | unde
   return (
     <>
       <div className="k-card-toolbar">
-        <Input allowClear size="small" placeholder="Filter members…" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 220 }} />
+        <Input allowClear size="small" placeholder="Filter members…" value={q} onChange={(e) => setParams({ q: e.target.value || undefined, page: undefined })} style={{ width: 220 }} />
         <span className="k-muted">{showUnit ? `${fmtNumber(data.length)} current memberships in the subtree` : 'Direct, current memberships'}</span>
       </div>
-      <Table<UnitMember>
+      <UrlTable<UnitMember>
         rowKey="id"
         size="small"
         dataSource={data}
-        pagination={{ pageSize: 15, hideOnSinglePage: true, showSizeChanger: false, size: 'small', style: { padding: '0 16px' } }}
+        pagination={{ pageSize: 15, hideOnSinglePage: true, size: 'small', style: { padding: '0 16px' } }}
         scroll={{ x: showUnit ? 800 : 640 }}
         onRow={(m) => ({ onClick: () => void navigate({ to: '/people/$personId', params: { personId: m.person_id } }), style: { cursor: 'pointer' } })}
         locale={{ emptyText: <EmptyState title="No direct members" description="People may be members of sub-units instead." /> }}

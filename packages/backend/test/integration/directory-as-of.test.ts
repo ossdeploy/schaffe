@@ -32,8 +32,8 @@ describe.skipIf(!hasLiveEnv)('directory at a point in time (live stack)', () => 
 
   beforeAll(async () => {
     app = await testApp();
-    hr = (await login('hr.admin@nordlicht.example')).cookie;
-    ({ cookie: employee, id: employeeId } = await login('employee@nordlicht.example'));
+    hr = (await login('hr.admin@blackforest-sensors.example')).cookie;
+    ({ cookie: employee, id: employeeId } = await login('employee@blackforest-sensors.example'));
   });
   afterAll(async () => {
     await app?.close();
@@ -57,8 +57,8 @@ describe.skipIf(!hasLiveEnv)('directory at a point in time (live stack)', () => 
     const day = new Date(Date.now() - 2 * 365 * 86_400_000).toISOString();
     const [past] = await asOf(day, `person_id=eq.${employeeId}&is_primary=is.true`);
     const [now] = await asOf(await instant(), `person_id=eq.${employeeId}&is_primary=is.true`);
-    expect(past).toMatchObject({ org_unit_code: 'ENG-APP-INT', division_code: 'ENG' });
-    expect(now).toMatchObject({ org_unit_code: 'ENG-APP-WEB', division_code: 'ENG', manager_name: 'Jonas Becker' });
+    expect(past).toMatchObject({ org_unit_code: 'ENG-ROB', division_code: 'ENG' });
+    expect(now).toMatchObject({ org_unit_code: 'ENG-SW', division_code: 'ENG', manager_name: 'Jonas Becker' });
   });
 
   it('rejects the future and is HR only', async () => {

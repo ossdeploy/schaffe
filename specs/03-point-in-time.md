@@ -46,7 +46,7 @@ counts stay correct. See RET-4.
 ## 5. Acceptance
 
 1. `directory_as_of(now())` equals the live tables. Checked on 2026-12-28 with the demo data: 937 rows, no difference, 34 ms.
-2. The demo employee is in "Integrations" two years ago and in "Web" today.
+2. The demo employee is in "Robotics Engineering" two years ago and in "Software Engineering" today.
 3. Change a job title. An instant before the change returns the old title, one after it the new title.
 
 Tests for 2, 3 and PIT-6, PIT-7: `packages/backend/test/integration/directory-as-of.test.ts`.

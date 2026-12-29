@@ -8,10 +8,11 @@ import {
 } from '@ant-design/icons';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { App, Button, Card, Col, Row, Popconfirm, Segmented, Skeleton, Table, Tabs, Tag, Tooltip } from 'antd';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type { Membership, Person, PersonAttribute, ReportingLine } from '@schaffe/shared';
 import { usePersonAttributes } from '@/api/attributes';
 import { usePersonHistory } from '@/api/changeLog';
+import { useFeatures } from '@/api/features';
 import { usePersonSeries, usePersonTalks } from '@/api/growth';
 import { usePersonMemberships } from '@/api/memberships';
 import { usePersonOkrs } from '@/api/okrs';
@@ -23,6 +24,7 @@ import { LayeredGraph, type GraphEdge, type GraphNode } from '@/components/chart
 import { OkrsProfileCard } from '@/components/okrs/OkrsProfileCard';
 import { GrowthProfileCard } from '@/components/growth/GrowthProfileCard';
 import { ChangeHistory } from '@/components/history/ChangeHistory';
+import { JobTab } from '@/components/people/JobTab';
 import { PersonTimeline } from '@/components/people/PersonTimeline';
 import { OrgUnitLink, PersonLink } from '@/components/ui/links';
 import { PersonAvatar } from '@/components/ui/PersonAvatar';
@@ -31,6 +33,7 @@ import { KindTag, MembershipRoleTag, OutOfOfficeTag, StatusTag, WorkerTypeTag } 
 import { avatarColor } from '@/lib/colors';
 import { fmtDate, fmtTenure, humanize, isoDate } from '@/lib/format';
 import { validatePersonSearch, type PersonSearch } from '@/lib/search-params';
+import { useUrlChoice } from '@/lib/url-state';
 import { personRoute } from '@/router';
 
 const DOTTED = '#8b5cf6';
@@ -65,14 +68,14 @@ export default function PersonPage() {
   return <Profile key={personId} p={person.data} />;
 }
 
-/** HR asks for the erasure here; a second person approves it on /retention. */
+/** HR asks for the erasure here; a second person approves it in the settings. */
 function RequestErasure({ p }: { p: Person }) {
   const isHr = useMe().data?.role === 'schaffe_hr';
   const requests = useErasureRequests(isHr);
   const request = useRequestErasure();
   const { message } = App.useApp();
   if (!isHr) return null;
-  if (requests.data?.some((r) => r.person_id === p.id)) return <Link to="/retention">Erasure requested</Link>;
+  if (requests.data?.some((r) => r.person_id === p.id)) return <Link to="/admin/settings" search={{ tab: 'retention' }}>Erasure requested</Link>;
   return (
     <Popconfirm
       title={`Request the erasure of ${p.display_name}?`}
@@ -89,7 +92,10 @@ function RequestErasure({ p }: { p: Person }) {
 
 function Profile({ p }: { p: Person }) {
   // the router merges raw params back in, so an unknown tab still arrives here
-  const { tab = 'organisation' } = validatePersonSearch({ ...personRoute.useSearch() });
+  const { tab: requested = 'organisation' } = validatePersonSearch({ ...personRoute.useSearch() });
+  const isOn = useFeatures();
+  const growthLabel = [isOn('growth_talks') && 'Growth', isOn('okrs') && 'OKRs'].filter(Boolean).join(' & ');
+  const tab = requested === 'growth' && !growthLabel ? 'organisation' : requested;
   const navigate = useNavigate();
 
   return (
@@ -118,7 +124,13 @@ function Profile({ p }: { p: Person }) {
               )}
             </div>
             <div className="k-profile-title">
-              {p.job_title ?? 'No job title'}
+              {p.job_title && isOn('job_titles') ? (
+                <Link to="/job-titles" search={{ q: p.job_title }} className="k-link-muted" title="What the job entails">
+                  {p.job_title}
+                </Link>
+              ) : (
+                (p.job_title ?? 'No job title')
+              )}
               {p.primary_org_unit_id && (
                 <>
                   <span className="k-dot-sep">·</span>
@@ -170,14 +182,16 @@ function Profile({ p }: { p: Person }) {
         }
         items={[
           { key: 'organisation', label: 'Organisation' },
+          { key: 'job', label: 'Job' },
           { key: 'timeline', label: 'Timeline' },
-          { key: 'growth', label: 'Growth & OKRs' },
+          ...(growthLabel ? [{ key: 'growth', label: growthLabel }] : []),
           { key: 'employment', label: 'Employment' },
           { key: 'history', label: 'History' },
         ]}
         className="k-growth-tabs"
       />
       {tab === 'organisation' && <OrganisationTab p={p} />}
+      {tab === 'job' && <JobTab p={p} />}
       {tab === 'timeline' && <PersonTimeline p={p} />}
       {tab === 'growth' && <GrowthTab personId={p.id} />}
       {tab === 'employment' && <EmploymentTab p={p} />}
@@ -191,6 +205,9 @@ function GrowthTab({ personId }: { personId: string }) {
   const series = usePersonSeries(personId);
   const talks = usePersonTalks(personId);
   const okrs = usePersonOkrs(personId);
+  const isOn = useFeatures();
+  const talksOn = isOn('growth_talks');
+  const okrsOn = isOn('okrs');
 
   if (series.isPending || talks.isPending || okrs.isPending)
     return (
@@ -201,17 +218,17 @@ function GrowthTab({ personId }: { personId: string }) {
 
   const error = series.error ?? talks.error ?? okrs.error;
   if (error) return <QueryError error={error} onRetry={() => void Promise.all([series.refetch(), talks.refetch(), okrs.refetch()])} />;
-  if (!series.data?.length && !talks.data?.length && !okrs.data?.length)
+  if (!(talksOn && (series.data?.length || talks.data?.length)) && !(okrsOn && okrs.data?.length))
     return (
       <Card className="k-card">
-        <EmptyState title="No growth talks or OKRs to show" />
+        <EmptyState title={`No ${[talksOn && 'growth talks', okrsOn && 'OKRs'].filter(Boolean).join(' or ')} to show`} />
       </Card>
     );
 
   return (
     <div className="k-profile-cards">
-      <GrowthProfileCard personId={personId} />
-      <OkrsProfileCard personId={personId} />
+      {talksOn && <GrowthProfileCard personId={personId} />}
+      {okrsOn && <OkrsProfileCard personId={personId} />}
     </div>
   );
 }
@@ -277,9 +294,10 @@ function LocalTime({ tz }: { tz: string }) {
 
 function EmploymentTab({ p }: { p: Person }) {
   const attrs = usePersonAttributes(p.id);
-  const [showPast, setShowPast] = useState(false);
-  // planned values are on the timeline
-  const rows = (attrs.data ?? []).filter((a) => a.valid_from <= isoDate());
+  const [past, setPast] = useUrlChoice('past', [0, 1]);
+  const showPast = past === 1;
+  // planned values are on the timeline, the job description on its own tab
+  const rows = (attrs.data ?? []).filter((a) => a.valid_from <= isoDate() && a.attribute_key !== 'job_description');
   const pastCount = rows.filter((r) => !r.is_current).length;
   return (
     <Card className="k-card k-profile-employment" title="Employment">
@@ -316,7 +334,7 @@ function EmploymentTab({ p }: { p: Person }) {
       {attrs.isPending && <CardSkeleton rows={4} />}
       {attrs.error && <QueryError error={attrs.error} compact />}
       {pastCount > 0 && (
-        <button type="button" className="k-text-btn" onClick={() => setShowPast((s) => !s)}>
+        <button type="button" className="k-text-btn" onClick={() => setPast(showPast ? 0 : 1)}>
           {showPast ? 'Hide history' : `Show ${pastCount} past value${pastCount === 1 ? '' : 's'}`}
         </button>
       )}
@@ -497,7 +515,7 @@ function LineCard({ line, side }: { line: ReportingLine; side: 'manager' | 'repo
 }
 
 function Memberships({ rows, loading, error }: { rows: Membership[] | undefined; loading: boolean; error: unknown }) {
-  const [filter, setFilter] = useState<'current' | 'all'>('current');
+  const [filter, setFilter] = useUrlChoice<'current' | 'all'>('memberships', ['current', 'all']);
   if (loading) return <div style={{ padding: 16 }}><CardSkeleton rows={3} /></div>;
   if (error) return <QueryError error={error} compact />;
   const all = rows ?? [];

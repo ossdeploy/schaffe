@@ -46,7 +46,7 @@ export function directStubs(claims: JwtClaims): Plugin {
   const me = {
     sub: claims.sub,
     personId: claims.sub,
-    email: claims.email ?? 'hr.admin@nordlicht.example',
+    email: claims.email ?? 'hr.admin@blackforest-sensors.example',
     name: claims.name ?? 'Lena Hoffmann',
     role: claims.role,
     groups: claims.groups ?? [],

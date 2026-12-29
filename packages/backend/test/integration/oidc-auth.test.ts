@@ -8,7 +8,7 @@ import { cookieHeader, cookiesFrom, CSRF, hasLiveEnv, testApp } from '../helpers
 import { createKnex } from '../../src/lib/sessions.js';
 import { startFakeOidc, type FakeOidc, type FakeUser } from '../helpers/fake-oidc.js';
 
-const HR_USER: FakeUser = { sub: 'kc-hr-1', email: 'HR.Admin@nordlicht.example', name: 'Lena Hoffmann', groups: ['/schaffe-hr', 'other'] };
+const HR_USER: FakeUser = { sub: 'kc-hr-1', email: 'HR.Admin@blackforest-sensors.example', name: 'Lena Hoffmann', groups: ['/schaffe-hr', 'other'] };
 const OWNER: FakeUser = { sub: 'kc-owner', email: 'owner@admin-test.example', name: 'Owner', groups: ['tenant_owner'] };
 const GRANTS = '/api/admin/role-grants';
 const STRANGER: FakeUser = { sub: 'kc-x-2', email: 'stranger@elsewhere.example', name: 'Stranger', groups: [] };
@@ -87,7 +87,7 @@ describe.skipIf(!hasLiveEnv)('OIDC login (fake IdP + live stack)', () => {
     expect(me.statusCode).toBe(200);
     expect(me.json()).toMatchObject({
       sub: 'kc-hr-1',
-      email: 'hr.admin@nordlicht.example',
+      email: 'hr.admin@blackforest-sensors.example',
       name: 'Lena Hoffmann',
       role: 'schaffe_hr',
       groups: ['/schaffe-hr', 'other'],
@@ -221,7 +221,7 @@ describe.skipIf(!hasLiveEnv)('OIDC login (fake IdP + live stack)', () => {
   });
 
   it('mock-login is disabled in oidc mode', async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/auth/mock-login', headers: CSRF, payload: { email: 'hr.admin@nordlicht.example' } });
+    const res = await app.inject({ method: 'POST', url: '/api/auth/mock-login', headers: CSRF, payload: { email: 'hr.admin@blackforest-sensors.example' } });
     expect(res.statusCode).toBe(404);
   });
 

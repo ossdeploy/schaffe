@@ -1,11 +1,12 @@
 /** Timeline tab of a person: one line with the changes annotated above and below, and the same events as a table. */
-import { Card, Table, Tag } from 'antd';
+import { Card, Tag } from 'antd';
 import { useMemo, type CSSProperties } from 'react';
 import type { Person } from '@schaffe/shared';
 import { usePersonAttributes } from '@/api/attributes';
 import { usePersonMemberships } from '@/api/memberships';
 import { useManagers } from '@/api/reporting';
 import { CardSkeleton, QueryError } from '@/components/ui/states';
+import { UrlTable } from '@/components/ui/UrlTable';
 import { isoDate, relativeDays } from '@/lib/format';
 import { addDays, axisTicks, buildTimeline, daysBetween, placeAnnotations, type Timeline, type TimelineEvent, type TimelineKind } from '@/lib/timeline';
 
@@ -45,7 +46,7 @@ export function PersonTimeline({ p }: { p: Person }) {
         <div className="k-muted k-tl-note">Planned changes, absences and their reasons are visible only to the person, the line managers above them and HR. Colleagues see at most “Out of office” while somebody is absent.</div>
       </Card>
       <Card className="k-card" title={`Events · ${timeline.events.length}`} styles={{ body: { padding: 0 } }}>
-        <Table<TimelineEvent>
+        <UrlTable<TimelineEvent>
           rowKey="key"
           size="small"
           pagination={false}

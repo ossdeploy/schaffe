@@ -10,7 +10,7 @@ describe.skipIf(!hasLiveEnv)('retention and erasure (live database)', () => {
   let db: Knex;
   let trx: Knex.Transaction;
   let id: string;
-  const email = 'manager@nordlicht.example';
+  const email = 'manager@blackforest-sensors.example';
 
   const rows = async (sql: string, args: unknown[] = []) => ((await trx.raw(sql, args as string[])) as { rows: Row[] }).rows;
   const count = async (sql: string, args: unknown[] = []) => Number((await rows(`select count(*) as n ${sql}`, args))[0]!.n);
@@ -38,7 +38,7 @@ describe.skipIf(!hasLiveEnv)('retention and erasure (live database)', () => {
   afterEach(() => trx.rollback());
 
   it('erases a person after a second check, everywhere, and keeps the data of others', async () => {
-    await trx.raw(`insert into app_private.role_grants (email, role, granted_by) values ('someone@nordlicht.example', 'schaffe_hr', 'Manager@Nordlicht.example')`);
+    await trx.raw(`insert into app_private.role_grants (email, role, granted_by) values ('someone@blackforest-sensors.example', 'schaffe_hr', 'Manager@Blackforest-Sensors.example')`);
     await expect(as('hr-1', 'schaffe_hr', 'select api.request_erasure(?)', [id])).rejects.toMatchObject({ code: '22023' }); // still employed
     await leave(`current_date - 1`);
     const asOf = `from api.directory_as_of(now() - interval '30 days')`;

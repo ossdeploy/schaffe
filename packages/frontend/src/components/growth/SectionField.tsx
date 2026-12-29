@@ -4,10 +4,10 @@
  * overwritten), debounced, with a saved indicator. Server updates (polling) are applied only while the cell is neither
  * focused nor holding unsaved text.
  */
-import { CheckOutlined, EyeInvisibleOutlined, LoadingOutlined, LockOutlined, WarningOutlined } from '@ant-design/icons';
+import { CheckOutlined, LoadingOutlined, WarningOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { Input, Tooltip } from 'antd';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { GrowthTalkTextField } from '@schaffe/shared';
 import { applySectionResult, setTalkSection } from '@/api/growth';
 import { fmtTime } from '@/lib/growth';
@@ -35,18 +35,12 @@ interface Props {
   field: GrowthTalkTextField;
   sectionKey: string;
   /** label of the column, e.g. "Mia's prep" */
-  label: ReactNode;
-  /** server value (null = hidden from me) */
+  label: string;
+  /** server value */
   value: string | null | undefined;
-  hidden?: boolean;
-  hiddenHint?: ReactNode;
   editable: boolean;
-  /** lock hint for read-only cells (tooltip) */
-  readOnlyReason?: string;
-  /** shown next to the label (e.g. "only you until …") */
-  labelHint?: ReactNode;
   placeholder?: string;
-  primary?: boolean;
+  autoFocus?: boolean;
   debounceMs?: number;
 }
 
@@ -56,13 +50,9 @@ export function SectionField({
   sectionKey,
   label,
   value,
-  hidden,
-  hiddenHint,
   editable,
-  readOnlyReason,
-  labelHint,
   placeholder,
-  primary,
+  autoFocus,
   debounceMs = 900,
 }: Props) {
   const qc = useQueryClient();
@@ -177,25 +167,13 @@ export function SectionField({
     ) : null;
 
   return (
-    <div className={`k-cell${primary ? ' is-primary' : ''}${editable ? ' is-editable' : ''}${hidden ? ' is-hidden' : ''}`}>
+    <div className={`k-cell${editable ? ' is-editable' : ''}`}>
       <div className="k-cell-head">
         <span className="k-cell-label">{label}</span>
-        {labelHint}
         <span style={{ flex: 1 }} />
-        {editable
-          ? status
-          : !hidden &&
-            readOnlyReason && (
-              <Tooltip title={readOnlyReason}>
-                <LockOutlined className="k-cell-lock" aria-label="Read-only" />
-              </Tooltip>
-            )}
+        {editable && status}
       </div>
-      {hidden ? (
-        <div className="k-cell-hidden">
-          <EyeInvisibleOutlined /> {hiddenHint}
-        </div>
-      ) : editable ? (
+      {editable ? (
         <Input.TextArea
           value={text}
           onChange={(e) => onChange(e.target.value)}
@@ -210,16 +188,15 @@ export function SectionField({
               void flush();
             }
           }}
-          autoSize={{ minRows: primary ? 3 : 1, maxRows: 16 }}
+          autoSize={{ minRows: 2, maxRows: 16 }}
           placeholder={placeholder}
           variant="borderless"
           className="k-cell-input"
-          aria-label={typeof label === 'string' ? label : undefined}
+          aria-label={label}
+          autoFocus={autoFocus}
         />
-      ) : server ? (
-        <div className="k-cell-text">{server}</div>
       ) : (
-        <div className="k-cell-empty">Nothing added</div>
+        <div className="k-cell-text">{server}</div>
       )}
     </div>
   );

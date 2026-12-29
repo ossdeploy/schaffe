@@ -45,7 +45,7 @@ export const authConfigSchema = z
       loginUrl: '/api/auth/login',
       mockUsers: [
         {
-          email: 'employee@nordlicht.example',
+          email: 'employee@blackforest-sensors.example',
           name: 'Mia Schulz',
           role: 'schaffe_employee',
           jobTitle: 'Senior Frontend Engineer',
@@ -69,9 +69,9 @@ export const meSchema = z
   })
   .meta({
     example: {
-      sub: 'mock:employee@nordlicht.example',
+      sub: 'mock:employee@blackforest-sensors.example',
       personId: '6f1c2a8e-3b7d-4c55-9a51-0d2e8f4b7c10',
-      email: 'employee@nordlicht.example',
+      email: 'employee@blackforest-sensors.example',
       name: 'Mia Schulz',
       role: 'schaffe_employee',
       isAdmin: false,
@@ -86,16 +86,16 @@ export const mockLoginBodySchema = z
     email: z.email().describe('One of the MOCK_USERS e-mails (see GET /api/auth/config)'),
     returnTo: z.string().optional().describe('Relative path to continue at; sanitized, default /'),
   })
-  .meta({ example: { email: 'hr.admin@nordlicht.example' } });
+  .meta({ example: { email: 'hr.admin@blackforest-sensors.example' } });
 
 export const mockLoginResponseSchema = z
   .object({ me: meSchema, returnTo: z.string() })
   .meta({
     example: {
       me: {
-        sub: 'mock:hr.admin@nordlicht.example',
+        sub: 'mock:hr.admin@blackforest-sensors.example',
         personId: '0b7d6c1e-2f4a-4d3b-8e9f-5a6b7c8d9e0f',
-        email: 'hr.admin@nordlicht.example',
+        email: 'hr.admin@blackforest-sensors.example',
         name: 'Lena Hoffmann',
         role: 'schaffe_hr',
         isAdmin: false,
@@ -157,7 +157,7 @@ export const healthSchema = z
 
 export const redirectSchema = z.null().describe('Redirect (see Location header)');
 
-const grantExample = { email: 'hr.admin@nordlicht.example', role: 'schaffe_hr', grantedBy: 'owner@nordlicht.example', updatedAt: '2026-11-28T10:00:00.000Z' };
+const grantExample = { email: 'hr.admin@blackforest-sensors.example', role: 'schaffe_hr', grantedBy: 'owner@blackforest-sensors.example', updatedAt: '2026-11-28T10:00:00.000Z' };
 
 export const roleGrantsSchema = z.array(roleGrantSchema).meta({ example: [grantExample] });
 

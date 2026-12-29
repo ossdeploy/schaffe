@@ -27,7 +27,7 @@ describe('SPA next to the API (FRONTEND_DIR)', () => {
   const get = (url: string, accept = 'text/html') => app.inject({ method: 'GET', url, headers: { accept } });
 
   it('serves index.html for client-side routes, with a CSP that lets the app run', async () => {
-    for (const url of ['/', '/people/123?tab=history', '/access', '/apiary']) {
+    for (const url of ['/', '/people/123?tab=history', '/admin/access', '/apiary']) {
       const res = await get(url);
       expect(res.statusCode, url).toBe(200);
       expect(res.body).toContain('<title>Schaffe</title>');

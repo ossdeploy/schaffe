@@ -25,6 +25,6 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     );
   }
   if (!me.data) return <Navigate to="/login" search={{ returnTo: returnTo.startsWith('/login') ? '/people' : returnTo }} replace />;
-  if (!hasDataAccess(me.data) && pathname !== '/access' && pathname !== '/rbac') return <Navigate to="/access" replace />;
+  if (!hasDataAccess(me.data) && pathname !== '/admin/access' && pathname !== '/admin/rbac') return <Navigate to="/admin/access" replace />;
   return <>{children}</>;
 }

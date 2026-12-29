@@ -1,8 +1,9 @@
 import { useNavigate } from '@tanstack/react-router';
-import { Button, Card, Table, Tag } from 'antd';
+import { Button, Card, Tag } from 'antd';
 import type { TrainingRecord } from '@schaffe/shared';
 import { useMyTrainings } from '@/api/trainings';
 import { EmptyState, QueryError } from '@/components/ui/states';
+import { UrlTable } from '@/components/ui/UrlTable';
 import { fmtDate, relativeDays } from '@/lib/format';
 import { ATTEMPT_STATUS_META, TRAINING_STATUS_META } from '@/lib/trainings';
 
@@ -14,7 +15,7 @@ export function MyTrainingsTab({ personId }: { personId: string | null }) {
   if (records.isError) return <QueryError error={records.error} onRetry={() => void records.refetch()} />;
   return (
     <Card className="k-card" styles={{ body: { padding: 0 } }}>
-      <Table<TrainingRecord>
+      <UrlTable<TrainingRecord>
         rowKey="id"
         size="middle"
         loading={Boolean(personId) && records.isPending}

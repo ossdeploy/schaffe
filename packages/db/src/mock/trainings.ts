@@ -23,14 +23,14 @@ const COURSES: Course[] = [
     text: 'Attackers rarely break in, they log in. Check the sender, never share a password, and report anything odd at once.',
     question: 'You receive an unexpected e-mail that asks for your password. What do you do?',
     answers: ['Report it and do not answer', 'Answer if it looks genuine', 'Forward it to colleagues'],
-    assignments: [{ unit: 'NLG', days: [-150, -90], done: 0.94 }],
+    assignments: [{ unit: 'BFS', days: [-150, -90], done: 0.94 }],
   },
   {
     title: 'Data protection at work', description: 'What the GDPR means for daily work.',
     text: 'Use personal data only for the purpose it was collected for, and only as long as you need it.',
     question: 'A colleague asks for a list of private phone numbers. What do you do?',
     answers: ['Ask what for, and check whether it is permitted', 'Send it, they are a colleague', 'Post it in the team channel'],
-    assignments: [{ unit: 'NLG', days: [-70, 20], done: 0.58 }],
+    assignments: [{ unit: 'BFS', days: [-70, 20], done: 0.58 }],
   },
   {
     title: 'Secure coding', description: 'Injection, access control and secrets in code.',
@@ -44,7 +44,7 @@ const COURSES: Course[] = [
     text: 'Judge skills, not people. Questions about family plans, health or religion do not belong in an interview.',
     question: 'Which question is allowed in an interview?',
     answers: ['Which projects have you led?', 'Do you plan to have children?', 'Which church do you belong to?'],
-    assignments: [{ unit: 'PPL', days: [-20, 10], done: 0.4 }],
+    assignments: [{ unit: 'FIN-PPL', days: [-20, 10], done: 0.4 }],
   },
 ];
 
@@ -110,7 +110,7 @@ export async function seedTrainings(trx: Knex.Transaction, input: { today: strin
              abs(hashtext(p.employee_number || 'a' || ?)) % 1000 / 1000.0 as r1, abs(hashtext(p.employee_number || 'b' || ?)) % 1000 / 1000.0 as r2,
              abs(hashtext(p.employee_number || 'c' || ?)) % 5 as r3
            from schaffe.training_records r join schaffe.people p on p.id = r.person_id
-           where r.assignment_id = ? and p.email::text not in ('employee@nordlicht.example')
+           where r.assignment_id = ? and p.email::text not in ('employee@blackforest-sensors.example')
          ), done as (
            select *, least(current_date - 1, r.assigned_on + 1 + (sqrt(r2) * (r.due_on - r.assigned_on) * 1.25)::int) as day from rnd r where r1 < ? and assigned_on < current_date - 2
          ), attempts as (

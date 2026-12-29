@@ -1,11 +1,12 @@
 /** OKRs as an alignment tree (antd Table tree data): key, title, owner, period, progress, confidence, status. */
 import { Link } from '@tanstack/react-router';
-import { Table, Tag } from 'antd';
+import { Tag } from 'antd';
 import type { TableProps } from 'antd';
 import { useMemo } from 'react';
 import type { Okr } from '@schaffe/shared';
 import { buildOkrTree, periodLabel, type OkrNode } from '@/lib/okrs';
 import { ConfidenceTag, OkrOwner, OkrProgress, OkrStatusTag, VisibilityIcon } from './OkrBits';
+import { UrlTable } from '@/components/ui/UrlTable';
 
 interface Props {
   okrs: Okr[];
@@ -64,7 +65,7 @@ export function OkrTable({ okrs, loading, showParent, expandAll, pageSize = 20 }
   ];
 
   return (
-    <Table<OkrNode>
+    <UrlTable<OkrNode>
       key={`${okrs.length}:${tree[0]?.id ?? ''}`} // re-apply the default expansion when the data changes
       rowKey="id"
       size="middle"
@@ -72,7 +73,7 @@ export function OkrTable({ okrs, loading, showParent, expandAll, pageSize = 20 }
       dataSource={tree}
       loading={loading}
       expandable={{ defaultExpandedRowKeys: defaultExpanded, indentSize: 20 }}
-      pagination={tree.length > pageSize ? { pageSize, showSizeChanger: false } : false}
+      pagination={tree.length > pageSize ? { pageSize } : false}
       scroll={{ x: 900 }}
     />
   );

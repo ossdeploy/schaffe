@@ -1,8 +1,9 @@
 import { GRANTABLE_ROLES, type GrantableRole, type RoleGrant } from '@schaffe/shared';
-import { Alert, App, Button, Card, Form, Input, Popconfirm, Select, Space, Table, Tag } from 'antd';
+import { Alert, App, Button, Card, Form, Input, Popconfirm, Select, Space, Tag } from 'antd';
 import { hasDataAccess, useMe } from '@/api/auth';
 import { useRoleGrants, useSetRoleGrant } from '@/api/roleGrants';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { UrlTable } from '@/components/ui/UrlTable';
 import { EmptyState, NotFound, QueryError } from '@/components/ui/states';
 import { roleLabel } from '@/lib/format';
 
@@ -69,7 +70,7 @@ export default function AccessPage() {
         {grants.isError ? (
           <QueryError error={grants.error} onRetry={() => void grants.refetch()} compact />
         ) : (
-          <Table<RoleGrant>
+          <UrlTable<RoleGrant>
             rowKey="email"
             size="middle"
             loading={grants.isPending}

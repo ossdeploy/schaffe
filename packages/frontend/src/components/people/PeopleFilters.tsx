@@ -6,7 +6,7 @@ import { useLocations } from '@/api/people';
 import { useOrgUnits } from '@/api/orgUnits';
 import { KindIcon } from '@/components/ui/KindIcon';
 import { KIND_META, WORKER_TYPE_META } from '@/lib/colors';
-import { buildPrimaryTree, type OrgTreeNode } from '@/lib/org-tree';
+import { buildPrimaryTree, hasEnded, type OrgTreeNode } from '@/lib/org-tree';
 import { splitList, type PeopleSearch } from '@/lib/search-params';
 import { useDebounced } from '@/lib/useDebounced';
 
@@ -63,7 +63,7 @@ export function PeopleFilters({ search, onChange, onReset, onExport, exporting, 
       ),
       children: n.children.map(map),
     });
-    return buildPrimaryTree(units.data ?? []).map(map);
+    return buildPrimaryTree((units.data ?? []).filter((u) => !hasEnded(u))).map(map);
   }, [units.data]);
 
   const active = Boolean(search.q || search.status || search.type || search.unit || search.loc);

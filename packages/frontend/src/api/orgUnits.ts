@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { OrgUnit, OrgUnitEdge, OrgUnitTreeNode } from '@schaffe/shared';
 import { rest, restAll } from './client';
 import { qk } from './keys';
@@ -43,15 +43,6 @@ export function useOrgUnitDescendants(id: string | undefined) {
   });
 }
 
-export function useOrgUnitAncestors(id: string) {
-  return useQuery({
-    queryKey: qk.orgUnits.ancestors(id),
-    queryFn: async ({ signal }) =>
-      (await rest<OrgUnitTreeNode[]>('rpc/org_unit_ancestors', { params: { unit_id: id }, signal })).data,
-    staleTime: 5 * 60_000,
-  });
-}
-
 /** Lookup map id → unit. */
 export function useOrgUnitMap() {
   const q = useOrgUnits();
@@ -59,3 +50,36 @@ export function useOrgUnitMap() {
   for (const u of q.data ?? []) map.set(u.id, u);
   return { ...q, map };
 }
+
+/** HR: the units as they were at the end of a past day. */
+export function useOrgUnitsOn(day: string | undefined) {
+  return useQuery({
+    queryKey: qk.orgUnits.asOf(day ?? ''),
+    enabled: Boolean(day),
+    queryFn: ({ signal }) => restAll<OrgUnit>('rpc/org_units_as_of', { on_date: day, order: 'name.asc' }, signal),
+  });
+}
+
+function useOrgUnitMutation<A, R>(fn: (args: A) => Promise<R>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    // not awaited: the dialogs close and leave the page of a deleted unit first
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: qk.orgUnits.all });
+      void qc.invalidateQueries({ queryKey: qk.changeLog.all });
+    },
+  });
+}
+
+export const useAddOrgUnit = () =>
+  useOrgUnitMutation((unit: Pick<OrgUnit, 'name' | 'code' | 'kind' | 'valid_from'> & { parent_id?: string; purpose?: string; cost_center?: string }) =>
+    rest<string>('rpc/add_org_unit', { method: 'POST', body: unit }),
+  );
+
+/** Resolves to the last day of the unit, or null if it was deleted because nothing referred to it. */
+export const useRemoveOrgUnit = () =>
+  useOrgUnitMutation(async (args: { unit_id: string; effective_on: string }) => (await rest<string | null>('rpc/remove_org_unit', { method: 'POST', body: args })).data);
+
+export const usePatchOrgUnit = () =>
+  useOrgUnitMutation(({ id, ...patch }: { id: string; purpose?: string | null; valid_to?: null }) => rest('org_units', { method: 'PATCH', params: { id: `eq.${id}` }, body: patch }));

@@ -1,5 +1,5 @@
 /**
- * Builds the complete Nordlicht Group mock data set as plain rows (pure, deterministic for a given `today`).
+ * Builds the complete Black Forest Sensors mock data set as plain rows (pure, deterministic for a given `today`).
  * The rows describe the *initial* state; `events` are the later changes (promotions, team moves, resignations,
  * relocations, org changes) that the seed applies as UPDATEs so the change log has realistic history.
  */
@@ -37,9 +37,9 @@ import {
 } from './data.js';
 import { Rng, addDays, addMonths, diffDays, maxDate, minDate, slug } from './random.js';
 
-export const TARGET_PEOPLE = 900;
+export const TARGET_PEOPLE = 130;
 export const SEED = 20_260_101;
-export const MOCK_DOMAIN = 'nordlicht.example';
+export const MOCK_DOMAIN = 'blackforest-sensors.example';
 
 // ─── row types (columns of the schaffe tables) ─────────────────────────
 
@@ -121,14 +121,12 @@ const LADDER: Record<'tech' | 'business', { seniority: Seniority; weight: number
     { seniority: 'junior', weight: 14, prefix: 'Junior ' },
     { seniority: 'mid', weight: 38, prefix: '' },
     { seniority: 'senior', weight: 33, prefix: 'Senior ' },
-    { seniority: 'staff', weight: 10, prefix: 'Staff ' },
     { seniority: 'principal', weight: 5, prefix: 'Principal ' },
   ],
   business: [
     { seniority: 'junior', weight: 15, prefix: 'Junior ' },
     { seniority: 'mid', weight: 45, prefix: '' },
     { seniority: 'senior', weight: 32, prefix: 'Senior ' },
-    { seniority: 'staff', weight: 8, prefix: 'Lead ' },
   ],
 };
 
@@ -198,13 +196,13 @@ export function generateMockData(today: string): MockData {
       if (u.def.locations) return u.def.locations;
       u = u.def.parent ? unit(u.def.parent) : undefined;
     }
-    return { Berlin: 6, Munich: 2, Hamburg: 1, Vienna: 1 };
+    return { Freiburg: 6, Munich: 2 };
   };
   const disciplineOf = (code: string): Discipline => unit(code).def.discipline ?? 'exec';
 
   // Org changes recorded as events (initial state differs from the final one).
-  const RENAMED: Record<string, { initialName: string; monthsAgo: number }> = { 'MKT-PERF': { initialName: 'Online Marketing', monthsAgo: 15 } };
-  const LATE_EDGES: Record<string, { parent: string; monthsAgo: number }> = { 'CHP-SEC': { parent: 'OPS-LEG', monthsAgo: 8 } };
+  const RENAMED: Record<string, { initialName: string; monthsAgo: number }> = { 'ENG-MEC': { initialName: 'Hardware', monthsAgo: 15 } };
+  const LATE_EDGES: Record<string, { parent: string; monthsAgo: number }> = { 'GLD-SAFE': { parent: 'SAL', monthsAgo: 8 } };
 
   const orgUnits: Timed<OrgUnitRow>[] = [];
   const edges: Timed<EdgeRow>[] = [];
@@ -289,7 +287,7 @@ export function generateMockData(today: string): MockData {
       id: rng.uuid(), employee_number: '', given_name: name.given, family_name: name.family, email,
       phone: phone(loc.phonePrefix), job_title: p.title, worker_type: p.workerType,
       contractor_company: contractor ? rng.pick(CONTRACTOR_COMPANIES) : null,
-      location: demo ? 'Berlin' : loc.location, country_code: demo ? 'DE' : loc.country, timezone: demo ? 'Europe/Berlin' : loc.timezone,
+      location: demo ? 'Freiburg' : loc.location, country_code: demo ? 'DE' : loc.country, timezone: demo ? 'Europe/Berlin' : loc.timezone,
       start_date: p.start, end_date: p.end, end_reason: p.endReason, avatar_url: null,
       unitCode: p.unitCode, discipline: disciplineOf(p.unitCode), seniority: p.seniority, isLead: p.isLead, isDemo: !!demo,
       resignation: p.resignation,
@@ -299,13 +297,12 @@ export function generateMockData(today: string): MockData {
   };
 
   // Leaders: CEO, division heads, department heads, team leads.
-  const ceo = addPerson({ unitCode: 'NLG', isLead: true, title: 'Chief Executive Officer', seniority: 'executive', workerType: 'employee', start: founding, end: null, endReason: null, demoEmail: 'ceo@nordlicht.example' });
-  unit('NLG').leadId = ceo.id;
+  const ceo = addPerson({ unitCode: 'BFS', isLead: true, title: 'Chief Executive Officer', seniority: 'executive', workerType: 'employee', start: founding, end: null, endReason: null, demoEmail: 'ceo@blackforest-sensors.example' });
+  unit('BFS').leadId = ceo.id;
   for (const def of UNITS) {
     if (def.kind !== 'division' && def.kind !== 'department' && def.kind !== 'team') continue;
-    const isEng = division(def.code).def.code === 'ENG';
-    const title = def.leadTitle ?? (def.kind === 'department' ? `Head of ${def.name}` : isEng ? `Engineering Team Lead, ${def.name}` : `Team Lead, ${def.name}`);
-    const demoEmail = def.code === 'ENG-APP-WEB' ? 'manager@nordlicht.example' : undefined;
+    const title = def.leadTitle ?? 'Team Lead';
+    const demoEmail = def.code === 'ENG-SW' ? 'manager@blackforest-sensors.example' : undefined;
     const start =
       demoEmail ? addDays(today, -6 * 365 - 40)
       : def.kind === 'division' ? addDays(founding, rng.int(0, 900))
@@ -325,13 +322,13 @@ export function generateMockData(today: string): MockData {
 
   for (const def of UNITS) {
     if (!def.size) continue;
-    const count = def.code === 'NLG' ? def.size : Math.round(def.size * factor);
+    const count = def.code === 'BFS' ? def.size : Math.round(def.size * factor);
     const d = DISCIPLINES[disciplineOf(def.code)];
     for (let i = 0; i < count; i++) {
-      const base = def.code === 'NLG' ? d.titles[i % d.titles.length]! : rng.pick(d.titles);
+      const base = def.code === 'BFS' ? d.titles[i % d.titles.length]! : rng.pick(d.titles);
       const typeRoll = rng.next();
       const workerType: WorkerType =
-        def.code === 'NLG' ? 'employee'
+        def.code === 'BFS' ? 'employee'
         : typeRoll < d.contractorShare * 1.05 ? 'contractor'
         : typeRoll > 0.985 ? 'intern'
         : typeRoll > 0.96 ? 'working_student'
@@ -391,18 +388,18 @@ export function generateMockData(today: string): MockData {
     Object.assign(target, {
       given_name: demo.givenName, family_name: demo.familyName, email, job_title: jobTitle, start_date: start,
       end_date: null, end_reason: null, resignation: undefined, seniority, isDemo: true,
-      location: 'Berlin', country_code: 'DE', timezone: 'Europe/Berlin', phone: phone('+49 30'),
+      location: 'Freiburg', country_code: 'DE', timezone: 'Europe/Berlin', phone: phone('+49 761'),
     });
     return target;
   };
-  overwriteDemo('PPL-HR-BP', 'hr.admin@nordlicht.example', 'HR Systems Manager', addDays(today, -7 * 365 - 12), 'senior');
-  const employee = overwriteDemo('ENG-APP-WEB', 'employee@nordlicht.example', 'Senior Frontend Engineer', addDays(today, -3 * 365 - 75), 'senior');
+  overwriteDemo('FIN-PPL', 'hr.admin@blackforest-sensors.example', 'HR Manager', addDays(today, -7 * 365 - 12), 'senior');
+  const employee = overwriteDemo('ENG-SW', 'employee@blackforest-sensors.example', 'Senior Frontend Engineer', addDays(today, -3 * 365 - 75), 'senior');
 
   // Employee numbers by start date (contractors get EXT- numbers).
   [...plans]
     .sort((a, b) => (a.start_date === b.start_date ? a.id.localeCompare(b.id) : a.start_date.localeCompare(b.start_date)))
     .forEach((p, i) => {
-      p.employee_number = p.worker_type === 'contractor' ? `EXT-${50001 + i}` : `NLG-${10001 + i}`;
+      p.employee_number = p.worker_type === 'contractor' ? `EXT-${50001 + i}` : `BFS-${10001 + i}`;
     });
 
   const byId = new Map(plans.map((p) => [p.id, p]));
@@ -480,7 +477,7 @@ export function generateMockData(today: string): MockData {
     const from = (p: Plan) => minDate(maxDate(u.validFrom, p.start_date, addDays(u.validFrom, rng.int(0, 60))), addDays(today, -1));
     addMembership({ person_id: lead.id, org_unit_id: u.id, role: 'lead', is_primary: false, allocation_percent: m.allocation[1], valid_from: maxDate(u.validFrom, lead.start_date), valid_to: u.validTo });
     let members = rng.shuffle(plans.filter((p) => eligible(p) && p.id !== lead.id && !p.isDemo && p.id !== ceo.id)).slice(0, Math.round(m.members * 1.3));
-    if (def.code === 'GLD-FE' || def.code === 'PRJ-AURORA') members = [employee, ...members.filter((p) => p.id !== employee.id)];
+    if (def.code === 'GLD-SAFE' || def.code === 'PRJ-ATLAS') members = [employee, ...members.filter((p) => p.id !== employee.id)];
     for (const p of members) {
       const validFrom = from(p);
       addMembership({ person_id: p.id, org_unit_id: u.id, role: 'member', is_primary: false, allocation_percent: rng.int(m.allocation[0] / 5, m.allocation[1] / 5) * 5, valid_from: validFrom, valid_to: u.validTo });
@@ -489,20 +486,6 @@ export function generateMockData(today: string): MockData {
       }
     }
   }
-
-  // Extra dotted lines along the secondary edges: Analytics → Controlling, Data Protection → CISO,
-  // Solution Engineering → Professional Services.
-  const dottedTo = (fromUnit: string, toUnit: string, leadsOnly: boolean, share: number) => {
-    const target = person(unit(toUnit).leadId!);
-    for (const p of plans) {
-      if (p.unitCode !== fromUnit || p.isLead !== leadsOnly || !isActiveNow(p) || !rng.chance(share)) continue;
-      addLine({ person_id: p.id, manager_id: target.id, line_type: 'dotted', valid_from: maxDate(p.start_date, target.start_date), valid_to: null });
-    }
-  };
-  dottedTo('ENG-DATA-BI', 'FIN-CTRL', true, 1);
-  dottedTo('ENG-DATA-BI', 'FIN-CTRL', false, 0.3);
-  dottedTo('OPS-LEG-DP', 'ENG-SEC', true, 1);
-  dottedTo('SAL-OPS-SE', 'CS-PS', false, 0.6);
 
   // ── attributes ──
   const attributes: Timed<AttributeRow>[] = [];
@@ -559,7 +542,7 @@ export function generateMockData(today: string): MockData {
   }
 
   // Promotions: the initial row carries the previous title/seniority.
-  const previous: Partial<Record<Seniority, Seniority>> = { mid: 'junior', senior: 'mid', staff: 'senior', principal: 'staff' };
+  const previous: Partial<Record<Seniority, Seniority>> = { mid: 'junior', senior: 'mid', principal: 'senior' };
   for (const p of plans) {
     const prev = previous[p.seniority];
     if (!prev || p.isLead || p.worker_type !== 'employee' || !isActiveNow(p) || diffDays(today, p.start_date) < 730) continue;
@@ -574,7 +557,7 @@ export function generateMockData(today: string): MockData {
     p.job_title = titleFor(base, p.discipline, prev);
   }
 
-  // Team moves within the division (the demo employee moved from Integrations to Web a year ago).
+  // Team moves within the division (the demo employee moved from Robotics to Software Engineering a year ago).
   const teamsByDivision = new Map<string, string[]>();
   for (const def of UNITS) {
     if (def.kind !== 'team') continue;
@@ -582,13 +565,13 @@ export function generateMockData(today: string): MockData {
     teamsByDivision.set(d, [...(teamsByDivision.get(d) ?? []), def.code]);
   }
   for (const p of plans) {
-    if (p.isLead || p.worker_type !== 'employee' || !isActiveNow(p) || p.unitCode === 'NLG') continue;
+    if (p.isLead || p.worker_type !== 'employee' || !isActiveNow(p) || p.unitCode === 'BFS') continue;
     const isDemoEmployee = p.id === employee.id;
     if (p.isDemo && !isDemoEmployee) continue;
     if (!isDemoEmployee && !rng.chance(0.05)) continue;
     const options = (teamsByDivision.get(division(p.unitCode).def.code) ?? []).filter((c) => c !== p.unitCode);
     if (!options.length) continue;
-    const oldCode = isDemoEmployee ? 'ENG-APP-INT' : rng.pick(options);
+    const oldCode = isDemoEmployee ? 'ENG-ROB' : rng.pick(options);
     const newUnit = unit(p.unitCode);
     const newLead = person(newUnit.leadId!);
     const oldUnit = unit(oldCode);
@@ -633,11 +616,13 @@ export function generateMockData(today: string): MockData {
     open.valid_to = addDays(from, -1);
     addDemoAttr(p, 'employment_level', level, from);
   };
-  /** the units before the current one, each until the day the next one starts */
+  /** the units before the current one, each until the day the next one starts; the last until the current manager is there */
   const setEarlierUnits = (p: Plan, steps: { code: string; days: number }[]) => {
     let from = p.start_date;
-    for (const { code, days } of steps) {
-      const to = addDays(from, days - 1);
+    const managerStart = person(solidLine.get(p.id)!.manager_id).start_date;
+    for (const [i, { code, days }] of steps.entries()) {
+      const end = addDays(from, days);
+      const to = addDays(i === steps.length - 1 ? maxDate(end, managerStart) : end, -1);
       memberships.push({ row: { ...primaryMembership.get(p.id)!, id: demoRng.uuid(), org_unit_id: unit(code).id, role: 'member', valid_from: from, valid_to: to }, createdOn: from });
       lines.push({ row: { ...solidLine.get(p.id)!, id: demoRng.uuid(), manager_id: managerFor(p, code, from).id, valid_from: from, valid_to: to }, createdOn: from });
       from = addDays(to, 1);
@@ -655,14 +640,14 @@ export function generateMockData(today: string): MockData {
   addDemoAttr(ceo, 'retirement_date', addMonths(`${today.slice(0, 7)}-01`, 30), addDays(today, -30));
 
   const hrAdmin = demoUser('hr.admin');
-  setEarlierUnits(hrAdmin, [{ code: 'PPL-TAL', days: 700 }, { code: 'PPL-LND', days: 600 }]);
+  setEarlierUnits(hrAdmin, [{ code: 'MKT', days: 700 }, { code: 'FIN-ACC', days: 600 }]);
   addDemoAttr(hrAdmin, 'parental_leave', true, addDays(hrAdmin.start_date, 1500), addDays(hrAdmin.start_date, 1849));
   setLevel(hrAdmin, 50, addDays(hrAdmin.start_date, 1850));
   setLevel(hrAdmin, 75, addDays(hrAdmin.start_date, 2200));
   setLevel(hrAdmin, 100, addDays(today, 120));
 
   const manager = demoUser('manager');
-  const leadFrom = setEarlierUnits(manager, [{ code: 'ENG-APP-MOB', days: 400 }, { code: 'ENG-APP-INT', days: 400 }]);
+  const leadFrom = setEarlierUnits(manager, [{ code: 'ENG-MEC', days: 400 }, { code: 'ENG-ROB', days: 400 }]);
   // until then the team reported to the head of the department
   const headOfDepartment = solidLine.get(manager.id)!.manager_id;
   for (const { row } of [...lines]) {

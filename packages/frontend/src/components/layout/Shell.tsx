@@ -24,7 +24,9 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
-  const searchable = hasDataAccess(useMe().data);
+  // the meeting view of the goals is shown to somebody else: no navigation, no search
+  const bare = useRouterState({ select: (s) => s.location.pathname === '/goals' && 'meeting' in s.location.search && Boolean(s.location.search.meeting) });
+  const searchable = hasDataAccess(useMe().data) && !bare;
 
   const toggle = useCallback(() => {
     setCollapsed((c) => {
@@ -54,18 +56,18 @@ export default function Shell({ children }: { children: ReactNode }) {
   return (
     <PaletteContext.Provider value={paletteCtx}>
       <Layout className="k-app" hasSider>
-        {!isMobile && (
+        {!isMobile && !bare && (
           <Layout.Sider width={232} collapsedWidth={64} collapsed={collapsed} trigger={null} className="k-sider" theme="light">
             <SidebarContent collapsed={collapsed} onToggle={toggle} />
           </Layout.Sider>
         )}
-        {isMobile && (
+        {isMobile && !bare && (
           <Drawer open={drawer} onClose={() => setDrawer(false)} placement="left" size={260} styles={{ body: { padding: 0 } }} closable={false}>
             <SidebarContent collapsed={false} onNavigate={() => setDrawer(false)} />
           </Drawer>
         )}
         <Layout className="k-main">
-          <Header isMobile={isMobile} searchable={searchable} onMenu={() => setDrawer(true)} />
+          {!bare && <Header isMobile={isMobile} searchable={searchable} onMenu={() => setDrawer(true)} />}
           <Layout.Content className="k-content">
             <ErrorBoundary key={pathname}>{children}</ErrorBoundary>
           </Layout.Content>

@@ -94,30 +94,36 @@ Filter values with user input go through `pgQuote()` / `inList()`.
 
 ## Routes
 
+Sorting, page and column filters of tables are in the URL too (`sort=key` / `sort=-key`, `page=2`; `components/ui/UrlTable.tsx`). Rule: [AGENTS.md](../../AGENTS.md).
+
 | route | content |
 |---|---|
 | `/login` | demo-user cards (mock); oidc: straight to the identity provider, or "Sign in with {displayName}" after a logout or an error; `?returnTo=` preserved, `?error=` shown |
 | `/` | → `/people` |
-| `/people` | KPI tiles (click = filter), headcount chart (12/24/36 months), filters in the URL (`q,status,type,unit,sub,loc,sort,desc,page,size`), server-side paginated/sorted table, CSV export of the current filter |
-| `/people/$personId` | header + tabs (`?tab=`): Organisation (default: chain breadcrumb, dotted managers, neighbourhood graph if there is more than a solid manager, reports, memberships current/past), Timeline (start, parental leave, capacity, unit and manager changes, leaving and retirement date, as a chart and a table), Growth & OKRs (next/last growth talk, current OKRs), Employment (details + attributes, current + history), History (change history) |
-| `/org-units` | `?tab=` graph (default) / `list` / `tree`; `?hide=chapter,guild` hides kinds; `?q=` highlights/filters |
-| `/org-units/$orgUnitId` | header, parents (primary/secondary), children, sub-graph of all descendants, members (direct or whole subtree), headcount chart, change history |
+| `/people` | KPI tiles (click = filter), headcount chart (12/24/36 months), filters in the URL (`q,status,type,unit,sub,loc,sort,desc,page,size`), server-side paginated/sorted table, CSV export of the current filter; HR: New person |
+| `/who-does-what` | `?q=` a problem in words → org units (purpose, description), job titles and people (job descriptions) that match, best first (`lib/responsibility-search.ts`) |
+| `/locations` | map (zoomed to the country, or the continent if there are several: `lib/map-extent.ts`) and list of the places people work at, with address and legal entity; HR edits these and the coordinates |
+| `/job-titles` | `?q=`; one card per job: what it entails (Markdown) and its career levels with the number of people (`lib/career-ladder.ts`); HR edits texts and the career levels |
+| `/people/$personId` | header + tabs (`?tab=`): Organisation (default: chain breadcrumb, dotted managers, neighbourhood graph if there is more than a solid manager, reports, memberships current/past), Job (job description in Markdown, edited by HR, else the one of the job title; postings the person was hired with), Timeline (start, parental leave, capacity, unit and manager changes, leaving and retirement date, as a chart and a table), Growth & OKRs (next/last growth talk, current OKRs), Employment (details + attributes, current + history), History (change history) |
+| `/org-units` | `?tab=` graph (default) / `list` / `tree`; `?hide=chapter,guild` hides kinds; `?q=` highlights/filters; HR: add and remove units with an effective date, `?on=YYYY-MM-DD` shows a past day (Ctrl+K) |
+| `/org-units/$orgUnitId` | header, purpose (HR edits), tabs (`?tab=`): overview (default: parents and all descendants as a graph), `people` (direct or whole subtree), `statistics` (headcount chart, map), `history` |
 | `/okrs` | OKRs: `?period=` `2026` / `2026-Q4` / `2026-12` (default: current quarter), `unit` (default: the company; shows the unit and those directly below, aligned OKRs to drill down), `owner=me\|below`; New OKR dialog |
 | `/okrs/$okrId` | OKR: key, confidence, key results (inline check-ins), aligned OKRs, shares, history; edit / delete / add aligned OKR for editors. `/goals/<id>` redirects here |
-| `/goals` | goals tied to the bonus: `?period=` (default: current year), `scope=team` (managers) / `all` (HR); acknowledge, New goal (managers), maximum achievement (HR) |
+| `/goals` | goals tied to the bonus: `?period=` (default: the current one of the existing periods; managers create periods), `scope=team` (managers) / `all` (HR); people start collapsed (Expand all), own goals open; status with the talk of the period, acknowledge all goals of a period, reports without goals are listed, + in a row adds a goal for one or several reports, give a goal to others (managers); `meeting=<person id>`: only this report's goals, no navigation, no names of others, to share the screen, achievement range (HR) |
 | `/positions` | open positions: `?status=all` (drafts and closed ones the caller may see), `unit` (incl. sub-units), `q`; New position (HR, unit leads); job board feed URLs (HR) |
 | `/positions/$positionId` | position: description, details, history; edit / delete if `can_edit` |
 | `/trainings` | `?tab=` my (default) / `compliance` (line managers: everybody below them; HR: all): `unit` (incl. sub-units), `training`, `status`, `q`, `weeks=52`; CSV / `courses` (HR): upload, assign |
 | `/trainings/$trainingId` | runs the SCORM course in an iframe from its own host |
-| `/point-in-time` | HR: who worked where at `?at=YYYY-MM-DDTHH:mm:ssZ` (UTC), `q`; CSV export |
-| `/changes` | global change log, newest first; `?area=` `people` / `org` / `growth` / `okrs` / `goals` / `positions` / `trainings` (default: all directory tables) |
-| `/growth-talks` | `?tab=` `my` (default) / `team` (only if `growth_talk_coverage` returns rows with a `depth`) / `org` (HR only); team: `scope=all`, `f=overdue\|soon\|none`, `q`; org: `unit`, `months=24` |
-| `/growth-talks/$talkId` | talk workspace: header (person ↔ host, prev/next in series, Complete, reschedule/cancel/series), agenda (person prep / host prep / shared notes per template section, autosave), action items, private notes, series |
+| `/admin/point-in-time` | HR: who worked where at `?at=YYYY-MM-DDTHH:mm:ssZ` (UTC), `q`; CSV export |
+| `/admin/settings` | HR: switches growth talks, OKRs, goals, trainings, open positions and job titles on and off (`useFeatures`); `?tab=retention`: retention periods and erasure |
+| `/admin/changes` | global change log, newest first; `?area=` `people` / `org` / `growth` / `okrs` / `goals` / `positions` / `trainings` (default: all directory tables) |
+| `/growth-talks` | `?tab=` `timeline` (default; one calendar year as a line with a dot for each deadline day, a click shows what is due and when it was done; `year=2025`, default the current one; `date=2026-12-29` the opened day: `lib/growth-deadlines.ts`) / `my` (the next thing to do, `history=1` past talks; hidden for people with a team and no talks of their own) / `team` (only if `growth_talk_coverage` returns rows with a `depth`) / `org` (HR only); team: `scope=all`, `f=overdue\|soon\|none`, `q`; org: `unit`, `months=24` |
+| `/growth-talks/$talkId` | talk workspace: header (person, host, prev/next in series, Complete, reschedule/cancel/series), agenda (per template section: what was written, and the box the viewer is expected to fill in; other fields open on request), action items; private notes and the series are collapsed |
 
 ## Growth talks (UI notes)
 
 - **Editability** is derived from `my_relation` (`lib/growth.ts`, mirrors the DB column check): person → own prep, shared
-  notes, ack; host → host prep, shared notes, Complete; manager / HR → scheduling only (banner + lock icons).
+  notes, ack; host → host prep, shared notes, Complete; manager / HR → scheduling only (banner).
   Content cells are editable while the talk is `scheduled`; afterwards they are the record (read-only).
 - **Autosave** (`components/growth/SectionField.tsx`): each cell saves through `rpc/set_growth_talk_section` (one section
   key at a time, so the other party's text is never overwritten), debounced 900 ms, on blur, Ctrl+S, and on unmount.

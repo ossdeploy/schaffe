@@ -24,7 +24,7 @@ export const qk = {
     edges: ['org-units', 'edges'] as const,
     detail: (id: string) => ['org-units', 'detail', id] as const,
     descendants: (id: string) => ['org-units', 'descendants', id] as const,
-    ancestors: (id: string) => ['org-units', 'ancestors', id] as const,
+    asOf: (day: string) => ['org-units', 'as-of', day] as const,
   },
   memberships: {
     all: ['memberships'] as const,
@@ -55,7 +55,9 @@ export const qk = {
     all: ['growth'] as const,
     badge: (personId: string) => ['growth', 'badge', personId] as const,
     myTalks: (personId: string) => ['growth', 'my-talks', personId] as const,
-    hosted: (personId: string) => ['growth', 'hosted', personId] as const,
+    nextGoalTalk: (personId: string) => ['growth', 'next-goal-talk', personId] as const,
+    ofYear: (year: string) => ['growth', 'of-year', year] as const,
+    deadlines: (personId: string) => ['growth', 'deadlines', personId] as const,
     myItems: (personId: string) => ['growth', 'my-items', personId] as const,
     talk: (id: string) => ['growth', 'talk', id] as const,
     seriesTalks: (seriesId: string) => ['growth', 'series-talks', seriesId] as const,
@@ -81,12 +83,15 @@ export const qk = {
   },
   bonusGoals: {
     all: ['bonus-goals'] as const,
-    range: (start: string, end: string) => ['bonus-goals', 'range', start, end] as const,
+    period: (key: string) => ['bonus-goals', 'period', key] as const,
+    periods: ['bonus-goals', 'periods'] as const,
+    opened: ['bonus-goals', 'opened-periods'] as const,
     limit: (personId: string) => ['bonus-goals', 'limit', personId] as const,
   },
   positions: {
     all: ['positions'] as const,
     list: ['positions', 'list'] as const,
+    filledBy: (personId: string) => ['positions', 'filled-by', personId] as const,
     detail: (id: string) => ['positions', 'detail', id] as const,
     history: (id: string) => ['positions', 'history', id] as const,
   },
@@ -107,6 +112,11 @@ export const qk = {
     records: (f: TrainingRecordFilter, page: number) => ['trainings', 'records', f, page] as const,
     launch: (id: string) => ['training-launch', id] as const, // not below `all`: a refresh would restart the course
   },
+  workplaces: ['workplaces'] as const,
+  jobTitles: ['job-titles'] as const,
+  careerLevels: ['career-levels'] as const,
+  whoDoesWhat: ['who-does-what'] as const,
+  features: ['features'] as const,
   roleGrants: ['role-grants'] as const,
   search: (q: string) => ['search', q] as const,
 };

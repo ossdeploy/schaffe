@@ -1,6 +1,6 @@
 import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { App, Button, Card, Col, Descriptions, Popconfirm, Row, Space, Typography } from 'antd';
+import { App, Button, Card, Col, Descriptions, Popconfirm, Row, Space } from 'antd';
 import { useState } from 'react';
 import type { Position } from '@schaffe/shared';
 import { usePositionHistory } from '@/api/changeLog';
@@ -9,6 +9,7 @@ import { ChangeHistory } from '@/components/history/ChangeHistory';
 import { BoardTags, PositionStatusTag } from '@/components/positions/PositionBits';
 import { PositionDialog } from '@/components/positions/PositionDialog';
 import { OrgUnitLink, PersonLink } from '@/components/ui/links';
+import { Markdown } from '@/components/ui/Markdown';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { CardSkeleton, NotFound, QueryError } from '@/components/ui/states';
 import { WorkerTypeTag } from '@/components/ui/tags';
@@ -72,7 +73,7 @@ function PositionView({ p }: { p: Position }) {
         <Col xs={24} xl={16}>
           <Card className="k-card" title="Description">
             {p.description ? (
-              <Typography.Paragraph style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{p.description}</Typography.Paragraph>
+              <Markdown>{p.description}</Markdown>
             ) : (
               <span className="k-muted">No description yet</span>
             )}

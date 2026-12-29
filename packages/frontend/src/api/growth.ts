@@ -18,6 +18,7 @@ import type {
   GrowthTextMap,
   StartGrowthSeriesArgs,
 } from '@schaffe/shared';
+import type { DeadlineTalk } from '@/lib/growth-deadlines';
 import { inList, rest } from './client';
 import { qk } from './keys';
 
@@ -91,21 +92,22 @@ export function useMyTalks(personId: string | null | undefined) {
   });
 }
 
-/** Scheduled talks I host that are due within 14 days (incl. overdue), soonest first. */
-export function useHostedUpcoming(personId: string | null | undefined) {
+/** Scheduled and completed talks I take part in, for the due dates. */
+export function useGrowthDeadlines(personId: string | null | undefined) {
   return useQuery({
-    queryKey: qk.growth.hosted(personId ?? ''),
+    queryKey: qk.growth.deadlines(personId ?? ''),
     enabled: Boolean(personId),
+    // prep is written on the talk page, which does not invalidate lists
+    staleTime: 0,
     queryFn: async ({ signal }) =>
       (
-        await rest<TalkListRow[]>('growth_talks', {
+        await rest<DeadlineTalk[]>('growth_talks', {
           params: {
-            select: TALK_LIST_COLUMNS,
-            host_id: `eq.${personId}`,
-            status: 'eq.scheduled',
-            scheduled_at: `lte.${inDays(14)}`,
-            order: 'scheduled_at.asc',
-            limit: 50,
+            select: 'id,template_id,scheduled_at,status,completed_at,person_ack_at,summary,prep_shared_at,person_id,person_name,host_name,person_prep,host_prep',
+            or: `(person_id.eq.${personId},host_id.eq.${personId})`,
+            status: 'in.(scheduled,completed)',
+            order: 'scheduled_at.desc',
+            limit: 500,
           },
           signal,
         })
@@ -122,14 +124,14 @@ export function dedupeCarried<T extends { id: string; carried_over_from_id: stri
   return items.filter((i) => !superseded.has(i.id));
 }
 
-/** My open action items across all talks (one entry per carried-over chain). */
+/** My open and done action items with a due date, across all talks (one entry per carried-over chain). */
 export function useMyActionItems(personId: string | null | undefined) {
   return useQuery({
     queryKey: qk.growth.myItems(personId ?? ''),
     enabled: Boolean(personId),
     queryFn: async ({ signal }) => {
       const { data } = await rest<GrowthActionItem[]>('growth_talk_action_items', {
-        params: { owner_id: `eq.${personId}`, status: 'eq.open', order: 'due_date.asc.nullslast,talk_scheduled_at.desc', limit: 200 },
+        params: { owner_id: `eq.${personId}`, status: 'in.(open,done)', due_date: 'not.is.null', order: 'due_date.desc,talk_scheduled_at.desc', limit: 500 },
         signal,
       });
       return dedupeCarried(data);
@@ -397,15 +399,6 @@ export function useActionItemMutations(talkId: string) {
 }
 
 /** Toggle an item from the "My open action items" list (outside a talk page). */
-export function useToggleActionItem() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: GrowthActionItemStatus }) =>
-      rest<unknown>('growth_talk_action_items', { method: 'PATCH', params: { id: `eq.${id}` }, body: { status } }),
-    onSettled: () => invalidateLists(qc),
-  });
-}
-
 // ─── private notes ───────────────────────────────────────────────────────
 
 export function usePrivateNotes(talkId: string, enabled = true) {

@@ -64,7 +64,7 @@ export default function LoginPage() {
             <li>Solid and dotted reporting lines</li>
           </ul>
         </div>
-        {config.data?.mode === 'mock' && <div className="k-login-foot">Nordlicht Group · demo workspace</div>}
+        {config.data?.mode === 'mock' && <div className="k-login-foot">Black Forest Sensors · demo workspace</div>}
       </aside>
       <main className="k-login-main">
         <button type="button" className="k-icon-btn k-login-theme" onClick={toggle} aria-label="Toggle theme">

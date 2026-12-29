@@ -59,18 +59,11 @@ export const TEMPLATE_CADENCE_DURATION: Record<GrowthCadence, number> = {
   monthly: 30, bimonthly: 45, quarterly: 45, semiannual: 60, annual: 90,
 };
 
-export type Family =
-  | 'engineering' | 'frontend' | 'infrastructure' | 'data' | 'product' | 'sales' | 'marketing' | 'customer' | 'finance'
-  | 'people' | 'operations' | 'exec';
+export type Family = 'engineering' | 'hardware' | 'data' | 'sales' | 'marketing' | 'finance' | 'people' | 'exec';
 
 export const FAMILY_OF: Record<Discipline, Family> = {
-  exec: 'exec', backend: 'engineering', integration: 'engineering', qa: 'engineering', frontend: 'frontend', mobile: 'frontend',
-  cloud: 'infrastructure', sre: 'infrastructure', secops: 'infrastructure', appsec: 'infrastructure',
-  data_eng: 'data', ml: 'data', analytics: 'data', product: 'product', design: 'product', research: 'product',
-  sales: 'sales', solution: 'sales', content: 'marketing', pr: 'marketing', demand: 'marketing', seo: 'marketing', events: 'marketing',
-  support: 'customer', csm: 'customer', onboarding: 'customer', consulting: 'customer',
-  accounting: 'finance', controlling: 'finance', procurement: 'finance', payroll: 'finance',
-  hrbp: 'people', recruiting: 'people', learning: 'people', legal: 'operations', privacy: 'operations', it: 'operations', facilities: 'operations',
+  exec: 'exec', software: 'engineering', robotics: 'engineering', mechanical: 'hardware', electronics: 'hardware', workshop: 'hardware', ml: 'data', robotics_research: 'data',
+  sales: 'sales', marketing: 'marketing', accounting: 'finance', people: 'people',
 };
 
 type FamilyBank = {
@@ -84,11 +77,28 @@ type FamilyBank = {
 };
 
 export const FAMILIES: Record<Family, FamilyBank> = {
+  hardware: {
+    project: ['the housing of the new LiDAR', 'the touch sensor prototype', 'the pilot run of the LiDAR', 'the new test bench', 'the smaller circuit board', 'the mounting kit for robot arms'],
+    skill: ['design for manufacturing', 'tolerance analysis', 'working with suppliers', 'measurement technology', 'risk assessment', 'planning a pilot run'],
+    tool: ['the five-axis mill', 'the metal printer', 'SolidWorks', 'KiCad', 'the climate chamber', 'the oscilloscope'],
+    stakeholder: ['the research team', 'purchasing', 'the software team', 'our suppliers'],
+    sentences: {
+      wins: ['{project} passed the vibration test at the first attempt.', 'We now make the parts for {project} ourselves and no longer wait weeks for a supplier.'],
+      reflection: ['We had to scrap a whole batch for {project} because a tolerance was wrong in the drawing.', 'Delivery times of components slowed down {project} more than I had planned.'],
+      strengths: ['{first} finds the cause of a defect quickly and explains it so that everybody understands it.', 'Parts from {first} fit the first time, and the workplace is always in order.'],
+      development: ['Next step is to plan a pilot run alone, including {skill}.', 'I would like to see {first} involve {stakeholder} earlier in the design.'],
+      career: ['I would like to be responsible for a whole product, from the drawing to the series.', 'I want to train apprentices in the long run.'],
+      priorities: ['Finish the parts for {project} and measure them.', 'Get {project} through the climate test.'],
+      blockers: ['{tool} is booked out most days.', 'I am waiting for components for {project}.'],
+      achievements: ['Brought {project} from the first drawing to a tested device.', 'Halved the setup time of {tool}.'],
+    },
+    items: ['Order the components for the next batch', 'Show two colleagues how to use {tool}', 'Update the drawings of {project}', 'Agree on tolerances for {project} with {stakeholder}', 'Write down the maintenance steps for {tool}', 'Take the course on {skill}'],
+  },
   engineering: {
-    project: ['the tariff calculation engine', 'the billing service migration', 'the SAP integration layer', 'the metering API v3', 'the contract import pipeline', 'the test automation framework'],
+    project: ['the calibration service', 'the firmware update service', 'the ROS 2 driver', 'the measurement API v3', 'the sensor configuration wizard', 'the test automation framework'],
     skill: ['system design', 'writing RFCs', 'code review depth', 'estimating larger pieces of work', 'testing strategy', 'API design'],
     tool: ['Kotlin', 'PostgreSQL', 'Kafka', 'OpenAPI', 'Gradle', 'Playwright'],
-    stakeholder: ['the product team', 'customer success', 'the platform team', 'the integration partners'],
+    stakeholder: ['the product team', 'sales', 'the research team', 'the robot manufacturers'],
     sentences: {
       wins: ['Shipping {project} without a single rollback was a real highlight for me.', 'I finally untangled the legacy retry logic in {project}; the error rate dropped noticeably.', 'My RFC on idempotent imports was accepted and two other teams adopted the pattern.'],
       reflection: ['The on-call weeks were heavier than expected, mostly because of flaky alerts around {project}.', 'We spent a lot of time on unplanned work for {stakeholder}, which made it hard to focus on {project}.'],
@@ -101,45 +111,11 @@ export const FAMILIES: Record<Family, FamilyBank> = {
     },
     items: ['Write an RFC for the next phase of {project}', 'Pair with a senior engineer on {project} design review', 'Take over the release coordination for one sprint', 'Clean up the flaky integration tests', 'Prepare a short tech talk about {tool}', 'Document the on-call runbook for {project}'],
   },
-  frontend: {
-    project: ['the customer portal redesign', 'the design system migration', 'the self-service onboarding flow', 'the mobile app checkout', 'the accessibility audit fixes', 'the new dashboard for energy traders'],
-    skill: ['accessibility', 'frontend performance', 'state management', 'component API design', 'writing end-to-end tests', 'design collaboration'],
-    tool: ['React', 'TypeScript', 'Storybook', 'Playwright', 'Vite', 'Figma'],
-    stakeholder: ['the design team', 'the product owner', 'the backend team', 'the Frontend Guild'],
-    sentences: {
-      wins: ['I shipped {project} and the first customer feedback was very positive.', 'Our Lighthouse score for the portal went from the sixties to above ninety after my performance work.', 'I presented the new {tool} patterns in the Frontend Guild and several teams are using them now.'],
-      reflection: ['The design changes came in quite late, which made the last sprint of {project} stressful.', 'I spent more time than planned on browser quirks and less on the component library.'],
-      strengths: ['{first} has a great eye for detail and catches UX problems before they reach the customer.', '{first} is the go-to person for {skill} in the team and shares knowledge generously.'],
-      development: ['Take more ownership of technical decisions across team boundaries, for example in the Frontend Guild.', 'Work on breaking big topics like {project} into smaller, shippable increments.'],
-      career: ['I want to grow towards a staff frontend role with influence on the architecture of all our web apps.', 'I could imagine leading the design system as a product in the future.'],
-      priorities: ['Finish the remaining screens of {project} and run a usability test with {stakeholder}.', 'Get the accessibility issues from the audit below ten open tickets.'],
-      blockers: ['The API for {project} is not stable yet, so I keep rebuilding mocks.', 'Design reviews are hard to schedule with {stakeholder} right now.'],
-      achievements: ['Drove {project} from the first prototype to general availability.', 'Introduced visual regression tests with {tool}, which caught several bugs before release.'],
-    },
-    items: ['Write an ADR for the state management approach in {project}', 'Run an accessibility review with the design team', 'Prepare a Frontend Guild session on {tool}', 'Mentor the new working student on the component library', 'Measure and document the bundle size budget', 'Sync with the product owner on {project} roadmap'],
-  },
-  infrastructure: {
-    project: ['the Kubernetes cluster upgrade', 'the zero-trust network rollout', 'the observability stack migration', 'the disaster recovery drill', 'the secrets management rollout', 'the ISO 27001 surveillance audit'],
-    skill: ['capacity planning', 'incident command', 'threat modelling', 'infrastructure as code', 'cost optimisation', 'writing postmortems'],
-    tool: ['Terraform', 'Grafana', 'Kubernetes', 'Vault', 'Prometheus', 'ArgoCD'],
-    stakeholder: ['the product teams', 'the security chapter', 'IT', 'the auditors'],
-    sentences: {
-      wins: ['We completed {project} without customer-facing downtime.', 'I reduced our cloud bill by roughly fifteen percent with rightsizing and reserved instances.', 'The last postmortem I facilitated led to three concrete fixes that are already live.'],
-      reflection: ['There were two major incidents this quarter and the pager load was tough for the whole team.', 'Too much of my time went into ticket work for {stakeholder} instead of automation.'],
-      strengths: ['{first} is excellent under pressure; the incident communication during the last outage was exemplary.', '{first} automates relentlessly and thinks about operability from the very beginning.'],
-      development: ['Share knowledge more actively so that the team is less dependent on {first} for {project}.', 'Practise explaining risk trade-offs to non-technical stakeholders.'],
-      career: ['I would like to become the technical owner for our platform reliability.', 'I am interested in a security architecture role in the medium term.'],
-      priorities: ['Finish {project} for the remaining environments.', 'Reduce noisy alerts by half and define SLOs with {stakeholder}.'],
-      blockers: ['We need a decision on the budget for {tool} licences.', 'Change windows with {stakeholder} are hard to agree on.'],
-      achievements: ['Owned {project} from planning to completion.', 'Introduced SLO-based alerting, which cut pages outside working hours significantly.'],
-    },
-    items: ['Write the postmortem for the last incident and share it in the security chapter', 'Automate the certificate rotation with {tool}', 'Run a game day for {project}', 'Document the escalation path for {stakeholder}', 'Present the cost report in the engineering all-hands', 'Pair with a product team on their dashboards'],
-  },
   data: {
-    project: ['the load forecasting model', 'the customer churn dashboard', 'the data warehouse migration', 'the metering data pipeline', 'the self-service BI rollout', 'the data quality monitoring'],
+    project: ['the object recognition model', 'the touch classification model', 'the training data platform', 'the measurement data pipeline', 'the depth estimation prototype', 'the data quality monitoring'],
     skill: ['stakeholder communication', 'experiment design', 'data modelling', 'storytelling with data', 'MLOps', 'SQL performance'],
     tool: ['dbt', 'Airflow', 'Snowflake', 'Python', 'Power BI', 'MLflow'],
-    stakeholder: ['controlling', 'the sales leadership', 'the product managers', 'the Data Council'],
+    stakeholder: ['engineering', 'the university partners', 'the software team', 'the Robot Safety Guild'],
     sentences: {
       wins: ['The new version of {project} improved accuracy by several points and is now used in planning.', 'I migrated the remaining legacy reports to {tool} and we switched off the old server.', 'The Data Council adopted my proposal for shared metric definitions.'],
       reflection: ['A lot of ad-hoc requests from {stakeholder} came in, and prioritising them was difficult.', 'Data quality issues upstream cost us more time than the actual modelling.'],
@@ -150,30 +126,13 @@ export const FAMILIES: Record<Family, FamilyBank> = {
       blockers: ['Access to the CRM data is still pending with the data protection team.', 'The requirements from {stakeholder} keep changing.'],
       achievements: ['Built {project}, which is now part of the monthly business review.', 'Established a review process for SQL models in {tool}.'],
     },
-    items: ['Define the acceptance metrics for {project} with controlling', 'Write a data contract for the metering source', 'Present {project} results in the Data Council', 'Clean up unused dashboards', 'Take the online course on {skill}', 'Pair with a data engineer on the {tool} deployment'],
-  },
-  product: {
-    project: ['the self-service onboarding', 'the pricing page experiment', 'the B2B portal roadmap', 'the user research programme', 'the design system', 'Project Aurora'],
-    skill: ['prioritisation', 'roadmap communication', 'facilitating workshops', 'discovery interviews', 'saying no', 'writing crisp problem statements'],
-    tool: ['Figma', 'Productboard', 'Amplitude', 'Miro', 'Jira'],
-    stakeholder: ['the sales team', 'engineering', 'customer success', 'the leadership team'],
-    sentences: {
-      wins: ['The discovery work for {project} changed our roadmap in a meaningful way.', 'Our onboarding conversion went up after the last iteration I drove.', 'The research synthesis I shared got a lot of positive feedback from {stakeholder}.'],
-      reflection: ['Aligning {stakeholder} on priorities took a lot of energy this quarter.', 'I felt pulled into too many meetings and had little time for actual discovery.'],
-      strengths: ['{first} builds strong relationships with {stakeholder} and is trusted by engineering.', '{first} brings customer insight into every discussion and keeps the team focused on outcomes.'],
-      development: ['Make roadmap trade-offs more explicit and communicate them earlier.', 'Delegate more of the delivery details to the team and focus on {skill}.'],
-      career: ['I want to take over a broader product area within the next year.', 'I am interested in growing into a lead role for the design team.'],
-      priorities: ['Finalise the scope of {project} and run two customer interviews per week.', 'Prepare the quarterly roadmap review with {stakeholder}.'],
-      blockers: ['There is no clear decision owner for {project} on the leadership side.', 'Engineering capacity for experiments is very limited.'],
-      achievements: ['Launched {project} and defined the success metrics with the team.', 'Set up a regular research cadence with {tool}.'],
-    },
-    items: ['Write the one-pager for {project}', 'Schedule five customer interviews', 'Share the roadmap trade-offs with {stakeholder}', 'Run a retrospective on the last launch', 'Create the opportunity tree in {tool}', 'Pair with an engineer on the technical discovery'],
+    items: ['Define the acceptance metrics for {project} with engineering', 'Write a data contract for the depth camera', 'Present {project} results in the research meeting', 'Clean up unused dashboards', 'Take the online course on {skill}', 'Pair with a data engineer on the {tool} deployment'],
   },
   sales: {
-    project: ['the Stadtwerke key account', 'the DACH enterprise pipeline', 'the renewal campaign', 'the partner channel in Austria', 'the RFP for a regional utility', 'the new pricing model rollout'],
+    project: ['the key account in Stuttgart', 'the DACH enterprise pipeline', 'the renewal campaign', 'the partner channel in Austria', 'the tender of a robot manufacturer', 'the new pricing model rollout'],
     skill: ['negotiation', 'forecast accuracy', 'multi-threading in large accounts', 'discovery calls', 'executive presence', 'qualifying early'],
     tool: ['Salesforce', 'Gong', 'LinkedIn Sales Navigator', 'the CPQ tool'],
-    stakeholder: ['presales', 'legal', 'customer success', 'the regional sales leads'],
+    stakeholder: ['engineering', 'accounting', 'marketing', 'the regional sales leads'],
     sentences: {
       wins: ['Closing {project} was the biggest deal of my career so far.', 'I exceeded my quarterly target and the pipeline for next quarter looks healthy.', 'The joint workshop with {stakeholder} helped us win the technical evaluation.'],
       reflection: ['Two large deals slipped into the next quarter, which was frustrating.', 'Contract negotiations with {stakeholder} took much longer than planned.'],
@@ -187,7 +146,7 @@ export const FAMILIES: Record<Family, FamilyBank> = {
     items: ['Prepare the account plan for {project}', 'Shadow a senior account executive in a negotiation', 'Update the opportunity stages in {tool}', 'Book the joint workshop with presales', 'Collect two reference customers for the next RFP', 'Complete the negotiation training'],
   },
   marketing: {
-    project: ['the E-world trade fair', 'the customer story series', 'the website relaunch', 'the lead nurturing campaign', 'the employer branding campaign', 'the energy transition webinar series'],
+    project: ['the automatica trade fair', 'the customer story series', 'the website relaunch', 'the lead nurturing campaign', 'the employer branding campaign', 'the webinar series on robot safety'],
     skill: ['campaign measurement', 'copywriting', 'budget planning', 'working with agencies', 'storytelling', 'marketing automation'],
     tool: ['HubSpot', 'Google Analytics', 'Canva', 'CMS', 'LinkedIn Ads'],
     stakeholder: ['sales', 'the product marketing team', 'our agency', 'the communications team'],
@@ -202,23 +161,6 @@ export const FAMILIES: Record<Family, FamilyBank> = {
       achievements: ['Delivered {project} with a record number of registrations.', 'Rebuilt the newsletter in {tool} and doubled the click rate.'],
     },
     items: ['Prepare the debrief for {project}', 'Define the campaign KPIs with sales', 'Brief the agency on the next campaign', 'Take the {tool} certification', 'Draft two customer stories', 'Review the content calendar with the team'],
-  },
-  customer: {
-    project: ['the onboarding of a large municipal utility', 'the support knowledge base', 'the renewal of our biggest customer', 'the new training curriculum', 'the ticket backlog reduction', 'the customer health score'],
-    skill: ['de-escalation', 'expectation management', 'technical depth in the product', 'running trainings', 'prioritising tickets', 'executive business reviews'],
-    tool: ['Zendesk', 'Gainsight', 'Confluence', 'Jira Service Management'],
-    stakeholder: ['engineering', 'the account executives', 'product management', 'the customer'],
-    sentences: {
-      wins: ['The go-live of {project} went smoothly and the customer sent a thank-you note to the team.', 'Our first-response time improved clearly after the process changes I proposed.', 'The customer satisfaction score of my accounts went up this quarter.'],
-      reflection: ['Several escalations with one customer drained a lot of energy.', 'Handovers from sales to onboarding are still bumpy and cost us time.'],
-      strengths: ['{first} stays calm and friendly even in very tense customer situations.', 'Customers trust {first} — the feedback in the last business review was excellent.'],
-      development: ['Build more technical depth so that fewer tickets have to be escalated to {stakeholder}.', 'Proactively flag churn risks earlier.'],
-      career: ['I want to grow into a senior customer success role with strategic accounts.', 'I could imagine moving into a solution architect role.'],
-      priorities: ['Finish the training material for {project}.', 'Reduce the backlog of tickets older than two weeks.'],
-      blockers: ['Bug fixes from {stakeholder} take very long for my accounts.', 'Information from sales about contract details is often missing.'],
-      achievements: ['Led {project} to a successful go-live.', 'Wrote twenty new articles for the knowledge base in {tool}.'],
-    },
-    items: ['Prepare the quarterly business review for the key account', 'Write knowledge base articles for the top five ticket topics', 'Shadow a solution architect for a week', 'Align the handover checklist with sales', 'Set up a health score alert in {tool}', 'Run the internal training on the new release'],
   },
   finance: {
     project: ['the year-end closing', 'the new ERP rollout', 'the budget planning for next year', 'the e-invoicing project', 'the supplier consolidation', 'the payroll provider switch'],
@@ -253,23 +195,6 @@ export const FAMILIES: Record<Family, FamilyBank> = {
       achievements: ['Designed and launched {project}.', 'Reduced time-to-hire for engineering roles noticeably.'],
     },
     items: ['Prepare the agenda for the next {project} session', 'Analyse the exit interview data from last half-year', 'Run a coaching session with two new managers', 'Align the job architecture with the career framework', 'Attend the employment law update training', 'Update the onboarding checklist in {tool}'],
-  },
-  operations: {
-    project: ['the contract management system', 'the GDPR records of processing', 'the office move in Hamburg', 'the laptop refresh', 'the supplier compliance checks', 'the new access badge system'],
-    skill: ['risk assessment', 'clear written guidance', 'vendor management', 'prioritising requests', 'project planning', 'saying no constructively'],
-    tool: ['the contract database', 'OneTrust', 'Jamf', 'the ticket system', 'Intune'],
-    stakeholder: ['the business units', 'external counsel', 'facility management', 'the data protection officer'],
-    sentences: {
-      wins: ['We completed {project} with very few complaints.', 'The new templates I wrote reduced contract review time considerably.', 'The audit of {project} went through without findings.'],
-      reflection: ['There were many urgent requests from {stakeholder} and little time for structural work.', 'The vendor for {project} missed several deadlines, which created extra work.'],
-      strengths: ['{first} is pragmatic and gives clear, actionable advice to {stakeholder}.', '{first} keeps an overview even when many requests come in at once.'],
-      development: ['Build more self-service guidance so that {stakeholder} need us less for routine questions.', 'Work on {skill} for larger, cross-departmental projects.'],
-      career: ['I want to take over responsibility for a bigger compliance area.', 'I could imagine leading the IT service team in the future.'],
-      priorities: ['Close the remaining tasks of {project}.', 'Update the guidance for {stakeholder} on the intranet.'],
-      blockers: ['Budget approval for {project} is still open.', 'Responses from {stakeholder} take too long.'],
-      achievements: ['Delivered {project} on time.', 'Introduced a request intake process in {tool}.'],
-    },
-    items: ['Write the FAQ for {project}', 'Review the open vendor contracts', 'Prepare the risk assessment for {project}', 'Align with the data protection officer on the next audit', 'Clean up the request queue in {tool}', 'Present the status in the operations jour fixe'],
   },
   exec: {
     project: ['the strategy offsite', 'the reorganisation of the division', 'the annual planning', 'the board reporting', 'the leadership development programme', 'the growth strategy for the DACH market'],

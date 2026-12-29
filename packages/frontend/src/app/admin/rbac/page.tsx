@@ -41,13 +41,13 @@ interface Area {
 
 const AREAS: Area[] = [
   {
-    area: 'People, org units, memberships, reporting lines, attributes',
+    area: 'People, org units, memberships, reporting lines, attributes, locations, job titles, career levels',
     employee: [{ can: 'View', scopes: ['all'], note: 'without the next row' }],
     hr: [{ can: 'View', scopes: ['all'] }, { can: 'Edit', scopes: ['all'] }],
     service: [{ can: 'View', scopes: ['all'], note: 'without the next row' }],
   },
   {
-    area: 'Planned changes, last day, leaving reason, absences, retirement date',
+    area: 'Planned changes (planned org units: HR only), last day, leaving reason, absences, retirement date',
     employee: [{ can: 'View', scopes: ['own', 'below'], note: 'others only see “Out of office”' }],
     hr: [{ can: 'View', scopes: ['all'] }, { can: 'Edit', scopes: ['all'] }],
   },
@@ -85,7 +85,7 @@ const AREAS: Area[] = [
   {
     area: 'Goals (bonus)',
     employee: [{ can: 'View', scopes: ['own', 'direct'], note: 'own ones can be acknowledged' }, { can: 'Edit', scopes: ['direct'] }],
-    hr: [{ can: 'View', scopes: ['all'] }, { can: 'Edit', scopes: ['direct'] }, { can: 'Edit', scopes: ['all'], note: 'maximum achievement only' }],
+    hr: [{ can: 'View', scopes: ['all'] }, { can: 'Edit', scopes: ['direct'] }, { can: 'Edit', scopes: ['all'], note: 'achievement range only' }],
   },
   {
     area: 'Positions',
@@ -113,6 +113,7 @@ const AREAS: Area[] = [
     area: 'Retention and erasure',
     hr: [{ can: 'View', scopes: ['all'] }, { can: 'Edit', scopes: ['all'], note: 'a second person from HR approves an erasure' }],
   },
+  { area: 'Settings', hr: [{ can: 'Edit', scopes: ['all'], note: 'which features are switched on' }] },
   { area: 'Granted roles', admin: [{ can: 'View', scopes: ['all'] }, { can: 'Edit', scopes: ['all'] }] },
 ];
 

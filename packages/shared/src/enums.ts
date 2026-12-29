@@ -64,6 +64,11 @@ export const USER_ROLES = [...GRANTABLE_ROLES, 'schaffe_admin'] as const;
 export const userRoleSchema = z.enum(USER_ROLES);
 export type UserRole = z.infer<typeof userRoleSchema>;
 
+/** Parts of the app HR can switch off; people and org units are always on. */
+export const FEATURES = ['growth_talks', 'okrs', 'goals', 'trainings', 'positions', 'job_titles'] as const;
+export const featureKeySchema = z.enum(FEATURES);
+export type FeatureKey = z.infer<typeof featureKeySchema>;
+
 /** `tables` an `audit.change_log` row can refer to (`table_name`, without schema). */
 export const AUDITED_TABLES = [
   'people',
@@ -92,6 +97,10 @@ export const AUDITED_TABLES = [
   'retention_periods',
   'retention_runs',
   'erasure_requests',
+  'features',
+  'workplaces',
+  'job_titles',
+  'career_levels',
   'trainings',
   'training_assignments',
   'training_records',

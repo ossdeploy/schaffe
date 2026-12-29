@@ -1,6 +1,6 @@
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Button, Card, Input, Segmented, Table, Typography } from 'antd';
+import { Button, Card, Input, Segmented, Typography } from 'antd';
 import { useMemo, useState } from 'react';
 import { JOB_BOARDS, type Position } from '@schaffe/shared';
 import { useOrgUnitDescendants } from '@/api/orgUnits';
@@ -10,6 +10,7 @@ import { BoardTags, PositionStatusTag } from '@/components/positions/PositionBit
 import { PositionDialog } from '@/components/positions/PositionDialog';
 import { OrgUnitLink, PersonLink } from '@/components/ui/links';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { UrlTable } from '@/components/ui/UrlTable';
 import { EmptyState, QueryError } from '@/components/ui/states';
 import { WorkerTypeTag } from '@/components/ui/tags';
 import { fmtDate } from '@/lib/format';
@@ -82,12 +83,12 @@ export default function PositionsPage() {
         {error ? (
           <QueryError error={error} onRetry={() => void (positions.error ? positions : subtree).refetch()} />
         ) : (
-          <Table<Position>
+          <UrlTable<Position>
             rowKey="id"
             size="middle"
             dataSource={rows}
             loading={loading}
-            pagination={{ pageSize: 25, hideOnSinglePage: true, showSizeChanger: false }}
+            pagination={{ pageSize: 25, hideOnSinglePage: true }}
             scroll={{ x: 1000 }}
             locale={{ emptyText: loading ? ' ' : <EmptyState title="No positions found" /> }}
             columns={[

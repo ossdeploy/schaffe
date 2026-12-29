@@ -6,3 +6,4 @@ export * from './goals.js';
 export * from './okrs.js';
 export * from './positions.js';
 export * from './trainings.js';
+export * from './markdown.js';

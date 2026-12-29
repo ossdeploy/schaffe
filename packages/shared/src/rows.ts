@@ -7,6 +7,7 @@ import { z } from 'zod';
 import {
   attributeValueTypeSchema,
   changeOperationSchema,
+  featureKeySchema,
   lineTypeSchema,
   membershipRoleSchema,
   orgEdgeTypeSchema,
@@ -98,6 +99,8 @@ export const orgUnitBaseSchema = z.object({
   cost_center: z.string().nullable(),
   valid_from: isoDateSchema,
   valid_to: isoDateSchema.nullable(),
+  /** why the unit exists and what it is responsible for */
+  purpose: z.string().nullable(),
   ...timestamps,
 });
 
@@ -118,7 +121,7 @@ export type OrgUnit = z.infer<typeof orgUnitSchema>;
 
 export const orgUnitWriteSchema = orgUnitBaseSchema
   .omit({ id: true, created_at: true, updated_at: true })
-  .partial({ description: true, cost_center: true, valid_from: true, valid_to: true });
+  .partial({ description: true, cost_center: true, valid_from: true, valid_to: true, purpose: true });
 export type OrgUnitWrite = z.infer<typeof orgUnitWriteSchema>;
 
 /** Row of `api.org_unit_edges` (PK parent_id + child_id). */
@@ -196,6 +199,22 @@ export const personAttributeSchema = z.object({
   is_current: z.boolean(),
 });
 export type PersonAttribute = z.infer<typeof personAttributeSchema>;
+
+/** Row of `api.features`. */
+export const featureSchema = z.object({ key: featureKeySchema, enabled: z.boolean() });
+export type Feature = z.infer<typeof featureSchema>;
+
+/** Row of `api.workplaces`: where a `people.location` is, and the company that runs it. */
+export const workplaceSchema = z.object({ name: z.string(), latitude: z.number().nullable(), longitude: z.number().nullable(), legal_entity: z.string().nullable(), address: z.string().nullable() });
+export type Workplace = z.infer<typeof workplaceSchema>;
+
+/** Row of `api.job_titles`: what a `people.job_title` entails. */
+export const jobTitleSchema = z.object({ name: z.string(), description: z.string() });
+export type JobTitle = z.infer<typeof jobTitleSchema>;
+
+/** Row of `api.career_levels`: a level that precedes the job in `people.job_title`; '' is the plain title. */
+export const careerLevelSchema = z.object({ name: z.string(), sort_order: z.number() });
+export type CareerLevel = z.infer<typeof careerLevelSchema>;
 
 // ─── retention ─────────────────────────────────────────────────────────
 

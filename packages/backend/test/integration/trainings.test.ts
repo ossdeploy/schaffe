@@ -45,11 +45,11 @@ describe.skipIf(!hasLiveEnv)('trainings (live stack)', () => {
   beforeAll(async () => {
     app = await testApp({ SCORM_BASE_URL: `https://${COURSES}` });
     for (const user of ['hr.admin', 'manager', 'employee', 'ceo']) {
-      const res = await app.inject({ method: 'POST', url: '/api/auth/mock-login', headers: CSRF, payload: { email: `${user}@nordlicht.example` } });
+      const res = await app.inject({ method: 'POST', url: '/api/auth/mock-login', headers: CSRF, payload: { email: `${user}@blackforest-sensors.example` } });
       cookies[user] = cookieHeader(cookiesFrom(res));
       ids[user] = (res.json() as { me: { personId: string } }).me.personId;
     }
-    web = (await rows('hr.admin', 'org_units?code=eq.ENG-APP-WEB&select=id'))[0]!.id;
+    web = (await rows('hr.admin', 'org_units?code=eq.ENG-SW&select=id'))[0]!.id;
     eng = (await rows('hr.admin', 'org_units?code=eq.ENG&select=id'))[0]!.id;
     const created = await rest('hr.admin', 'POST', 'trainings', { title: 'Test training' });
     expect(created.statusCode, created.body).toBe(201);

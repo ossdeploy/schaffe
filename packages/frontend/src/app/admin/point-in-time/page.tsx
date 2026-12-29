@@ -1,7 +1,7 @@
 import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { Button, Card, DatePicker, Input, Table, Tag } from 'antd';
+import { Button, Card, DatePicker, Input, Tag } from 'antd';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import { useMemo, useState } from 'react';
@@ -11,6 +11,7 @@ import { restAll } from '@/api/client';
 import { qk } from '@/api/keys';
 import { OrgUnitLink, PersonLink } from '@/components/ui/links';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { UrlTable } from '@/components/ui/UrlTable';
 import { EmptyState, NotFound, QueryError } from '@/components/ui/states';
 import { downloadText, toCsv } from '@/lib/csv';
 import { validatePointInTimeSearch, type PointInTimeSearch } from '@/lib/search-params';
@@ -47,7 +48,7 @@ export default function PointInTimePage() {
       restAll<DirectoryAsOfRow>('rpc/directory_as_of', { as_of: at, order: 'display_name,person_id,is_primary.desc,org_unit_code' }, signal),
   });
   const update = (patch: PointInTimeSearch) =>
-    void navigate({ to: '/point-in-time', search: (prev) => validatePointInTimeSearch({ ...prev, ...patch }), replace: true });
+    void navigate({ to: '/admin/point-in-time', search: (prev) => validatePointInTimeSearch({ ...prev, ...patch }), replace: true });
 
   const rows = useMemo(() => {
     const term = search.q?.toLowerCase();
@@ -98,12 +99,12 @@ export default function PointInTimePage() {
         {state.error ? (
           <QueryError error={state.error} onRetry={() => void state.refetch()} />
         ) : (
-          <Table<DirectoryAsOfRow>
+          <UrlTable<DirectoryAsOfRow>
             rowKey={(r) => `${r.person_id}:${r.org_unit_id}:${r.membership_role}`}
             size="middle"
             dataSource={rows}
             loading={state.isFetching}
-            pagination={{ pageSize: 25, showSizeChanger: false }}
+            pagination={{ pageSize: 25 }}
             scroll={{ x: 1000 }}
             locale={{ emptyText: state.isPending ? ' ' : <EmptyState title="Nobody was recorded at this moment" /> }}
             columns={[

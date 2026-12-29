@@ -1,5 +1,6 @@
 /** URL search-param parsing for routes (TanStack Router `validateSearch`). Arrays are comma-separated. */
 import { PERSON_STATUSES, TRAINING_STATUSES, WORKER_TYPES, type TrainingStatus, type WorkerType } from '@schaffe/shared';
+import { isoDate } from '@/lib/format';
 import { parsePeriodKey } from '@/lib/okrs';
 import { CHANGE_LOG_AREAS, type ChangeLogArea } from '@/api/changeLog';
 import { PEOPLE_SORT_FIELDS, type PeopleFilters, type PeopleSortField, type StatusFilter } from '@/api/people';
@@ -25,6 +26,10 @@ export interface PeopleSearch {
   desc?: 1;
   page?: number;
   size?: number;
+  /** default: headcount chart */
+  view?: 'map';
+  /** months in the headcount chart, default 24 */
+  months?: 12 | 36;
 }
 
 const STATUS_FILTERS: readonly string[] = ['current', 'all', ...PERSON_STATUSES];
@@ -49,6 +54,9 @@ export function validatePeopleSearch(raw: Record<string, unknown>): PeopleSearch
   if (page && page > 1) out.page = page;
   const size = posInt(raw.size);
   if (size && [10, 25, 50, 100].includes(size) && size !== 25) out.size = size;
+  if (raw.view === 'map') out.view = 'map';
+  const months = Number(raw.months);
+  if (months === 12 || months === 36) out.months = months;
   return out;
 }
 
@@ -69,11 +77,11 @@ export function toPeopleFilters(s: PeopleSearch): PeopleFilters {
 
 export interface PersonSearch {
   /** default: organisation */
-  tab?: 'timeline' | 'growth' | 'employment' | 'history';
+  tab?: 'job' | 'timeline' | 'growth' | 'employment' | 'history';
 }
 export function validatePersonSearch(raw: Record<string, unknown>): PersonSearch {
   const tab = str(raw.tab);
-  return tab === 'timeline' || tab === 'growth' || tab === 'employment' || tab === 'history' ? { tab } : {};
+  return tab === 'job' || tab === 'timeline' || tab === 'growth' || tab === 'employment' || tab === 'history' ? { tab } : {};
 }
 
 export interface OrgUnitsSearch {
@@ -81,6 +89,11 @@ export interface OrgUnitsSearch {
   q?: string;
   /** hidden kinds, comma-separated */
   hide?: string;
+  /** HR: show the structure of this past day, `YYYY-MM-DD` */
+  on?: string;
+  /** list: see UrlTable */
+  sort?: string;
+  kind?: string;
 }
 
 export function validateOrgUnitsSearch(raw: Record<string, unknown>): OrgUnitsSearch {
@@ -91,6 +104,12 @@ export function validateOrgUnitsSearch(raw: Record<string, unknown>): OrgUnitsSe
   if (q) out.q = q;
   const hide = list(raw.hide);
   if (hide.length) out.hide = hide.join(',');
+  const on = str(raw.on);
+  if (on && /^\d{4}-\d{2}-\d{2}$/.test(on) && !Number.isNaN(Date.parse(on)) && on <= isoDate()) out.on = on;
+  const sort = str(raw.sort);
+  if (sort) out.sort = sort;
+  const kind = str(raw.kind);
+  if (kind) out.kind = kind;
   return out;
 }
 
@@ -123,10 +142,12 @@ export function validateOkrsSearch(raw: Record<string, unknown>): OkrsSearch {
 }
 
 export interface GoalsSearch {
-  /** `2026`, `2026-Q4` or `2026-12`; default: the current year */
+  /** `2026`, `2026-Q4` or `2026-12`; default: the current one of the existing periods */
   period?: string;
   /** default: my own goals; `all` is HR's */
   scope?: 'team' | 'all';
+  /** id of a direct report: only their goals, without the frame of the app and without names of others, to share the screen */
+  meeting?: string;
 }
 export function validateGoalsSearch(raw: Record<string, unknown>): GoalsSearch {
   const out: GoalsSearch = {};
@@ -134,6 +155,8 @@ export function validateGoalsSearch(raw: Record<string, unknown>): GoalsSearch {
   if (period && parsePeriodKey(period)) out.period = period;
   const scope = str(raw.scope);
   if (scope === 'team' || scope === 'all') out.scope = scope;
+  const meeting = str(raw.meeting);
+  if (meeting) out.meeting = meeting;
   return out;
 }
 
@@ -179,6 +202,8 @@ export interface TrainingsSearch {
   q?: string;
   /** weeks in the chart, default 26 */
   weeks?: 52;
+  /** see UrlTable */
+  sort?: string;
 }
 export function validateTrainingsSearch(raw: Record<string, unknown>): TrainingsSearch {
   const out: TrainingsSearch = {};
@@ -193,6 +218,8 @@ export function validateTrainingsSearch(raw: Record<string, unknown>): Trainings
   const q = str(raw.q);
   if (q) out.q = q;
   if (Number(raw.weeks) === 52) out.weeks = 52;
+  const sort = str(raw.sort);
+  if (sort) out.sort = sort;
   return out;
 }
 
@@ -213,11 +240,12 @@ export function validateLoginSearch(raw: Record<string, unknown>): LoginSearch {
   return out;
 }
 
-export type GrowthTab = 'my' | 'team' | 'org';
+export type GrowthTab = 'my' | 'timeline' | 'team' | 'org';
 export type GrowthTeamFilter = 'all' | 'overdue' | 'none' | 'soon';
 
 /** `/growth-talks` search params. */
 export interface GrowthSearch {
+  /** default: timeline */
   tab?: GrowthTab;
   /** team tab: include indirect reports */
   scope?: 'all';
@@ -228,12 +256,14 @@ export interface GrowthSearch {
   unit?: string;
   /** organisation tab: months in the chart (default 12) */
   months?: 24;
+  /** see UrlTable */
+  sort?: string;
 }
 
 export function validateGrowthSearch(raw: Record<string, unknown>): GrowthSearch {
   const out: GrowthSearch = {};
   const tab = str(raw.tab);
-  if (tab === 'team' || tab === 'org') out.tab = tab;
+  if (tab === 'timeline' || tab === 'my' || tab === 'team' || tab === 'org') out.tab = tab;
   if (str(raw.scope) === 'all') out.scope = 'all';
   const f = str(raw.f);
   if (f === 'overdue' || f === 'none' || f === 'soon') out.f = f;
@@ -242,5 +272,29 @@ export function validateGrowthSearch(raw: Record<string, unknown>): GrowthSearch
   const unit = str(raw.unit);
   if (unit && /^[0-9a-f-]{36}$/i.test(unit)) out.unit = unit;
   if (Number(raw.months) === 24) out.months = 24;
+  const sort = str(raw.sort);
+  if (sort) out.sort = sort;
   return out;
 }
+
+/** `/admin/settings` search params. */
+export interface SettingsSearch {
+  /** default: features */
+  tab?: 'retention';
+}
+export const validateSettingsSearch = (raw: Record<string, unknown>): SettingsSearch => (raw.tab === 'retention' ? { tab: raw.tab } : {});
+
+/** `/org-units/$orgUnitId` search params. */
+export interface OrgUnitSearch {
+  /** default: overview */
+  tab?: 'people' | 'statistics' | 'history';
+}
+export const validateOrgUnitSearch = (raw: Record<string, unknown>): OrgUnitSearch =>
+  raw.tab === 'people' || raw.tab === 'statistics' || raw.tab === 'history' ? { tab: raw.tab } : {};
+
+/** `/job-titles` and `/who-does-what` search params. */
+export function validateJobTitlesSearch(raw: Record<string, unknown>): { q?: string } {
+  const q = str(raw.q);
+  return q ? { q } : {};
+}
+export const validateWhoDoesWhatSearch = validateJobTitlesSearch;

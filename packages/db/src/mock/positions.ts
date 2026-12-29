@@ -13,11 +13,11 @@ type Team = { id: string; name: string; lead_id: string; lead_email: string; lea
 
 const describe = (title: string, team: string) =>
   `We are looking for a ${title} to join our ${team} team.\n\n` +
-  `You will own topics end to end, work closely with colleagues across the company and help the team deliver on its goals.\n\n` +
-  `You bring relevant experience, enjoy solving problems together and communicate clearly in English. German is a plus.`;
+  `## Your tasks\n- Own topics end to end\n- Work closely with colleagues in research, engineering and sales\n\n` +
+  `## What you bring\n- Relevant experience, and joy in solving problems together\n- Clear communication in English; German is a plus`;
 
-export async function seedPositions(trx: Knex.Transaction, input: { today: string; managerId: string; hrAdmin: Actor }): Promise<Record<string, number>> {
-  const { today, managerId, hrAdmin } = input;
+export async function seedPositions(trx: Knex.Transaction, input: { today: string; managerId: string; employeeId: string; hrAdmin: Actor }): Promise<Record<string, number>> {
+  const { today, managerId, employeeId, hrAdmin } = input;
   const rng = new Rng(POSITIONS_SEED);
   const teams = ((await trx.raw(`
     select u.id, u.name, l.id as lead_id, l.email::text as lead_email, l.start_date::text as lead_since,
@@ -34,9 +34,8 @@ export async function seedPositions(trx: Knex.Transaction, input: { today: strin
   const actAs = (actor: Actor, at: string) =>
     trx.raw(`select set_config('schaffe.actor', ?, true), set_config('schaffe.actor_email', ?, true), set_config('schaffe.occurred_at', ?, true)`, [actor.id, actor.email, at]);
 
-  const seed = async (team: Team, status: PositionStatus, boards: JobBoard[], filledBy: string | null = null) => {
+  const seed = async (team: Team, status: PositionStatus, boards: JobBoard[], filledBy: string | null = null, title = rng.pick(team.titles)) => {
     const id = rng.uuid();
-    const title = rng.pick(team.titles);
     const location = rng.pick(Object.keys(LOCATIONS) as (keyof typeof LOCATIONS)[]);
     const drafted = maxDate(addDays(today, -rng.int(25, 90)), addDays(team.lead_since, 1));
     const lead = { id: team.lead_id, email: team.lead_email };
@@ -50,7 +49,7 @@ export async function seedPositions(trx: Knex.Transaction, input: { today: strin
     await actAs(hrAdmin, `${addDays(drafted, 3)}T10:05:00Z`);
     await trx('schaffe.positions').where({ id }).update({
       status: 'open',
-      ...(boards.length ? { boards: `{${boards.join(',')}}`, job_url: `https://www.nordlicht.example/jobs/${id}`, contact_email: 'jobs@nordlicht.example' } : {}),
+      ...(boards.length ? { boards: `{${boards.join(',')}}`, job_url: `https://www.blackforest-sensors.example/jobs/${id}`, contact_email: 'jobs@blackforest-sensors.example' } : {}),
     });
     if (status === 'open') return;
     await actAs(hrAdmin, `${addDays(drafted, 20)}T15:40:00Z`);
@@ -61,6 +60,7 @@ export async function seedPositions(trx: Knex.Transaction, input: { today: strin
     if (team.lead_id === managerId) {
       await seed(team, 'open', ['linkedin', 'stepstone']);
       await seed(team, 'draft', []);
+      await seed(team, 'filled', ['linkedin'], employeeId, 'Frontend Engineer');
     } else if (team.joiner_id) {
       await seed(team, 'filled', ['linkedin'], team.joiner_id);
     } else if (rng.chance(0.5)) {

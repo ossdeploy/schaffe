@@ -11,8 +11,9 @@
     "start": "node dist/index.js",
     "start:local": "tsx ../../scripts/credentials-cli.ts with-env packages/backend/.env.local -- node dist/index.js",
     "typecheck": "tsc -p tsconfig.json",
-    "lint": "eslint src test",
+    "lint": "eslint src test scripts",
     "test": "../../scripts/with-mock.sh tsx ../../scripts/credentials-cli.ts with-env packages/backend/.env.local -- vitest run",
+    "mock:courses": "tsx scripts/mock-courses.ts",
     "test:unit": "vitest run test/unit"
   },
   "dependencies": {

@@ -23,9 +23,9 @@ Proposal for Germany. Each period must be confirmed by the employer. Periods for
 
 | Id | Requirement | Status |
 |---|---|---|
-| RET-1 | Periods can be set per kind of data | Done: page "Retention" (HR), separately for master data, growth talks and notes, personal OKRs, goals. **No period is set at first, and nothing is deleted until HR sets one**. Periods of sessions, server log and backups are settings of the installation |
+| RET-1 | Periods can be set per kind of data | Done: Settings, tab "Retention" (HR), separately for master data, growth talks and notes, personal OKRs, goals. **No period is set at first, and nothing is deleted until HR sets one**. Periods of sessions, server log and backups are settings of the installation |
 | RET-2 | A scheduled run deletes what is due and records how much, without personal data | Done: the backend checks every 15 minutes; `retention_runs` has the number of people and records per day and kind. A changed period takes effect after one day |
-| RET-3 | HR can erase one person completely after a check by a second person | Done: requested on the page of the person, approved on the page "Retention" by another HR user; only after the last day. `DELETE /api/rest/people` still exists for wrong entries, needs no second person and leaves the traces in the change log; `rpc/request_erasure` accepts the id of a deleted person too |
+| RET-3 | HR can erase one person completely after a check by a second person | Done: requested on the page of the person, approved in Settings, tab "Retention", by another HR user; only after the last day. `DELETE /api/rest/people` still exists for wrong entries, needs no second person and leaves the traces in the change log; `rpc/request_erasure` accepts the id of a deleted person too |
 | RET-4 | Erasure covers the change log | Done: test "erases a person after a second check, everywhere". Limit: names in free text about others, e.g. in the talk notes of a colleague, are not found |
 | RET-5 | A legal hold stops the deletion for one person | Open. Until then, do not set a period while there is a dispute with somebody it would reach |
 | RET-6 | After a restore, erasures made since the backup are repeated | Open: needs a list of erased ids outside the backup |

@@ -38,7 +38,7 @@ describe.skipIf(!hasLiveEnv)('confidential and planned changes (live stack)', ()
   beforeAll(async () => {
     app = await testApp();
     for (const user of ['hr.admin', 'manager', 'employee', 'ceo']) {
-      const res = await app.inject({ method: 'POST', url: '/api/auth/mock-login', headers: CSRF, payload: { email: `${user}@nordlicht.example` } });
+      const res = await app.inject({ method: 'POST', url: '/api/auth/mock-login', headers: CSRF, payload: { email: `${user}@blackforest-sensors.example` } });
       cookies[user] = cookieHeader(cookiesFrom(res));
       ids[user] = res.json().me.personId;
     }

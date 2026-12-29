@@ -2,6 +2,7 @@ import { DoubleLeftOutlined, DoubleRightOutlined } from '@ant-design/icons';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { Badge, Menu, Tooltip } from 'antd';
 import { hasDataAccess, useAuthConfig, useMe } from '@/api/auth';
+import { useFeatures } from '@/api/features';
 import { useGrowthBadge } from '@/api/growth';
 import type { MenuProps } from 'antd';
 import { Logo } from './Logo';
@@ -21,7 +22,8 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: Props) {
   const { data: me } = useMe();
   const demo = useAuthConfig().data?.mode === 'mock';
   const data = hasDataAccess(me);
-  const badge = useGrowthBadge(data ? me?.personId : null).data ?? 0;
+  const isOn = useFeatures();
+  const badge = useGrowthBadge(data && isOn('growth_talks') ? me?.personId : null).data ?? 0;
   const badgeTip = `${badge} growth talk${badge === 1 ? '' : 's'} overdue or within 7 days`;
 
   const label = (i: (typeof NAV_ITEMS)[number]) =>
@@ -34,7 +36,7 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: Props) {
       i.label
     );
   const groupItems = (g: 'Directory' | 'Development' | 'Administration') =>
-    NAV_ITEMS.filter((i) => i.group === g && (i.admin ? me?.isAdmin : data && (!i.hr || me?.role === 'schaffe_hr'))).map((i) => ({
+    NAV_ITEMS.filter((i) => i.group === g && (!i.feature || isOn(i.feature)) && (i.admin ? me?.isAdmin : data && (!i.hr || me?.role === 'schaffe_hr'))).map((i) => ({
       key: i.key,
       icon: collapsed && i.key === '/growth-talks' && badge > 0 ? <Badge dot offset={[2, 2]}>{i.icon}</Badge> : i.icon,
       label: label(i),
@@ -76,7 +78,7 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: Props) {
               {collapsed ? <DoubleRightOutlined /> : <DoubleLeftOutlined />}
             </button>
           </Tooltip>
-          {!collapsed && demo && <span className="k-sider-org">Nordlicht Group</span>}
+          {!collapsed && demo && <span className="k-sider-org">Black Forest Sensors</span>}
         </div>
       )}
     </div>

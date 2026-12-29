@@ -65,16 +65,16 @@ describe('stdio server (pnpm mcp:stdio)', () => {
   });
 
   it('search kind=org_unit', async () => {
-    const { results } = await call(client, 'search', { q: 'frontend guild', kind: 'org_unit', limit: 3 });
-    expect(results[0].title).toBe('Frontend Guild');
+    const { results } = await call(client, 'search', { q: 'robot safety guild', kind: 'org_unit', limit: 3 });
+    expect(results[0].title).toBe('Robot Safety Guild');
     expect(results.every((r: Json) => r.kind === 'org_unit')).toBe(true);
   });
 
   it('get_person by e-mail: memberships, dotted line, attributes', async () => {
-    const p = await call(client, 'get_person', { email: 'employee@nordlicht.example' });
+    const p = await call(client, 'get_person', { email: 'employee@blackforest-sensors.example' });
     expect(p.person.display_name).toBe('Mia Schulz');
-    expect(p.person.primary_org_unit_code).toBe('ENG-APP-WEB');
-    expect(p.memberships.map((m: Json) => m.org_unit_name)).toContain('Frontend Guild');
+    expect(p.person.primary_org_unit_code).toBe('ENG-SW');
+    expect(p.memberships.map((m: Json) => m.org_unit_name)).toContain('Robot Safety Guild');
     expect(p.memberships.some((m: Json) => m.org_unit_kind === 'project')).toBe(true);
     expect(p.managers.some((m: Json) => m.line_type === 'solid' && m.manager_name === 'Jonas Becker')).toBe(true);
     expect(p.managers.some((m: Json) => m.line_type === 'dotted')).toBe(true);
@@ -82,7 +82,7 @@ describe('stdio server (pnpm mcp:stdio)', () => {
   });
 
   it('get_person for the manager has direct reports', async () => {
-    const p = await call(client, 'get_person', { email: 'manager@nordlicht.example' });
+    const p = await call(client, 'get_person', { email: 'manager@blackforest-sensors.example' });
     expect(p.direct_reports.map((r: Json) => r.person_name)).toContain('Mia Schulz');
     expect(p.person.direct_report_count).toBeGreaterThan(0);
   });
@@ -95,11 +95,11 @@ describe('stdio server (pnpm mcp:stdio)', () => {
 
   it('list_people with filters returns a total', async () => {
     const all = await call(client, 'list_people', { limit: 5 });
-    expect(all.total).toBeGreaterThan(800);
+    expect(all.total).toBeGreaterThan(100);
     expect(all.people).toHaveLength(5);
 
     const contractors = await call(client, 'list_people', { worker_type: 'contractor', status: ['active', 'leaving'], limit: 3 });
-    expect(contractors.total).toBeGreaterThan(50);
+    expect(contractors.total).toBeGreaterThan(3);
     expect(contractors.people.every((p: Json) => p.worker_type === 'contractor')).toBe(true);
 
     const eng = await call(client, 'list_people', { org_unit_code: 'ENG', limit: 1 });
@@ -107,7 +107,7 @@ describe('stdio server (pnpm mcp:stdio)', () => {
     expect(eng.total).toBeGreaterThan(engDirect.total);
 
     const berlin = await call(client, 'list_people', { location: 'berlin', q: 'engineer', limit: 3 });
-    expect(berlin.people.every((p: Json) => p.location === 'Berlin')).toBe(true);
+    expect(berlin.people.every((p: Json) => p.location === 'Freiburg')).toBe(true);
 
     const d = new Date();
     const in90 = new Date(d.getTime() + 90 * 86400_000).toISOString().slice(0, 10);
@@ -121,39 +121,39 @@ describe('stdio server (pnpm mcp:stdio)', () => {
 
   it('list_org_units by kind and q', async () => {
     const divisions = await call(client, 'list_org_units', { kind: 'division' });
-    expect(divisions.total).toBe(8);
+    expect(divisions.total).toBe(5);
     const guilds = await call(client, 'list_org_units', { q: 'guild' });
-    expect(guilds.org_units.map((u: Json) => u.name)).toContain('Frontend Guild');
+    expect(guilds.org_units.map((u: Json) => u.name)).toContain('Robot Safety Guild');
   });
 
-  it('get_org_unit NLG has 8 children', async () => {
-    const u = await call(client, 'get_org_unit', { code: 'NLG', member_limit: 5 });
+  it('get_org_unit BFS has 5 children', async () => {
+    const u = await call(client, 'get_org_unit', { code: 'BFS', member_limit: 5 });
     expect(u.org_unit.kind).toBe('company');
-    expect(u.children).toHaveLength(8);
+    expect(u.children).toHaveLength(5);
     expect(u.parents).toHaveLength(0);
-    expect(u.org_unit.total_headcount).toBeGreaterThan(700);
+    expect(u.org_unit.total_headcount).toBeGreaterThan(80);
   });
 
   it('get_org_unit of a guild shows secondary parents and members', async () => {
-    const { results } = await call(client, 'search', { q: 'Frontend Guild', kind: 'org_unit', limit: 1 });
+    const { results } = await call(client, 'search', { q: 'Robot Safety Guild', kind: 'org_unit', limit: 1 });
     const u = await call(client, 'get_org_unit', { org_unit_id: results[0].id });
     expect(u.parents.some((p: Json) => p.edge_type === 'secondary')).toBe(true);
     expect(u.members.map((m: Json) => m.person_name)).toContain('Mia Schulz');
   });
 
   it('get_org_unit_tree descendants + ancestors', async () => {
-    const tree = await call(client, 'get_org_unit_tree', { code: 'NLG' });
-    expect(tree.nodes.length).toBeGreaterThan(70);
-    expect(tree.nodes[0]).toMatchObject({ code: 'NLG', depth: 0 });
+    const tree = await call(client, 'get_org_unit_tree', { code: 'BFS' });
+    expect(tree.nodes.length).toBeGreaterThan(12);
+    expect(tree.nodes[0]).toMatchObject({ code: 'BFS', depth: 0 });
     expect(tree.edges.some((e: Json) => e.edge_type === 'secondary')).toBe(true);
-    const shallow = await call(client, 'get_org_unit_tree', { code: 'NLG', max_depth: 1 });
-    expect(shallow.nodes).toHaveLength(9);
-    const up = await call(client, 'get_org_unit_tree', { code: 'ENG-APP-WEB', direction: 'ancestors' });
-    expect(up.nodes.at(-1).code).toBe('NLG');
+    const shallow = await call(client, 'get_org_unit_tree', { code: 'BFS', max_depth: 1 });
+    expect(shallow.nodes).toHaveLength(6);
+    const up = await call(client, 'get_org_unit_tree', { code: 'ENG-SW', direction: 'ancestors' });
+    expect(up.nodes.at(-1).code).toBe('BFS');
   });
 
   it('get_management_chain reaches the CEO', async () => {
-    const c = await call(client, 'get_management_chain', { email: 'employee@nordlicht.example' });
+    const c = await call(client, 'get_management_chain', { email: 'employee@blackforest-sensors.example' });
     expect(c.chain[0].display_name).toBe('Mia Schulz');
     expect(c.chain[1].display_name).toBe('Jonas Becker');
     expect(c.chain.at(-1).display_name).toBe('Katharina Brandt');
@@ -161,12 +161,12 @@ describe('stdio server (pnpm mcp:stdio)', () => {
   });
 
   it('list_changes for the demo employee + by table/time', async () => {
-    const ch = await call(client, 'list_changes', { email: 'employee@nordlicht.example', limit: 20 });
+    const ch = await call(client, 'list_changes', { email: 'employee@blackforest-sensors.example', limit: 20 });
     expect(ch.total).toBeGreaterThan(0);
     expect(ch.changes.length).toBeGreaterThan(0);
     const upd = await call(client, 'list_changes', { table: 'people', operation: 'UPDATE', since: '2025-01-01', limit: 3 });
     expect(upd.changes.every((c: Json) => c.changes && Object.keys(c.changes).length > 0)).toBe(true);
-    const byActor = await call(client, 'list_changes', { actor: 'hr.admin@nordlicht.example', until: '2026-12-31', limit: 1 });
+    const byActor = await call(client, 'list_changes', { actor: 'hr.admin@blackforest-sensors.example', until: '2026-12-31', limit: 1 });
     expect(byActor.total).toBeGreaterThan(50);
   });
 
@@ -179,22 +179,22 @@ describe('stdio server (pnpm mcp:stdio)', () => {
     expect(eng.points.at(-1).headcount).toBeLessThan(all.points.at(-1).headcount);
   });
   it('list_growth_talks for the demo employee (metadata only)', async () => {
-    const all = await call(client, 'list_growth_talks', { person_email: 'employee@nordlicht.example', limit: 50 });
+    const all = await call(client, 'list_growth_talks', { person_email: 'employee@blackforest-sensors.example', limit: 50 });
     expect(all.total).toBeGreaterThanOrEqual(7);
     expect(all.talks.every((t: Json) => t.person_name === 'Mia Schulz')).toBe(true);
     expect(all.talks[0]).not.toHaveProperty('shared_notes');
-    const completed = await call(client, 'list_growth_talks', { person_email: 'employee@nordlicht.example', status: 'completed' });
+    const completed = await call(client, 'list_growth_talks', { person_email: 'employee@blackforest-sensors.example', status: 'completed' });
     expect(completed.total).toBeGreaterThanOrEqual(6);
     const now = new Date();
     const upcoming = await call(client, 'list_growth_talks', {
-      person_email: 'employee@nordlicht.example',
+      person_email: 'employee@blackforest-sensors.example',
       status: 'scheduled',
       from: now.toISOString(),
       to: new Date(now.getTime() + 10 * 86400_000).toISOString().slice(0, 10),
       order: 'oldest',
     });
     expect(upcoming.talks[0].host_name).toBe('Jonas Becker');
-    const overdue = await call(client, 'list_growth_talks', { host_email: 'manager@nordlicht.example', overdue_only: true });
+    const overdue = await call(client, 'list_growth_talks', { host_email: 'manager@blackforest-sensors.example', overdue_only: true });
     expect(overdue.total).toBeGreaterThan(0);
     expect(overdue.talks.every((t: Json) => t.is_overdue && t.status === 'scheduled')).toBe(true);
   });
@@ -210,7 +210,7 @@ describe('stdio server (pnpm mcp:stdio)', () => {
     const all = await call(client, 'list_positions');
     expect(all.total).toBeGreaterThan(0);
     const web = await call(client, 'list_positions', { unit_code: 'ENG', status: ['open', 'draft'] });
-    expect(web.positions.some((p: Json) => p.org_unit_code === 'ENG-APP-WEB')).toBe(true);
+    expect(web.positions.some((p: Json) => p.org_unit_code === 'ENG-SW')).toBe(true);
     expect(web.positions.every((p: Json) => p.status === 'open')).toBe(true); // drafts are hidden
     expect(web.total).toBeLessThan(all.total);
     const one = await call(client, 'list_positions', { position_id: web.positions[0].id });
@@ -218,11 +218,11 @@ describe('stdio server (pnpm mcp:stdio)', () => {
   });
 
   it('list_okrs / get_okr as the service role: public okrs only, alignment up to the company', async () => {
-    const company = await call(client, 'list_okrs', { unit_code: 'NLG' });
+    const company = await call(client, 'list_okrs', { unit_code: 'BFS' });
     expect(company.total).toBeGreaterThanOrEqual(3);
     expect(company.okrs.every((g: Json) => g.period === 'year' && g.visibility === 'public')).toBe(true);
-    expect(company.okrs.every((g: Json) => /^\d{4}-NLG-\d+$/.test(g.key))).toBe(true);
-    const mine = await call(client, 'list_okrs', { owner_email: 'employee@nordlicht.example' });
+    expect(company.okrs.every((g: Json) => /^\d{4}-BFS-\d+$/.test(g.key))).toBe(true);
+    const mine = await call(client, 'list_okrs', { owner_email: 'employee@blackforest-sensors.example' });
     expect(mine.okrs.map((g: Json) => g.visibility)).toEqual(['public']); // shared + private are hidden from the service
     const g = await call(client, 'get_okr', { okr_id: mine.okrs[0].id });
     expect(g.okr.my_access).toBe('public');
@@ -235,7 +235,7 @@ describe('stdio server (pnpm mcp:stdio)', () => {
 
   it('get_growth_talk as the service role returns metadata + action items but no content', async () => {
     const { talks } = await call(client, 'list_growth_talks', {
-      person_email: 'employee@nordlicht.example',
+      person_email: 'employee@blackforest-sensors.example',
       status: 'completed',
       limit: 1,
     });
@@ -253,7 +253,7 @@ describe('stdio server (pnpm mcp:stdio)', () => {
 
   it('growth_talk_coverage: ~85 % with series, some overdue', async () => {
     const c = await call(client, 'growth_talk_coverage', { limit: 10 });
-    expect(c.summary.people).toBeGreaterThan(500);
+    expect(c.summary.people).toBeGreaterThan(50);
     expect(c.summary.coverage_percent).toBeGreaterThan(75);
     expect(c.summary.coverage_percent).toBeLessThan(95);
     expect(c.summary.overdue).toBeGreaterThan(0);
@@ -275,21 +275,21 @@ describe('stdio server (pnpm mcp:stdio)', () => {
     const s = await call(client, 'growth_talk_stats', { months: 6 });
     expect(s.points.length).toBeGreaterThan(0);
     expect(s.points.length).toBeLessThanOrEqual(6);
-    expect(s.totals.completed).toBeGreaterThan(100);
+    expect(s.totals.completed).toBeGreaterThan(20);
     expect(s.totals.completion_rate_percent).toBeGreaterThan(50);
   });
 
   it('list_action_items: open items of the demo employee, carried-over copies once', async () => {
-    const latest = await call(client, 'list_action_items', { person_email: 'employee@nordlicht.example', status: 'open' });
+    const latest = await call(client, 'list_action_items', { person_email: 'employee@blackforest-sensors.example', status: 'open' });
     const all = await call(client, 'list_action_items', {
-      person_email: 'employee@nordlicht.example',
+      person_email: 'employee@blackforest-sensors.example',
       status: 'open',
       latest_only: false,
     });
     expect(latest.total).toBeGreaterThan(0);
     expect(all.total).toBeGreaterThanOrEqual(latest.total);
     expect(latest.action_items.every((i: Json) => i.status === 'open' && !('details' in i))).toBe(true);
-    const owned = await call(client, 'list_action_items', { owner_email: 'manager@nordlicht.example', limit: 5 });
+    const owned = await call(client, 'list_action_items', { owner_email: 'manager@blackforest-sensors.example', limit: 5 });
     expect(owned.action_items.every((i: Json) => i.owner_name === 'Jonas Becker')).toBe(true);
   });
 });
@@ -311,8 +311,8 @@ describe('streamable HTTP handler (stateless, per-request token)', () => {
 
   beforeAll(async () => {
     if (!secret || !postgrestUrl) throw new Error('POSTGREST_URL / PGRST_JWT_SECRET missing — run via `pnpm test`');
-    const [employee] = await serviceGet<Array<{ id: string }>>('/people?email=eq.employee@nordlicht.example&select=id');
-    if (!employee) throw new Error('demo user employee@nordlicht.example missing — run `pnpm mock:db`');
+    const [employee] = await serviceGet<Array<{ id: string }>>('/people?email=eq.employee@blackforest-sensors.example&select=id');
+    if (!employee) throw new Error('demo user employee@blackforest-sensors.example missing — run `pnpm mock:db`');
     employeeId = employee.id;
     const handler = createMcpHttpHandler({ postgrestUrl });
     httpServer = http.createServer((req, res) => {
@@ -325,7 +325,7 @@ describe('streamable HTTP handler (stateless, per-request token)', () => {
           auth === 'Bearer test-user'
             ? signPostgrestJwt(secret, { role: 'schaffe_employee', sub: 'test' }).token
             : auth === 'Bearer employee'
-              ? signPostgrestJwt(secret, { role: 'schaffe_employee', sub: employeeId, email: 'employee@nordlicht.example' }).token
+              ? signPostgrestJwt(secret, { role: 'schaffe_employee', sub: employeeId, email: 'employee@blackforest-sensors.example' }).token
               : 'invalid';
         seenTokens.push(auth);
         const raw = Buffer.concat(chunks).toString('utf8');
@@ -346,8 +346,8 @@ describe('streamable HTTP handler (stateless, per-request token)', () => {
     );
     const { tools } = await client.listTools();
     expect(tools).toHaveLength(TOOL_NAMES.length);
-    const u = await call(client, 'get_org_unit', { code: 'NLG', member_limit: 0 });
-    expect(u.children).toHaveLength(8);
+    const u = await call(client, 'get_org_unit', { code: 'BFS', member_limit: 0 });
+    expect(u.children).toHaveLength(5);
     const s = await call(client, 'search', { q: 'müller', limit: 3 });
     expect(s.results.length).toBeGreaterThan(0);
     await client.close();

@@ -32,7 +32,7 @@ export default function ChangesPage() {
           <Segmented
             value={area}
             options={AREAS}
-            onChange={(v) => void navigate({ to: '/changes', search: validateChangesSearch({ area: v }), replace: true })}
+            onChange={(v) => void navigate({ to: '/admin/changes', search: validateChangesSearch({ area: v }), replace: true })}
           />
         }
       >

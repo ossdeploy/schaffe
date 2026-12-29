@@ -36,7 +36,7 @@ describe.skipIf(!hasLiveEnv)('/mcp mount (live stack)', () => {
     const names = (list.json().result.tools as Array<{ name: string }>).map((t) => t.name);
     expect(names).toContain('search');
 
-    const login = await app.inject({ method: 'POST', url: '/api/auth/mock-login', headers: CSRF, payload: { email: 'employee@nordlicht.example' } });
+    const login = await app.inject({ method: 'POST', url: '/api/auth/mock-login', headers: CSRF, payload: { email: 'employee@blackforest-sensors.example' } });
     const cookie = cookieHeader(cookiesFrom(login));
     const call = { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'search', arguments: { q: 'Mia Schulz' } } };
     const noCsrf = await app.inject({ method: 'POST', url: '/mcp', headers: { ...MCP_HEADERS, cookie }, payload: call });

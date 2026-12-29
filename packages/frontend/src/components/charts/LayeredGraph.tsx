@@ -9,6 +9,7 @@ import { Tooltip } from 'antd';
 import { useMemo, useRef } from 'react';
 import { usePalette } from '@/components/providers/theme-context';
 import { layoutDag, type DagLayoutOptions } from '@/lib/dag-layout';
+import { fmtNumber } from '@/lib/format';
 import { EChart, type EChartsCoreOption, type EChartsInstance } from './EChart';
 
 export interface GraphNode {
@@ -16,6 +17,8 @@ export interface GraphNode {
   label: string;
   color: string;
   size: number;
+  /** shown inside the node */
+  count?: number;
   sortKey?: string;
   minLayer?: number;
   /** HTML for the tooltip */
@@ -25,6 +28,12 @@ export interface GraphNode {
   /** ring around the node (e.g. the focused person) */
   ring?: boolean;
 }
+
+/** Black or white, whichever is easier to read on `#rrggbb`. */
+const textOn = (color: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => (parseInt(color.slice(i, i + 2), 16) / 255) ** 2.2);
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! > 0.18 ? '#000' : '#fff';
+};
 
 export interface GraphEdge {
   source: string;
@@ -114,6 +123,15 @@ export function LayeredGraph({
           opacity: n.faded ? 0.5 : 1,
           textBorderColor: p.bgContainer,
           textBorderWidth: 4,
+          // a node has one label (labelLayout would drop the offset): it starts in the node with the number, centred, and goes on with the name
+          ...(n.count !== undefined && {
+            position: ['50%', '50%'],
+            offset: [-n.size / 2, 0],
+            align: 'left',
+            verticalAlign: 'middle',
+            formatter: () => `{count|${fmtNumber(n.count)}}${n.label}`,
+            rich: { count: { width: n.size, align: 'center', padding: [0, 6, 0, 0], color: textOn(n.color), fontSize: 11, fontWeight: 650, textBorderWidth: 0 } },
+          }),
         },
         tooltipHtml: n.tooltip,
       };
@@ -159,7 +177,8 @@ export function LayeredGraph({
           coordinateSystem: undefined,
           roam: true,
           scaleLimit: { min: 0.2, max: 4 },
-          nodeScaleRatio: 0.6,
+          // text keeps its size when zooming, so nodes with a number in them do too (echarts reads 0 as 1)
+          nodeScaleRatio: nodes.some((n) => n.count !== undefined) ? 1e-6 : 0.6,
           left: pad.left,
           top: pad.top,
           // echarts pads a zero-extent axis to 2 units; match it or symbols get squashed
@@ -171,7 +190,6 @@ export function LayeredGraph({
           edgeSymbol: ['none', 'none'],
           emphasis: { focus: 'adjacency', label: { fontWeight: 700 }, lineStyle: { width: 2, opacity: 1 } },
           blur: { itemStyle: { opacity: 0.15 }, lineStyle: { opacity: 0.06 }, label: { opacity: 0.25 } },
-          labelLayout: { hideOverlap: false },
           z: 2,
         },
       ],

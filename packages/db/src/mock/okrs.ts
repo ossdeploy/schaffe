@@ -4,12 +4,12 @@
  * as backdated events by the people who would have made them (okr + key results created by the creator, key
  * result check-ins and the final status by the owner / unit lead), so the change log has a real okr history.
  *
- * Company okrs per year → division okrs per quarter → team okrs per quarter → personal quarterly okrs of the
- * team members (bottom-up, some top-down by the manager) → a few monthly okrs. Demo users get fixed okrs.
+ * Three company OKRs for the year → one per department and quarter → one for two of the teams. Few people have their own;
+ * the demo employee has fixed ones.
  */
 import type { Knex } from 'knex';
 import type { GoalPeriod, OkrStatus, OkrVisibility, OkrConfidence } from '@schaffe/shared';
-import { Rng, addDays, addMonths, diffDays, maxDate, minDate } from './random.js';
+import { Rng, addDays, addMonths, diffDays, minDate } from './random.js';
 
 const OKRS_SEED = 20_260_301;
 const EVENT_BATCH = 2500;
@@ -18,47 +18,58 @@ type KrTpl = [title: string, start: number, target: number, unit: string | null]
 type OkrTpl = { title: string; krs: KrTpl[] };
 
 const COMPANY: OkrTpl[] = [
-  { title: 'Grow recurring revenue profitably', krs: [['Annual recurring revenue', 48, 62, 'M EUR'], ['Net revenue retention', 104, 112, '%'], ['Gross margin', 71, 75, '%']] },
-  { title: 'Become the most loved product in our category', krs: [['Net promoter score', 31, 45, null], ['Monthly active customers', 2100, 2800, 'customers'], ['Churned customers per quarter', 40, 25, 'customers']] },
-  { title: 'Build a great place to work', krs: [['Employee engagement score', 72, 80, '%'], ['Regretted attrition', 9, 6, '%'], ['Roles filled internally', 15, 25, '%']] },
-  { title: 'Scale operations for the next stage', krs: [['Cost per order', 4.8, 3.9, 'EUR'], ['Automated finance processes', 35, 70, '%'], ['Uptime of customer-facing systems', 99.5, 99.9, '%']] },
-  { title: 'Expand into two new markets', krs: [['Customers in new markets', 0, 120, 'customers'], ['Localised product surfaces', 0, 100, '%'], ['Local partners signed', 0, 6, 'partners']] },
+  { title: 'Increase our footprint in the market', krs: [['Customers in North America', 0, 1, null], ['Customers in Australia', 0, 1, null], ['New customers in Germany, Austria and Switzerland', 0, 10, null]] },
+  { title: 'Build the LiDAR with the longest range in its class', krs: [['LiDAR range', 100, 150, 'm'], ['Wrong distances at full range', 4.2, 1.5, '%']] },
+  { title: 'Build sensors for less money', krs: [['Material cost per sensor', 210, 160, 'EUR'], ['Parts made in our own workshop', 40, 70, '%']] },
 ];
 
-const UNIT: OkrTpl[] = [
-  { title: 'Ship the self-service onboarding', krs: [['Onboarding steps automated', 0, 12, 'steps'], ['Time to first value', 14, 5, 'days']] },
-  { title: 'Cut the support backlog', krs: [['Open tickets older than 7 days', 180, 40, 'tickets'], ['First response time', 9, 4, 'hours']] },
-  { title: 'Raise delivery reliability', krs: [['Deployments per week', 6, 15, null], ['Change failure rate', 18, 8, '%'], ['Mean time to recovery', 120, 45, 'minutes']] },
-  { title: 'Improve customer satisfaction', krs: [['CSAT', 82, 90, '%'], ['Product reviews ≥ 4 stars', 70, 85, '%']] },
-  { title: 'Win and expand key accounts', krs: [['New key accounts', 0, 8, 'accounts'], ['Expansion pipeline', 0, 2.5, 'M EUR']] },
-  { title: 'Make our data trustworthy', krs: [['Tables with owners and tests', 30, 90, '%'], ['Data incidents', 12, 4, 'incidents']] },
-  { title: 'Reduce infrastructure cost', krs: [['Cloud spend per customer', 21, 16, 'EUR'], ['Idle resources removed', 0, 100, '%']] },
-  { title: 'Hire and onboard the team we need', krs: [['Open roles filled', 0, 6, 'roles'], ['New joiners productive within 30 days', 60, 90, '%']] },
-  { title: 'Strengthen security and compliance', krs: [['Critical findings open', 14, 0, 'findings'], ['Controls evidenced', 55, 95, '%']] },
-  { title: 'Speed up the core user journeys', krs: [['p95 page load', 2.8, 1.5, 's'], ['Checkout conversion', 3.1, 3.8, '%']] },
-  { title: 'Grow qualified pipeline', krs: [['Marketing qualified leads', 300, 520, 'leads'], ['Cost per lead', 95, 70, 'EUR']] },
-  { title: 'Close the books faster', krs: [['Days to close', 9, 5, 'days'], ['Manual journal entries', 400, 150, 'entries']] },
-];
+/** By unit code: `parent` = index in COMPANY (departments) or the department's objective of the quarter (teams, no `parent`). */
+const UNIT: Record<string, { parent?: number; previous: OkrTpl; current: OkrTpl }> = {
+  RES: {
+    parent: 1,
+    previous: { title: 'Prove that 150 metres are possible', krs: [['Range of the prototype', 100, 150, 'm']] },
+    current: { title: 'Increase LiDAR range from 100 to 150 metres', krs: [['Range in bright sunlight', 100, 150, 'm'], ['Range in rain', 60, 110, 'm']] },
+  },
+  ENG: {
+    parent: 1,
+    previous: { title: 'Fit the long-range LiDAR into the current housing', krs: [['Weight', 910, 780, 'g'], ['Power consumption', 14, 9, 'W']] },
+    current: { title: 'Bring the long-range LiDAR into series production', krs: [['Sensors of the pilot run that pass the test', 60, 98, '%'], ['Sensors built per week', 5, 40, null]] },
+  },
+  SAL: {
+    parent: 0,
+    previous: { title: 'Grow in Germany, Austria and Switzerland', krs: [['New customers', 0, 5, null]] },
+    current: { title: 'Win our first customers overseas', krs: [['Pilots in North America', 0, 3, null], ['Pilots in Australia', 0, 2, null]] },
+  },
+  MKT: {
+    parent: 0,
+    previous: { title: 'Show our sensors where robots are sold', krs: [['Demos at the automatica trade fair', 0, 80, null]] },
+    current: { title: 'Become known to robot makers in North America', krs: [['Enquiries from North America', 4, 40, null]] },
+  },
+  FIN: {
+    parent: 2,
+    previous: { title: 'Know what every sensor costs us', krs: [['Products with a full cost calculation', 20, 100, '%']] },
+    current: { title: 'Buy components for less', krs: [['Main components with a second supplier', 25, 75, '%']] },
+  },
+  'ENG-SW': {
+    previous: { title: 'Make firmware updates reliable', krs: [['Failed updates', 6, 1, '%']] },
+    current: { title: 'Show long-range measurements in the dashboard', krs: [['Customers who use them', 0, 8, null], ['Time to load a measurement', 4.5, 1, 's']] },
+  },
+  'ENG-WRK': {
+    previous: { title: 'Print prototypes within a day', krs: [['Time from drawing to part', 4, 1, 'days']] },
+    current: { title: 'Mill the new housing ourselves', krs: [['Housings milled per week', 0, 40, null], ['Scrap', 8.5, 3, '%']] },
+  },
+};
 
 const PERSONAL: OkrTpl[] = [
-  { title: 'Grow into a mentoring role', krs: [['Mentoring sessions held', 0, 10, 'sessions'], ['Mentees onboarded', 0, 2, 'people']] },
-  { title: 'Deepen my domain knowledge', krs: [['Course modules completed', 0, 8, 'modules'], ['Internal talk given', 0, 1, 'talks']] },
-  { title: 'Own a customer-facing feature end to end', krs: [['Feature shipped', 0, 100, '%'], ['Customer interviews', 0, 6, 'interviews']] },
-  { title: 'Improve the quality of my work', krs: [['Reworked deliverables', 8, 3, null], ['Peer reviews given', 10, 30, 'reviews']] },
+  { title: 'Train a new colleague', krs: [['Topics handed over', 0, 6, 'topics']] },
+  { title: 'Learn how our LiDAR works', krs: [['Course modules completed', 0, 8, 'modules']] },
+  { title: 'Write down what only I know', krs: [['Guides written', 0, 5, 'guides']] },
   { title: 'Automate a recurring manual task', krs: [['Hours saved per month', 0, 12, 'hours']] },
-  { title: 'Build stronger cross-team relationships', krs: [['1:1s with other teams', 0, 8, 'meetings'], ['Joint initiative started', 0, 1, null]] },
-  { title: 'Present our work more often', krs: [['Demos given', 0, 4, 'demos'], ['Blog post published', 0, 1, 'posts']] },
-  { title: 'Get certified', krs: [['Certification progress', 0, 100, '%']] },
-  { title: 'Document what only I know', krs: [['Runbooks written', 0, 5, 'runbooks'], ['Questions answered in the wiki', 0, 20, 'answers']] },
-  { title: 'Lead my first project', krs: [['Milestones delivered on time', 0, 4, 'milestones'], ['Stakeholder satisfaction', 0, 8, '/ 10']] },
-  { title: 'Reduce my context switching', krs: [['Focus blocks per week', 2, 6, 'blocks'], ['Meetings declined or shortened', 0, 10, 'meetings']] },
-  { title: 'Learn a new tool well', krs: [['Practice projects finished', 0, 3, 'projects']] },
 ];
-const MONTHLY: OkrTpl[] = [
-  { title: 'Clear my review backlog', krs: [['Open reviews', 12, 0, 'reviews']] },
-  { title: 'Prepare the quarterly planning input', krs: [['Draft ready', 0, 100, '%']] },
-  { title: 'Finish the onboarding buddy programme', krs: [['Buddy sessions', 0, 4, 'sessions']] },
-];
+/** Fixed ones of the demo employee. */
+const DASHBOARD_FAST: OkrTpl = { title: 'Make the sensor dashboard faster', krs: [['Time until the first chart', 3.5, 1, 's']] };
+const DASHBOARD_ACCESSIBLE: OkrTpl = { title: 'Make the sensor dashboard accessible', krs: [['Pages that pass the accessibility test', 40, 100, '%']] };
+const LEAD_PROJECT: OkrTpl = { title: 'Lead my first project', krs: [['Milestones reached on time', 0, 4, 'milestones']] };
 
 type Actor = { id: string; email: string };
 type Unit = { id: string; code: string; kind: string; lead: Actor | null; division: string | null; team: string | null };
@@ -75,8 +86,8 @@ export async function seedOkrs(trx: Knex.Transaction, input: OkrsSeedInput): Pro
   const { today, demo } = input;
   const rng = new Rng(OKRS_SEED);
   const events: Event[] = [];
-  const employeeId = demo['employee@nordlicht.example']!;
-  const managerId = demo['manager@nordlicht.example']!;
+  const employeeId = demo['employee@blackforest-sensors.example']!;
+  const managerId = demo['manager@blackforest-sensors.example']!;
 
   const actors = new Map<string, Actor>(
     ((await trx.raw(`select id, email::text as email from schaffe.people`)).rows as Actor[]).map((r) => [r.id, r]),
@@ -102,8 +113,8 @@ export async function seedOkrs(trx: Knex.Transaction, input: OkrsSeedInput): Pro
     order by p.employee_number`)).rows as { id: string; start_date: string; manager_id: string; unit_id: string | null }[];
 
   const q0 = quarterStart(today);
-  const quarters = [addMonths(q0, -6), addMonths(q0, -3), q0];
-  const years = [...new Set(quarters.map((q) => `${q.slice(0, 4)}-01-01`))];
+  const prev = addMonths(q0, -3);
+  const year = `${today.slice(0, 4)}-01-01`;
 
   /** Plan one okr: insert by the creator, key result check-ins + final status by the updater. */
   const okr = (o: {
@@ -155,58 +166,28 @@ export async function seedOkrs(trx: Knex.Transaction, input: OkrsSeedInput): Pro
   };
 
   const company = units.find((u) => u.kind === 'company')!;
-  const companyOkrs = new Map<string, PlannedOkr[]>();
-  for (const y of years) {
-    companyOkrs.set(y, rng.shuffle([...COMPANY]).slice(0, 4).map((tpl) =>
-      okr({ tpl, period: 'year', start: y, owner: { unit: company.id }, parent: null, visibility: 'public', creator: company.lead!, updater: company.lead!, createdOn: addDays(y, -14) })));
-  }
+  const companyOkrs = COMPANY.map((tpl) =>
+    okr({ tpl, period: 'year', start: year, owner: { unit: company.id }, parent: null, visibility: 'public', creator: company.lead!, updater: company.lead!, createdOn: addDays(year, -14) }));
 
-  const unitOkrs = new Map<string, PlannedOkr[]>(); // `${unitId}|${quarter}`
-  for (const q of quarters) {
-    const yearOkrs = companyOkrs.get(`${q.slice(0, 4)}-01-01`)!;
-    for (const d of units.filter((u) => u.kind === 'division' && u.lead)) {
-      unitOkrs.set(`${d.id}|${q}`, rng.shuffle([...UNIT]).slice(0, 2).map((tpl) =>
-        okr({ tpl, period: 'quarter', start: q, owner: { unit: d.id }, parent: rng.pick(yearOkrs).id, visibility: 'public', creator: d.lead!, updater: d.lead!, createdOn: addDays(q, -10) })));
-    }
-    for (const t of units.filter((u) => u.kind === 'team' && u.lead)) {
-      const isDemoTeam = t.lead!.id === managerId;
-      if (!isDemoTeam && !rng.chance(0.75)) continue;
-      const parents = unitOkrs.get(`${t.division}|${q}`) ?? [];
-      unitOkrs.set(`${t.id}|${q}`, rng.shuffle([...UNIT]).slice(0, isDemoTeam ? 2 : rng.int(1, 2)).map((tpl) =>
-        okr({
-          tpl, period: 'quarter', start: q, owner: { unit: t.id }, parent: parents.length ? rng.pick(parents).id : null,
-          visibility: isDemoTeam || rng.chance(0.85) ? 'public' : 'shared', creator: t.lead!, updater: t.lead!, createdOn: addDays(q, -7 + rng.int(0, 5)),
-        })));
+  const unitOkrs = new Map<string, PlannedOkr>(); // `${unitId}|${quarter}`
+  // departments first, their teams align to them
+  for (const u of [...units.filter((x) => x.kind === 'division'), ...units.filter((x) => x.kind === 'team')]) {
+    const plan = UNIT[u.code];
+    if (!plan || !u.lead) continue;
+    for (const q of [prev, q0]) {
+      const parent = plan.parent === undefined ? unitOkrs.get(`${u.division}|${q}`) : q >= year ? companyOkrs[plan.parent] : undefined;
+      unitOkrs.set(`${u.id}|${q}`, okr({
+        tpl: q === q0 ? plan.current : plan.previous, period: 'quarter', start: q, owner: { unit: u.id }, parent: parent?.id ?? null,
+        visibility: 'public', creator: u.lead, updater: u.lead, createdOn: addDays(q, plan.parent === undefined ? -5 : -10),
+      }));
     }
   }
 
-  // personal okrs
+  // a few people have an OKR of their own
   for (const p of people) {
+    if (p.id === employeeId || p.start_date > q0 || !rng.chance(0.12)) continue;
     const me = actors.get(p.id)!;
-    const manager = actors.get(p.manager_id)!;
-    if (p.id === employeeId) continue; // below
-    if (!rng.chance(p.manager_id === managerId ? 0.9 : 0.55)) continue;
-    for (const q of quarters) {
-      if (p.start_date > addDays(q, 14)) continue;
-      const parents = (p.unit_id && unitOkrs.get(`${p.unit_id}|${q}`)) || [];
-      const n = rng.weighted({ '1': 40, '2': 45, '3': 15 });
-      const picks = rng.shuffle([...PERSONAL]).slice(0, Number(n));
-      let quarterOkr: PlannedOkr | null = null;
-      for (const tpl of picks) {
-        const topDown = rng.chance(0.3);
-        const visibility = rng.weighted<OkrVisibility>(topDown ? { shared: 70, public: 30 } : { shared: 58, public: 30, private: 12 });
-        const teammates = people.filter((o) => o.unit_id === p.unit_id && o.id !== p.id);
-        const shares = visibility === 'shared' && teammates.length && rng.chance(0.3) ? rng.shuffle(teammates).slice(0, rng.int(1, 2)).map((o) => o.id) : [];
-        quarterOkr = okr({
-          tpl, period: 'quarter', start: q, owner: { person: p.id }, parent: parents.length && rng.chance(0.75) ? rng.pick(parents).id : null,
-          visibility, creator: topDown ? manager : me, updater: me, createdOn: addDays(maxDate(q, p.start_date), rng.int(0, 18)), shares, // after the team okrs (≤ q − 2)
-        });
-      }
-      if (q === q0 && quarterOkr && rng.chance(0.18)) {
-        const m0 = `${today.slice(0, 7)}-01`;
-        okr({ tpl: rng.pick(MONTHLY), period: 'month', start: m0, owner: { person: p.id }, parent: quarterOkr.id, visibility: 'shared', creator: me, updater: me, createdOn: addDays(maxDate(m0, quarterOkr.created), rng.int(0, 3)) });
-      }
-    }
+    okr({ tpl: rng.pick(PERSONAL), period: 'quarter', start: q0, owner: { person: p.id }, parent: null, visibility: rng.pick(['public', 'shared']), creator: me, updater: me, createdOn: addDays(q0, rng.int(0, 18)) });
   }
 
   // demo employee: this quarter one private (self), one shared set top-down by manager@, one public aligned to the team
@@ -214,12 +195,10 @@ export async function seedOkrs(trx: Knex.Transaction, input: OkrsSeedInput): Pro
     const me = actors.get(employeeId)!;
     const mgr = actors.get(managerId)!;
     const p = people.find((x) => x.id === employeeId)!;
-    const teamOkrs = (p.unit_id && unitOkrs.get(`${p.unit_id}|${q0}`)) || [];
-    const prev = quarters[1]!;
-    okr({ tpl: PERSONAL[2]!, period: 'quarter', start: prev, owner: { person: me.id }, parent: null, visibility: 'public', creator: me, updater: me, createdOn: addDays(prev, 4), pace: 1 });
-    okr({ tpl: PERSONAL[6]!, period: 'quarter', start: prev, owner: { person: me.id }, parent: null, visibility: 'shared', creator: mgr, updater: me, createdOn: addDays(prev, 6), pace: 0.6 });
-    okr({ tpl: PERSONAL[0]!, period: 'quarter', start: q0, owner: { person: me.id }, parent: teamOkrs[0]?.id ?? null, visibility: 'public', creator: me, updater: me, createdOn: addDays(q0, 3), pace: 1.1 });
-    okr({ tpl: PERSONAL[9]!, period: 'quarter', start: q0, owner: { person: me.id }, parent: teamOkrs[1]?.id ?? null, visibility: 'shared', creator: mgr, updater: me, createdOn: addDays(q0, 5), pace: 0.8 });
+    const team = unitOkrs.get(`${p.unit_id}|${q0}`)?.id ?? null;
+    okr({ tpl: DASHBOARD_FAST, period: 'quarter', start: prev, owner: { person: me.id }, parent: null, visibility: 'public', creator: me, updater: me, createdOn: addDays(prev, 4), pace: 1 });
+    okr({ tpl: DASHBOARD_ACCESSIBLE, period: 'quarter', start: q0, owner: { person: me.id }, parent: team, visibility: 'public', creator: me, updater: me, createdOn: addDays(q0, 3), pace: 1.1 });
+    okr({ tpl: LEAD_PROJECT, period: 'quarter', start: q0, owner: { person: me.id }, parent: team, visibility: 'shared', creator: mgr, updater: me, createdOn: addDays(q0, 5), pace: 0.8 });
     okr({ tpl: PERSONAL[1]!, period: 'quarter', start: q0, owner: { person: me.id }, parent: null, visibility: 'private', creator: me, updater: me, createdOn: addDays(q0, 8), pace: 0.7 });
   }
 

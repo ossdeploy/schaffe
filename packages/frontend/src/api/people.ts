@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { Person, PersonStatus, WorkerType } from '@schaffe/shared';
 import { inList, pgQuote, rest, restAll, restCount, type RestParam } from './client';
 import { qk } from './keys';
@@ -193,9 +193,30 @@ export function usePeopleByCountry(f: PeopleFilters) {
         count: [...locations.values()].reduce((a, b) => a + b, 0),
         locations: [...locations].sort((a, b) => b[1] - a[1]),
       }));
-      return { total: rows.length, countries };
+      const byLocation = new Map<string, number>();
+      for (const r of rows) if (r.location) byLocation.set(r.location, (byLocation.get(r.location) ?? 0) + 1);
+      return { total: rows.length, countries, locations: [...byLocation] };
     },
     placeholderData: keepPreviousData,
+  });
+}
+
+export interface NewPerson {
+  person: Pick<Person, 'given_name' | 'family_name' | 'email' | 'employee_number' | 'worker_type' | 'start_date' | 'country_code'> & {
+    job_title?: string;
+    contractor_company?: string;
+    location?: string;
+  };
+  org_unit_id?: string;
+  manager_id?: string;
+}
+
+/** Resolves to the id of the new person, who then appears in many lists and counts. */
+export function useAddPerson() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: NewPerson) => (await rest<string>('rpc/add_person', { method: 'POST', body })).data,
+    onSuccess: () => void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'auth' }),
   });
 }
 

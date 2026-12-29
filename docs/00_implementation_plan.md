@@ -18,7 +18,7 @@ Implemented now:
   **org units** (DAG chart + list + detail)
 
 All planned milestones are implemented. Compliance requirements and their open points: `specs/`.
-Change-log UI: done (`/changes`, see §9).
+Change-log UI: done (`/admin/changes`, see §9).
 
 ## 1. Tech stack (non-negotiable)
 
@@ -75,7 +75,7 @@ what differs. The backend and MCP tests use the mock stack. DB owner user `schaf
 | script | does |
 |---|---|
 | `pnpm dev` | credentials:init (idempotent) → compose up (wait healthy) → migrate → backend + frontend (+ MCP HTTP is mounted in backend) in parallel; never writes mock data |
-| `pnpm mock` | `pnpm mock:db`, then the same app on the mock stack |
+| `pnpm mock` | `pnpm mock:db`, `pnpm mock:courses`, then the same app on the mock stack |
 | `pnpm mock:db` | the mock stack only: compose up → reset schema → migrate → seed mock data → reload PostgREST schema cache |
 | `pnpm with-mock <command>` | run a command against the mock stack |
 | `pnpm build` / `pnpm lint` / `pnpm typecheck` | all packages |
@@ -197,11 +197,10 @@ Grants: `schaffe_employee`, `schaffe_service`: SELECT on all api views + EXECUTE
 ## 6. Mock data (packages/db)
 
 Deterministic (seeded PRNG, `@faker-js/faker` with fixed seed), relative to `current_date`.
-Fictional enterprise **"Nordlicht Group"** (~900 people, ~80 org units):
-- 1 company → 8 divisions (Engineering, Product, Sales, Marketing, Customer Success, Finance,
-  People & Culture, Operations & Legal) → departments → teams.
-- Matrix units forming a real DAG: chapters/guilds (e.g. "Frontend Guild", "Security Chapter",
-  "Data Council") with 2–4 secondary parents; projects ("Project Aurora") under Engineering + Product.
+Fictional company **"Black Forest Sensors"** (about 130 people, 17 org units), which builds sensors for robots:
+- 1 company → 5 departments (Research, Engineering, Sales, Marketing, Finance; kind `division`) → teams. Engineering has Software Engineering,
+  Robotics Engineering, Mechanical Design, Electronics and Workshop (CNC, 3D printing, assembly, quality).
+- Matrix units forming a real DAG: Robot Safety Guild, Project Atlas.
 - ~15 % contractors (with `contractor_company`), a few interns/working students.
 - ~3 % preboarding (start in next 1–60 days), ~3 % leaving (end in next 1–90 days),
   ~8 % left (alumni with end_date in past 2 years), rest active. Start dates spread over 12 years.
@@ -209,16 +208,16 @@ Fictional enterprise **"Nordlicht Group"** (~900 people, ~80 org units):
   ~10 % dotted lines (matrix leads). Leads have `memberships.role = 'lead'`.
 - Attribute definitions: `seniority` (enum), `employment_level` (number, %), `cost_center`,
   `work_model` (enum remote|hybrid|office), `languages` (text), `security_clearance` (boolean).
-- Locations: Berlin, Munich, Hamburg, Vienna, Zurich, Amsterdam, Lisbon, Remote.
-- Demo login users (mock auth), all real rows in `people`: `ceo@nordlicht.example` (schaffe_employee,
-  top of the solid tree), `hr.admin@nordlicht.example` (schaffe_hr), `manager@nordlicht.example`
-  (team lead with reports, schaffe_employee), `employee@nordlicht.example` (schaffe_employee).
+- Locations: Freiburg (head office), Munich, Zurich (a legal entity of its own), Remote.
+- Demo login users (mock auth), all real rows in `people`: `ceo@blackforest-sensors.example` (schaffe_employee,
+  top of the solid tree), `hr.admin@blackforest-sensors.example` (schaffe_hr), `manager@blackforest-sensors.example`
+  (team lead with reports, schaffe_employee), `employee@blackforest-sensors.example` (schaffe_employee).
   The mock user list lives in `@schaffe/shared` (`MOCK_USERS`) so db seed and backend agree.
 - Seed also creates some audit history (a few updates: title changes, team moves) so profiles have history.
   Implemented: rows are inserted as `system:mock-seed`, backdated to ~3 weeks before they became valid; then
   ~130 history events (promotions, team moves, resignations of leaving/left employees, relocations, an org unit
   rename, a late secondary edge) are applied by `hr.admin@` (actor = its person id), backdated to their date.
-  The demo employee moved Integrations → Web a year ago and is in the Frontend Guild + Project Aurora (dotted line).
+  The demo employee moved Robotics Engineering → Software Engineering a year ago and is in the Robot Safety Guild + Project Atlas (dotted line).
   Person ids are deterministic for a given code + date, but always look demo users up by e-mail.
 
 ## 7. Backend (packages/backend) contract
@@ -263,7 +262,7 @@ Roles and grants (`src/lib/roles.ts`):
 | `OIDC_GROUPS_ADMIN` and `OIDC_GROUP_MEMBER` | `schaffe_employee` | yes |
 | anything else (e.g. `tenant_member`) | `schaffe_employee` | no |
 
-Admins grant `schaffe_employee` or `schaffe_hr` to an e-mail address, their own included (`/access` in the SPA). Grants
+Admins grant `schaffe_employee` or `schaffe_hr` to an e-mail address, their own included (`/admin/access` in the SPA). Grants
 live in `app_private.role_grants`, are written to the change log and apply with the next request. A grant to oneself
 only counts while the user is an admin. `OIDC_GROUPS_ALLOWED` limits who may sign in; admins and HR always may.
 
@@ -337,8 +336,8 @@ Ant Design 6, light + dark theme toggle, echarts for all charts. Routes:
   sub-graph, headcount chart, history.
 - Ctrl+K / Cmd+K command palette (global) using `api.search` RPC + quick navigation.
 - Sidebar nav: Directory (People, Org units, Open positions), Development (Growth talks,
-  OKRs, Goals), Administration (Change log; HR: Point in time, Retention; admins: Access and RBAC, a description of roles, rights and scopes kept by hand).
-- `/changes` (change log): global `api.change_log` timeline (the `ChangeHistory` component with `showSubject`: each
+  OKRs, Goals), Administration (Change log; HR: Point in time, Settings; admins: Access and RBAC, a description of roles, rights and scopes kept by hand).
+- `/admin/changes` (change log): global `api.change_log` timeline (the `ChangeHistory` component with `showSubject`: each
   entry names its person / unit; transactions are split per subject), area filter `?area=people|org|growth|okrs|goals|positions`
   (default directory = all non-growth tables). Visibility is the DB's (growth rows: HR and the actor only). Ctrl+K action
   "Go to change log"; screenshot `changes.png`.
@@ -618,12 +617,8 @@ role incl. schaffe_service) · null = invisible.
 
 ### 11.4 Mock data
 
-Company goals per year (public, 3–4 KRs), division goals per quarter aligned to them, team goals per quarter
-(mostly public), personal quarterly goals for ~55 % of current employees for the current and the two previous
-quarters (aligned to their team's goals, ~60 % shared, ~30 % public, ~10 % private), a few monthly goals. KR values
-follow the elapsed part of the period; past goals are achieved / missed. Created and updated by owners, managers
-and leads (backdated, so the change log has goal history). Demo: `employee@` has 3 goals this quarter (one
-private, one set top-down by `manager@`), `manager@`'s team has team goals and goals for most reports.
+Few on purpose, about 30: three company OKRs for the year (footprint, LiDAR range, cost), one per department for this and the last quarter aligned
+to them, one for two of the teams, and one for about every tenth person. The demo employee has four (public, shared, private, and one of last quarter).
 
 ### 11.5 MCP tools
 
@@ -702,7 +697,7 @@ on the employer's job page), salary ranges, several openings per position, appro
 
 ### 12.4 Mock data
 
-~30 positions: every team with a preboarding person has a filled one, others are open, draft, on hold or cancelled. Demo:
+About ten positions: every team with a preboarding person has a filled one, others are open, draft, on hold or cancelled. Demo:
 `manager@`'s team has an open position on LinkedIn and StepStone, and a draft.
 
 ### 12.5 MCP and frontend
@@ -719,7 +714,7 @@ Requirements: `specs/03-point-in-time.md`. Migration `20260601000001_directory_a
   row; deleted rows left out).
 - `api.directory_as_of(as_of timestamptz)` → one row per employed person and valid membership: person, role, unit, nearest department and
   division (primary edges of that instant), solid manager. `schaffe_hr` and `schaffe_service` only; future or null → 22023.
-- MCP tool `directory_as_of`; page `/point-in-time?at=YYYY-MM-DDTHH:mm:ssZ` (HR, times in UTC, CSV export).
+- MCP tool `directory_as_of`; page `/admin/point-in-time?at=YYYY-MM-DDTHH:mm:ssZ` (HR, times in UTC, CSV export).
 - It depends on complete change-log rows: whoever changes `audit.log_change()` or prunes the log must keep that in mind.
 
 ## 14. Milestone 5 — OKRs and goals separated
@@ -729,7 +724,7 @@ Not in scope: calculation of the payment, locking after payout, reminders, an MC
 
 ### 14.1 OKRs
 
-- `okrs.key` = `<period>-<unit code>-<number>` (`2026-NLG-1`, `2026-Q4-ENG-3`, `2026-12-CS-PS-1`): the unit that owns the OKR, or the primary
+- `okrs.key` = `<period>-<unit code>-<number>` (`2026-BFS-1`, `2026-Q4-ENG-3`, `2026-12-CS-PS-1`): the unit that owns the OKR, or the primary
   unit of the owner (`NA` without one). Set by a trigger; numbers count per period and unit and are not reused. The key changes only when the
   OKR gets another period or owner.
 - `okrs.confidence`: `on_track|at_risk|off_track`, null = not rated; set by everyone who can edit the OKR.
@@ -741,13 +736,22 @@ Not in scope: calculation of the payment, locking after payout, reminders, an MC
 ### 14.2 Goals tied to bonus payments
 
 - `bonus_goals`: `person_id`, `title`, `description`, `period` (default year), `weight` (percent), `okr_ids` (referenced OKRs; OKRs know nothing about
-  goals), `achievement` (percent, null = not rated), `acknowledged_at`. `bonus_goal_limits`: `max_percent` per person, 100 without a row.
+  goals), `achievement` (percent, null = not rated), `acknowledged_at`. `bonus_goal_limits`: `min_percent` and
+  `max_percent` per person, 0 to 100 without a row (`20261229000009_bonus_minimum_and_shared_goals.ts`); an achievement outside is rejected.
+- **Shared goals**: a goal given to several employees is one row each with the same `shared_id`. On a change the line manager decides: for all
+  copies (only the changed fields), or for one person, whose goal then gets a `shared_id` of its own and keeps the old one in `forked_from`; achievement and acknowledgement stay per person. An employee does not see who else has the goal.
 - **Read**: the person, their current solid manager, HR. The change log follows the same rule. Not the service role.
-- **Write**: the current solid manager only. HR sets the limit. The person acknowledges through `rpc/acknowledge_bonus_goal` with the `updated_at` they saw.
-- A change of anything but the achievement removes the acknowledgement. The achievement can be recorded before the acknowledgement.
+- **Write**: the current solid manager only. HR sets the limits. The person acknowledges all goals of a period at once through
+  `rpc/acknowledge_bonus_goals` with the `id` and `updated_at` of each (`20261229000010_acknowledge_goals_of_period.ts`).
+- A new or deleted goal and a change of anything but the achievement remove the acknowledgement of all goals of the period. The achievement can be recorded before the acknowledgement.
+- **Reporting periods** (`goal_periods`, `20261229000011_goal_periods.ts`): a line manager creates a period (year, quarter or month) and then adds goals in it.
+  The page offers only created periods and those with goals; a period without goals can be removed. A goal does not move to another period.
+- **Status** per person and period: to be discussed, not acknowledged yet, acknowledged; below it the talk of the period from the growth talks
+  (year: annual, quarter: quarterly, month: monthly cadence, scheduled within the period).
+- **Meeting view** (`/goals?meeting=<person id>`): the manager's page with one report's goals only, without navigation and search; nothing on it
+  names other employees (copies, OKR owners). It is a display filter, the manager's rights do not change.
 - **Weights** of a person's goals in one period must add up to 100 % (triggers `bonus_goals_complete`, `bonus_goals_weights`). Goals are entered one
-  by one, so an incomplete set can be saved; until it is complete its goals can be neither acknowledged nor rated (23514), and a set
-  that stops adding up loses all its acknowledgements.
+  by one, so an incomplete set can be saved; until it is complete its goals can be neither acknowledged nor rated (23514).
 
 ### 14.3 Rename
 
@@ -790,7 +794,7 @@ Requirements: `specs/04-retention-and-erasure.md`. Migration `20261101000001_ret
 - `schaffe.erase_person()` replaces the row in `people` by an anonymous one with a new id, moves memberships, reporting lines and hosted talks to it, deletes the
   rest by cascade and rewrites the change log. **A new table that refers to people** is erased by `on delete cascade`; its texts in the
   log are erased if the entries have the person as subject, which `audit.log_change()` decides.
-- `/retention` (HR): open requests, periods, runs. "Request erasure" is on the page of a person who has left.
+- `/admin/settings?tab=retention` (HR): open requests, periods, runs. "Request erasure" is on the page of a person who has left.
 
 ## 18. Trainings
 
@@ -850,7 +854,41 @@ taking the course. A mastery score in the package takes precedence over the stat
 
 Four small courses, assigned to the company, Engineering and People & Culture. `employee@` has open ones, two of them past due.
 
+`pnpm mock:courses` (`packages/backend/scripts/mock-courses.ts`) adds five real ones through the same import as an upload, assigned to the company and due in 30 days: Top tips for staff
+(NCSC), Workplace IT security essentials and Ergonomics awareness (FreeSCORM), Secure code development, and a joke course with a quiz. They come from four
+different course tools, SCORM 1.2 and 2004. They are not in the repository; source and licence stand in the script and in the description of each training.
+
 ### 18.6 Pages
 
 `/trainings`: my trainings; `?tab=compliance` for people with reports ("My team") and HR; `?tab=courses` for HR. `/trainings/$trainingId` runs the course.
 "Assign training" is on the page of an org unit too (HR).
+
+## 19. Features that can be switched off
+
+Migration `20261229000001_features.ts`. `/admin/settings` (HR) switches growth talks, OKRs, goals, trainings, open positions and job titles on and off for everyone;
+people and org units are always on. All are on at first.
+
+- `features(key, enabled)`: everyone reads it, HR updates `enabled`, changes are in the change log.
+- Off hides the navigation, pages, search actions and cards in the frontend (`useFeatures`). **It is not an access control**: data stays, and the REST API and
+  MCP server still answer within the usual permissions.
+- Open positions switched off also empties the public job board feeds, because nobody could close a position in the app any more.
+
+## 20. Org units, people and jobs
+
+- **Org units** (`20261229000002_org_unit_changes.ts`): HR adds and removes units with an effective date (`add_org_unit`, `remove_org_unit`). A unit with
+  sub-units, members or positions to fill cannot be removed. Only HR sees planned changes. `org_units_as_of(on_date)` answers for today and the past.
+  `purpose` says why a unit exists.
+- **Locations** (`/locations`; table `workplaces`, `20261229000003_workplaces_and_job_titles.ts`, `20261229000007_legal_entities.ts`, `20261229000008_workplace_address.ts`): address, coordinates for the map and the legal entity, by the name in `people.location`. HR edits. `Remote` has none.
+- **Job titles**: what a title entails, by the name in `people.job_title`.
+- **Career levels** (`20261229000006_career_levels.ts`): the words in front of a job (`Senior Backend Engineer`), lowest first; HR replaces the list with
+  `set_career_levels`. `lib/career-ladder.ts` splits titles by it, nothing is stored per person. A level's text adds to the text of the job.
+- **New people** (`20261229000004_add_person.ts`): `add_person` creates person, membership and reporting line together. HR only.
+- **Job descriptions** (`20261229000005_job_descriptions.ts`): attribute `job_description` of a person. HR writes it, everyone reads it, erasure removes it.
+- **Job posting of a person**: the position with `filled_by_person_id`; visible as in §12.2, i.e. not to every colleague.
+- **Markdown**: job descriptions, job titles and postings. `renderMarkdown` in `@schaffe/shared` escapes HTML; the job board feeds use it too.
+
+## 21. Deadlines of growth talks
+
+Computed in the frontend, nothing is stored: prep is due when it is shared (3 days before the talk), the host's summary 14 days after the talk (then the talk
+counts as overdue), the acknowledgement 14 days after completion, action items on their due date. The timeline shows one calendar year at a time, the current one first; a dot is a deadline, done or not;
+the opened day says what is due and when it was done. "Overdue" stands only in "My talks".

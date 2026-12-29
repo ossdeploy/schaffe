@@ -3,7 +3,7 @@ import { useMemo, type ReactNode } from 'react';
 import { useOrgUnits } from '@/api/orgUnits';
 import { KindIcon } from '@/components/ui/KindIcon';
 import { KIND_META } from '@/lib/colors';
-import { buildPrimaryTree, type OrgTreeNode } from '@/lib/org-tree';
+import { buildPrimaryTree, hasEnded, type OrgTreeNode } from '@/lib/org-tree';
 
 interface TreeOption {
   value: string;
@@ -22,7 +22,7 @@ export function OrgUnitTreeSelect({
   style,
 }: {
   value?: string;
-  onChange: (id: string | undefined) => void;
+  onChange?: (id: string | undefined) => void;
   placeholder?: string;
   className?: string;
   style?: React.CSSProperties;
@@ -42,7 +42,7 @@ export function OrgUnitTreeSelect({
       ),
       children: n.children.map(map),
     });
-    return buildPrimaryTree(units.data ?? []).map(map);
+    return buildPrimaryTree((units.data ?? []).filter((u) => !hasEnded(u))).map(map);
   }, [units.data]);
   return (
     <TreeSelect
@@ -50,7 +50,7 @@ export function OrgUnitTreeSelect({
       showSearch={{ filterTreeNode: (input, node) => String((node as unknown as TreeOption).search).includes(input.toLowerCase()) }}
       placeholder={placeholder}
       value={value}
-      onChange={(v?: string) => onChange(v || undefined)}
+      onChange={(v?: string) => onChange?.(v || undefined)}
       treeData={treeData}
       treeDefaultExpandedKeys={treeData.map((t) => t.value)}
       treeNodeLabelProp="label"

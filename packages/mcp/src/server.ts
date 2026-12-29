@@ -234,10 +234,10 @@ export function createSchaffeMcpServer(ctx: SchaffeMcpContext): McpServer {
       title: 'Search people and org units',
       description:
         'Fuzzy search (trigram + prefix) over people (name, e-mail, employee number, job title) and org units (name, code). ' +
-        'Use it first to turn a name like "Müller" or "frontend guild" into ids for get_person / get_org_unit. ' +
+        'Use it first to turn a name like "Müller" or "robot safety guild" into ids for get_person / get_org_unit. ' +
         'Results are ranked, best first; subtitle is "job title · primary unit" for people and the unit kind/parent for units.',
       inputSchema: {
-        q: z.string().trim().min(1).describe('search text, e.g. "müller", "NLG-10497", "ENG-APP", "platform"'),
+        q: z.string().trim().min(1).describe('search text, e.g. "müller", "BFS-10497", "ENG-SW", "platform"'),
         kind: searchResultKindSchema.optional().describe('only return people or only org units'),
         limit: z.number().int().min(1).max(50).default(10),
       },
@@ -267,10 +267,10 @@ export function createSchaffeMcpServer(ctx: SchaffeMcpContext): McpServer {
         status: z.union([personStatusSchema, z.array(personStatusSchema)]).optional(),
         worker_type: z.union([workerTypeSchema, z.array(workerTypeSchema)]).optional(),
         org_unit_id: uuid.optional(),
-        org_unit_code: z.string().optional().describe('alternative to org_unit_id, e.g. "ENG-APP-WEB"'),
+        org_unit_code: z.string().optional().describe('alternative to org_unit_id, e.g. "ENG-SW"'),
         include_descendants: z.boolean().default(true).describe('with an org unit filter: also include its sub-units'),
         primary_only: z.boolean().default(false).describe('with an org unit filter: only primary memberships'),
-        location: z.string().optional().describe('office location, e.g. Berlin, Munich, Remote (case-insensitive)'),
+        location: z.string().optional().describe('office location, e.g. Freiburg, Munich, Remote (case-insensitive)'),
         manager_id: uuid.optional().describe('only current solid direct reports of this manager'),
         starting_between: dateRange.optional(),
         leaving_between: dateRange.optional(),
@@ -344,7 +344,7 @@ export function createSchaffeMcpServer(ctx: SchaffeMcpContext): McpServer {
       inputSchema: {
         person_id: uuid.optional(),
         email: z.string().optional(),
-        employee_number: z.string().optional().describe('e.g. "NLG-10497"'),
+        employee_number: z.string().optional().describe('e.g. "BFS-10497"'),
         include_history: z.boolean().default(false),
       },
       outputSchema: {
@@ -401,7 +401,7 @@ export function createSchaffeMcpServer(ctx: SchaffeMcpContext): McpServer {
       description:
         'Lists org units (company, divisions, departments, teams, chapters, guilds, projects) with child count, direct member count, ' +
         'total headcount (distinct current people in the unit and all sub-units) and lead. Filter by kind and/or a substring of ' +
-        'name, code or description. Sorted by code (codes are hierarchical, e.g. ENG > ENG-APP > ENG-APP-WEB).',
+        'name, code or description. Sorted by code (codes are hierarchical, e.g. ENG > ENG-SW).',
       inputSchema: {
         kind: z.union([orgUnitKindSchema, z.array(orgUnitKindSchema)]).optional(),
         q: z.string().trim().min(1).optional(),
@@ -443,7 +443,7 @@ export function createSchaffeMcpServer(ctx: SchaffeMcpContext): McpServer {
         'get_org_unit_tree; to list people of the subtree use list_people with org_unit_id.',
       inputSchema: {
         org_unit_id: uuid.optional(),
-        code: z.string().optional().describe('e.g. "NLG", "ENG-PLAT"'),
+        code: z.string().optional().describe('e.g. "BFS", "ENG"'),
         member_limit: z.number().int().min(0).max(1000).default(100).describe('max members returned (0 = none)'),
       },
       outputSchema: {
@@ -524,7 +524,7 @@ export function createSchaffeMcpServer(ctx: SchaffeMcpContext): McpServer {
         'them as unit codes with edge_type. Use max_depth to limit the size (e.g. 1 = direct children only).',
       inputSchema: {
         org_unit_id: uuid.optional(),
-        code: z.string().optional().describe('e.g. "NLG" for the whole company'),
+        code: z.string().optional().describe('e.g. "BFS" for the whole company'),
         direction: z.enum(['descendants', 'ancestors']).default('descendants'),
         max_depth: z.number().int().min(0).max(20).optional(),
       },
@@ -627,7 +627,7 @@ export function createSchaffeMcpServer(ctx: SchaffeMcpContext): McpServer {
         table: auditedTableSchema.optional(),
         row_id: uuid.optional().describe('id of the changed row (for org_unit_edges: the child unit id)'),
         operation: changeOperationSchema.optional(),
-        actor: z.string().optional().describe('actor e-mail or sub, e.g. "hr.admin@nordlicht.example"'),
+        actor: z.string().optional().describe('actor e-mail or sub, e.g. "hr.admin@blackforest-sensors.example"'),
         since: z.string().optional().describe('ISO date or timestamp, e.g. "2026-01-01"'),
         until: z.string().optional().describe('ISO date or timestamp; a bare date includes that whole day'),
         limit: z.number().int().min(1).max(200).default(50),
@@ -735,7 +735,7 @@ export function createSchaffeMcpServer(ctx: SchaffeMcpContext): McpServer {
       inputSchema: {
         as_of: z.iso.datetime({ offset: true }).describe('instant with time zone, e.g. 2026-03-31T23:59:59Z'),
         person_id: uuid.optional(),
-        unit_code: z.string().regex(/^[\w-]+$/).optional().describe('e.g. ENG-APP-WEB (team), ENG-APP (department) or ENG (division)'),
+        unit_code: z.string().regex(/^[\w-]+$/).optional().describe('e.g. ENG-SW (team) or ENG (division)'),
         q: z.string().min(2).optional().describe('substring of the name'),
         limit: z.number().int().min(1).max(1000).default(100),
         offset: z.number().int().min(0).default(0),

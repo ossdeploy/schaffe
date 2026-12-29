@@ -1,6 +1,6 @@
 // Takes the README/docs screenshots with Playwright against a running `pnpm mock`.
 //   pnpm --filter @schaffe/frontend screenshots            (BASE_URL defaults to http://localhost:6755)
-// Env: BASE_URL, OUT_DIR (default ../../docs/screenshots), LOGIN_EMAIL (default hr.admin@nordlicht.example), ONLY (comma list)
+// Env: BASE_URL, OUT_DIR (default ../../docs/screenshots), LOGIN_EMAIL (default hr.admin@blackforest-sensors.example), ONLY (comma list)
 // Growth talk shots sign in as their own demo user (EMPLOYEE_EMAIL / MANAGER_EMAIL / HR_EMAIL; LOGIN_EMAIL is used for the rest).
 // Read-only: the script never writes data.
 import { chromium } from '@playwright/test';
@@ -11,7 +11,7 @@ import fs from 'node:fs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const BASE = process.env.BASE_URL ?? 'http://localhost:6755';
 const OUT = path.resolve(here, process.env.OUT_DIR ?? '../../../docs/screenshots');
-const EMAIL = process.env.LOGIN_EMAIL ?? 'hr.admin@nordlicht.example';
+const EMAIL = process.env.LOGIN_EMAIL ?? 'hr.admin@blackforest-sensors.example';
 const ONLY = process.env.ONLY?.split(',');
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -91,7 +91,7 @@ async function unitIdByCode(code) {
     return (await r.json())[0]?.id;
   }, code);
 }
-const personEmail = process.env.PERSON_EMAIL ?? 'manager@nordlicht.example';
+const personEmail = process.env.PERSON_EMAIL ?? 'manager@blackforest-sensors.example';
 if (want('person')) {
   const id = await personIdByEmail(personEmail);
   await page.goto(`${BASE}/people/${id}`);
@@ -126,7 +126,7 @@ if (want('org-unit')) {
 
 // 6. command palette
 if (want('okrs') || want('okr')) {
-  await login(process.env.EMPLOYEE_EMAIL ?? 'employee@nordlicht.example');
+  await login(process.env.EMPLOYEE_EMAIL ?? 'employee@blackforest-sensors.example');
   await page.goto(`${BASE}/okrs?owner=me`);
   await settle(1200);
   if (want('okrs')) await shot('okrs');
@@ -202,9 +202,9 @@ if (want('mobile')) {
 
 // 9. growth talks — each as its own demo user
 await page.setViewportSize({ width: 1440, height: 900 });
-const EMPLOYEE = process.env.EMPLOYEE_EMAIL ?? 'employee@nordlicht.example';
-const MANAGER = process.env.MANAGER_EMAIL ?? 'manager@nordlicht.example';
-const HR = process.env.HR_EMAIL ?? 'hr.admin@nordlicht.example';
+const EMPLOYEE = process.env.EMPLOYEE_EMAIL ?? 'employee@blackforest-sensors.example';
+const MANAGER = process.env.MANAGER_EMAIL ?? 'manager@blackforest-sensors.example';
+const HR = process.env.HR_EMAIL ?? 'hr.admin@blackforest-sensors.example';
 async function nextTalkOf(email) {
   return page.evaluate(async (e) => {
     const h = { headers: { 'X-Requested-With': 'schaffe' } };

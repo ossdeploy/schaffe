@@ -27,11 +27,11 @@ describe.skipIf(!hasLiveEnv)('mock auth + PostgREST proxy (live stack)', () => {
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(body.mode).toBe('mock');
-    expect(body.mockUsers.map((u: { email: string }) => u.email)).toContain('employee@nordlicht.example');
+    expect(body.mockUsers.map((u: { email: string }) => u.email)).toContain('employee@blackforest-sensors.example');
   });
 
   it('employee: mock-login → /api/me → /api/rest/people with count=exact', async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/auth/mock-login', headers: CSRF, payload: { email: 'Employee@Nordlicht.example' } });
+    const res = await app.inject({ method: 'POST', url: '/api/auth/mock-login', headers: CSRF, payload: { email: 'Employee@Blackforest-Sensors.example' } });
     expect(res.statusCode).toBe(200);
     const setCookie = String(res.headers['set-cookie']);
     expect(setCookie).toContain('HttpOnly');
@@ -42,8 +42,8 @@ describe.skipIf(!hasLiveEnv)('mock auth + PostgREST proxy (live stack)', () => {
     const me = await app.inject({ method: 'GET', url: '/api/me', headers: { cookie } });
     expect(me.statusCode).toBe(200);
     expect(me.json()).toMatchObject({
-      sub: 'mock:employee@nordlicht.example',
-      email: 'employee@nordlicht.example',
+      sub: 'mock:employee@blackforest-sensors.example',
+      email: 'employee@blackforest-sensors.example',
       name: 'Mia Schulz',
       role: 'schaffe_employee',
       authMethod: 'session',
@@ -63,24 +63,24 @@ describe.skipIf(!hasLiveEnv)('mock auth + PostgREST proxy (live stack)', () => {
   });
 
   it('rejects unknown demo users and CSRF-less logins', async () => {
-    const unknown = await app.inject({ method: 'POST', url: '/api/auth/mock-login', headers: CSRF, payload: { email: 'nobody@nordlicht.example' } });
+    const unknown = await app.inject({ method: 'POST', url: '/api/auth/mock-login', headers: CSRF, payload: { email: 'nobody@blackforest-sensors.example' } });
     expect(unknown.statusCode).toBe(400);
     const invalid = await app.inject({ method: 'POST', url: '/api/auth/mock-login', headers: CSRF, payload: { email: 'not-an-email' } });
     expect(invalid.statusCode).toBe(400);
-    const noCsrf = await app.inject({ method: 'POST', url: '/api/auth/mock-login', payload: { email: 'employee@nordlicht.example' } });
+    const noCsrf = await app.inject({ method: 'POST', url: '/api/auth/mock-login', payload: { email: 'employee@blackforest-sensors.example' } });
     expect(noCsrf.statusCode).toBe(403);
     const sameOrigin = await app.inject({
       method: 'POST',
       url: '/api/auth/mock-login',
       headers: { origin: 'http://localhost:6744' },
-      payload: { email: 'employee@nordlicht.example' },
+      payload: { email: 'employee@blackforest-sensors.example' },
     });
     expect(sameOrigin.statusCode).toBe(200);
     const crossOrigin = await app.inject({
       method: 'POST',
       url: '/api/auth/mock-login',
       headers: { origin: 'https://evil.example' },
-      payload: { email: 'employee@nordlicht.example' },
+      payload: { email: 'employee@blackforest-sensors.example' },
     });
     expect(crossOrigin.statusCode).toBe(403);
   });
@@ -102,7 +102,7 @@ describe.skipIf(!hasLiveEnv)('mock auth + PostgREST proxy (live stack)', () => {
   let originalTitle: string;
 
   it('employee PATCH → 403 passed through from PostgREST; CSRF header missing → 403', async () => {
-    const { cookie, personId } = await login('employee@nordlicht.example');
+    const { cookie, personId } = await login('employee@blackforest-sensors.example');
     employeePersonId = personId!;
     const current = await app.inject({ method: 'GET', url: `/api/rest/people?id=eq.${employeePersonId}&select=job_title`, headers: { cookie } });
     originalTitle = current.json()[0].job_title;
@@ -127,7 +127,7 @@ describe.skipIf(!hasLiveEnv)('mock auth + PostgREST proxy (live stack)', () => {
   });
 
   it('hr.admin PATCH succeeds and change_log records hr.admin as actor', async () => {
-    const { cookie, personId: hrPersonId } = await login('hr.admin@nordlicht.example');
+    const { cookie, personId: hrPersonId } = await login('hr.admin@blackforest-sensors.example');
     const me = await app.inject({ method: 'GET', url: '/api/me', headers: { cookie } });
     expect(me.json().role).toBe('schaffe_hr');
     const newTitle = `${originalTitle} (test ${Date.now()})`;
@@ -149,7 +149,7 @@ describe.skipIf(!hasLiveEnv)('mock auth + PostgREST proxy (live stack)', () => {
       expect(log.statusCode).toBe(200);
       const [entry] = log.json();
       expect(entry.actor_sub).toBe(hrPersonId);
-      expect(entry.actor_email).toBe('hr.admin@nordlicht.example');
+      expect(entry.actor_email).toBe('hr.admin@blackforest-sensors.example');
       expect(entry.changed_fields).toContain('job_title');
       expect(entry.new_data.job_title).toBe(newTitle);
     } finally {
@@ -164,7 +164,7 @@ describe.skipIf(!hasLiveEnv)('mock auth + PostgREST proxy (live stack)', () => {
   });
 
   it('RPC POST with JSON body is streamed through (api.search)', async () => {
-    const { cookie } = await login('employee@nordlicht.example');
+    const { cookie } = await login('employee@blackforest-sensors.example');
     const res = await app.inject({
       method: 'POST',
       url: '/api/rest/rpc/search',
@@ -176,7 +176,7 @@ describe.skipIf(!hasLiveEnv)('mock auth + PostgREST proxy (live stack)', () => {
   });
 
   it('logout deletes the session (cookie no longer works)', async () => {
-    const { cookie } = await login('manager@nordlicht.example');
+    const { cookie } = await login('manager@blackforest-sensors.example');
     expect((await app.inject({ method: 'GET', url: '/api/me', headers: { cookie } })).statusCode).toBe(200);
     const noCsrf = await app.inject({ method: 'POST', url: '/api/auth/logout', headers: { cookie } });
     expect(noCsrf.statusCode).toBe(403);
@@ -224,7 +224,7 @@ describe.skipIf(!hasLiveEnv)('mock auth + PostgREST proxy (live stack)', () => {
   it('sets Secure on the session cookie when PUBLIC_BASE_URL is https', async () => {
     const httpsApp = await testApp({ PUBLIC_BASE_URL: 'https://schaffe.example.com' });
     try {
-      const res = await httpsApp.inject({ method: 'POST', url: '/api/auth/mock-login', headers: CSRF, payload: { email: 'ceo@nordlicht.example' } });
+      const res = await httpsApp.inject({ method: 'POST', url: '/api/auth/mock-login', headers: CSRF, payload: { email: 'ceo@blackforest-sensors.example' } });
       expect(String(res.headers['set-cookie'])).toContain('Secure');
       expect(res.headers['strict-transport-security']).toBeDefined();
     } finally {

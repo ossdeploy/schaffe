@@ -7,24 +7,23 @@ import {
   CheckOutlined,
   ClockCircleOutlined,
   CloseCircleOutlined,
-  EyeInvisibleOutlined,
-  FileTextOutlined,
   LoadingOutlined,
   LockOutlined,
   MoreOutlined,
+  PlusOutlined,
   RightOutlined,
   SettingOutlined,
   StopOutlined,
-  SwapOutlined,
+  TeamOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Alert, App, Button, Card, Col, Dropdown, Row, Skeleton, Space, Tag, Tooltip } from 'antd';
+import { Alert, App, Button, Card, Col, Collapse, Dropdown, Row, Skeleton, Space, Tag, Tooltip } from 'antd';
 import type { MenuProps } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import type { GrowthTalk, GrowthTalkTemplate, GrowthTalkTextField, GrowthTemplateSection } from '@schaffe/shared';
 import { useMe } from '@/api/auth';
-import { usePatchTalk, useSeries, useSeriesTalks, useTalk, useTalkActionItems, useTemplates } from '@/api/growth';
+import { usePatchTalk, usePrivateNotes, useSeries, useSeriesTalks, useTalk, useTalkActionItems, useTemplates } from '@/api/growth';
 import { ActionItems } from '@/components/growth/ActionItems';
 import { CompleteTalkModal } from '@/components/growth/CompleteTalkModal';
 import { CadenceTag, TalkStatusTag } from '@/components/growth/GrowthTags';
@@ -34,9 +33,9 @@ import { hasUnsavedChanges, SectionField, useSaveState } from '@/components/grow
 import { SeriesDialog, type SeriesDialogTarget } from '@/components/growth/SeriesDialog';
 import { PersonLink } from '@/components/ui/links';
 import { PersonAvatar } from '@/components/ui/PersonAvatar';
-import { CardSkeleton, NotFound, QueryError } from '@/components/ui/states';
+import { CardSkeleton, EmptyState, NotFound, QueryError } from '@/components/ui/states';
 import { fmtDate, fmtDateTime } from '@/lib/format';
-import { canManageMeta, canWriteField, firstName, fmtTime, isContentOpen, possessive, RELATION_LABEL, relativeTalk, tzLabel } from '@/lib/growth';
+import { canManageMeta, canWriteField, dayDiff, firstName, fmtTime, isContentOpen, possessive, relativeTalk, SECTION_OWNER_FIELD, tzLabel } from '@/lib/growth';
 import { growthTalkRoute } from '@/router';
 
 export default function GrowthTalkPage() {
@@ -153,6 +152,19 @@ function Workspace({ talk }: { talk: GrowthTalk }) {
     else if (key === 'series') setSeriesTarget({ series: series.data ?? null, person: { id: talk.person_id, name: talk.person_name } });
   };
 
+  const sidePanels = [
+    ...(rel !== 'hr' ? [{ key: 'private', label: <PrivateNotesLabel talkId={talk.id} />, children: <PrivateNotes talkId={talk.id} /> }] : []),
+    ...(talk.series_id
+      ? [
+          {
+            key: 'series',
+            label: 'All talks in this series',
+            children: <SeriesPanel talk={talk} seriesActive={series.data?.active} rows={seriesTalks.data} currentIdx={idx} />,
+          },
+        ]
+      : []),
+  ];
+
   const saveIndicator =
     save.errors > 0 ? (
       <span className="k-save is-error">
@@ -182,27 +194,16 @@ function Workspace({ talk }: { talk: GrowthTalk }) {
 
       <Card className="k-card k-talk-head">
         <div className="k-talk-head-inner">
-          <div className="k-talk-pair" aria-label={`${talk.person_name} with ${talk.host_name}`}>
-            <PersonAvatar name={talk.person_name} size={44} />
-            <span className="k-talk-pair-link">
-              <SwapOutlined />
-            </span>
-            <PersonAvatar name={talk.host_name} size={44} />
-          </div>
+          <PersonAvatar name={talk.person_name} size={44} />
           <div className="k-talk-head-main">
             <div className="k-talk-title-row">
               <h1 className="k-talk-title">{talk.title}</h1>
               <TalkStatusTag status={talk.status} overdue={talk.is_overdue} />
-              <Tag variant="filled" color={rel === 'hr' ? 'gold' : 'geekblue'} style={{ marginInlineEnd: 0 }}>
-                {RELATION_LABEL[rel]}
-              </Tag>
             </div>
             <div className="k-talk-people">
               <PersonLink id={talk.person_id}>{talk.person_name}</PersonLink>
-              {talk.person_job_title && <span className="k-muted"> · {talk.person_job_title}</span>}
               <span className="k-dot-sep">with</span>
               <PersonLink id={talk.host_id}>{talk.host_name}</PersonLink>
-              <span className="k-muted"> (host)</span>
             </div>
             <div className="k-talk-meta">
               <span>
@@ -212,10 +213,6 @@ function Workspace({ talk }: { talk: GrowthTalk }) {
               </span>
               <span>
                 <ClockCircleOutlined /> {talk.duration_minutes} min
-              </span>
-              <CadenceTag cadence={talk.cadence} />
-              <span>
-                <FileTextOutlined /> {talk.template_name}
               </span>
             </div>
           </div>
@@ -261,10 +258,9 @@ function Workspace({ talk }: { talk: GrowthTalk }) {
           showIcon
           icon={<LockOutlined />}
           title={
-            <span>
-              <b>{rel === 'hr' ? 'Read-only HR view.' : `You see this talk as ${possessive(firstName(talk.person_name))} manager.`}</b> Prep, notes and
-              action items are written by {firstName(talk.person_name)} and {firstName(talk.host_name)} — you can change scheduling only.
-            </span>
+            <>
+              Read-only: {firstName(talk.person_name)} and {firstName(talk.host_name)} write this talk. You can change its scheduling.
+            </>
           }
         />
       )}
@@ -273,7 +269,7 @@ function Workspace({ talk }: { talk: GrowthTalk }) {
 
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={17}>
-          <Card className="k-card" title="Agenda" extra={template && <span className="k-muted">{template.sections.length} sections</span>} styles={{ body: { padding: 0 } }}>
+          <Card className="k-card" title="Agenda" styles={{ body: { padding: 0 } }}>
             {templates.isPending ? (
               <div style={{ padding: 16 }}>
                 <CardSkeleton rows={10} />
@@ -290,38 +286,7 @@ function Workspace({ talk }: { talk: GrowthTalk }) {
             <Card className="k-card" title="Action items" extra={openItems > 0 && <span className="k-muted">{openItems} open</span>}>
               <ActionItems talk={talk} me={myId} />
             </Card>
-            {rel !== 'hr' && (
-              <Card
-                className="k-card k-private-card"
-                title={
-                  <span>
-                    <LockOutlined /> Private notes
-                  </span>
-                }
-              >
-                <PrivateNotes talkId={talk.id} />
-              </Card>
-            )}
-            {talk.series_id && (
-              <Card
-                className="k-card"
-                title="Series"
-                extra={
-                  canManageMeta(rel) && (
-                    <Button
-                      size="small"
-                      type="text"
-                      icon={<SettingOutlined />}
-                      onClick={() => setSeriesTarget({ series: series.data ?? null, person: { id: talk.person_id, name: talk.person_name } })}
-                    >
-                      Settings
-                    </Button>
-                  )
-                }
-              >
-                <SeriesPanel talk={talk} seriesActive={series.data?.active} rows={seriesTalks.data} currentIdx={idx} />
-              </Card>
-            )}
+            {sidePanels.length > 0 && <Collapse items={sidePanels} />}
           </div>
         </Col>
       </Row>
@@ -384,108 +349,125 @@ function SummaryCard({ talk, onAck, acking }: { talk: GrowthTalk; onAck: () => v
   );
 }
 
-const COLS: GrowthTalkTextField[] = ['person_prep', 'host_prep', 'shared_notes'];
+function PrivateNotesLabel({ talkId }: { talkId: string }) {
+  const count = usePrivateNotes(talkId).data?.length ?? 0;
+  return (
+    <>
+      <LockOutlined /> My private notes{count > 0 && ` · ${count}`}
+    </>
+  );
+}
+
+const FIELDS: GrowthTalkTextField[] = ['person_prep', 'host_prep', 'shared_notes'];
+const textOf = (talk: GrowthTalk, f: GrowthTalkTextField, key: string) => talk[f]?.[key]?.trim() ?? '';
 
 function Agenda({ talk, template }: { talk: GrowthTalk; template: GrowthTalkTemplate }) {
   const rel = talk.my_relation;
-  const open = isContentOpen(talk);
-  const before = new Date(talk.prep_shared_at).getTime() > Date.now();
-  const p = firstName(talk.person_name);
-  const h = firstName(talk.host_name);
-  const owners = { person_prep: talk.person_name, host_prep: talk.host_name } as const;
+  const writing = isContentOpen(talk) && (rel === 'person' || rel === 'host');
+  const other = firstName(rel === 'person' ? talk.host_name : talk.person_name);
+  const prepPrivate = new Date(talk.prep_shared_at).getTime() > Date.now();
+  const prepHidden = talk.person_prep === null || talk.host_prep === null;
 
-  const colLabel = (f: GrowthTalkTextField) => (f === 'shared_notes' ? 'Shared notes' : `${possessive(f === 'person_prep' ? p : h)} prep`);
-  const isAuthor = (f: GrowthTalkTextField) => (f === 'person_prep' ? rel === 'person' : f === 'host_prep' ? rel === 'host' : false);
-
-  const legend = (
-    <div className="k-agenda-legend">
-      <span>
-        <b>{possessive(p)} prep</b> and <b>{possessive(h)} prep</b> are private to their author until{' '}
-        <span className="k-tabular">{fmtDateTime(talk.prep_shared_at)}</span> (3 days before the talk) — then both are visible to both.
-      </span>
-      <span>
-        <b>Shared notes</b> are written together during the talk.
-      </span>
-      {open && (rel === 'person' || rel === 'host') && <span className="k-muted">Changes save automatically.</span>}
-    </div>
-  );
+  // readers see what was written; the empty sections are only named at the end
+  const empty = writing ? [] : template.sections.filter((s) => FIELDS.every((f) => !textOf(talk, f, s.key)));
+  const shown = template.sections.filter((s) => !empty.includes(s));
 
   return (
     <div className="k-agenda">
-      {legend}
-      {template.sections.map((s, i) => (
-        <section key={s.key} className="k-sec" aria-labelledby={`sec-${s.key}`}>
-          <div className="k-sec-head">
-            <span className="k-sec-num">{i + 1}</span>
-            <div className="k-sec-head-text">
-              <div className="k-sec-title" id={`sec-${s.key}`}>
-                {s.title}
-                <OwnerTag s={s} person={p} host={h} />
-              </div>
-              {s.prompt && <div className="k-sec-prompt">{s.prompt}</div>}
-            </div>
+      {writing && prepPrivate ? (
+        <div className="k-agenda-legend">
+          <LockOutlined /> Only you see your prep until {fmtDate(talk.prep_shared_at)}. Then you and {other} see each other’s.
+        </div>
+      ) : (
+        prepHidden && (
+          <div className="k-agenda-legend">
+            <LockOutlined /> Prep is visible to you from {fmtDate(talk.prep_shared_at)}.
           </div>
-          <div className={`k-sec-grid owner-${s.owner}`}>
-            {COLS.map((f) => {
-              const map = talk[f];
-              const hidden = map === null;
-              const author = isAuthor(f);
-              const editable = open && canWriteField(rel, f);
-              const owner = f === 'person_prep' || f === 'host_prep' ? owners[f] : null;
-              const reason = !open
-                ? `This talk is ${talk.status} — notes are read-only`
-                : f === 'shared_notes'
-                  ? `Only ${p} and ${h} can write shared notes`
-                  : `Only ${owner} can write this`;
-              return (
-                <SectionField
-                  key={f}
-                  talkId={talk.id}
-                  field={f}
-                  sectionKey={s.key}
-                  label={colLabel(f)}
-                  value={map?.[s.key] ?? null}
-                  hidden={hidden}
-                  hiddenHint={
-                    <>
-                      Visible to you from <span className="k-tabular">{fmtDate(talk.prep_shared_at)}</span>
-                    </>
-                  }
-                  editable={editable}
-                  readOnlyReason={reason}
-                  primary={(s.owner === 'person' && f === 'person_prep') || (s.owner === 'host' && f === 'host_prep') || (s.owner === 'shared' && f === 'shared_notes')}
-                  labelHint={
-                    author && before ? (
-                      <Tooltip title={`Hidden from ${f === 'person_prep' ? h : p} until ${fmtDateTime(talk.prep_shared_at)}`}>
-                        <span className="k-cell-private">
-                          <EyeInvisibleOutlined /> only you until {fmtDate(talk.prep_shared_at)}
-                        </span>
-                      </Tooltip>
-                    ) : undefined
-                  }
-                  placeholder={
-                    f === 'shared_notes'
-                      ? 'Notes you take together…'
-                      : s.owner === (f === 'person_prep' ? 'person' : 'host')
-                        ? 'Prepare your thoughts…'
-                        : 'Optional'
-                  }
-                />
-              );
-            })}
-          </div>
-        </section>
+        )
+      )}
+      {shown.length === 0 && <EmptyState title="Nothing written yet" />}
+      {shown.map((s) => (
+        <AgendaSection key={s.key} talk={talk} section={s} writing={writing} />
       ))}
+      {shown.length > 0 && empty.length > 0 && <div className="k-sec-rest">Nothing written for: {empty.map((s) => s.title).join(', ')}</div>}
     </div>
   );
 }
 
-function OwnerTag({ s, person, host }: { s: GrowthTemplateSection; person: string; host: string }) {
-  const label = s.owner === 'shared' ? 'Together' : `${s.owner === 'person' ? person : host} prepares`;
+/** Shows what was written plus the one box I am expected to fill in; my other fields open on request. */
+function AgendaSection({ talk, section: s, writing }: { talk: GrowthTalk; section: GrowthTemplateSection; writing: boolean }) {
+  const rel = talk.my_relation;
+  const canWrite = (f: GrowthTalkTextField) => writing && canWriteField(rel, f);
+  const ownerField = SECTION_OWNER_FIELD[s.owner];
+  const [opened, setOpened] = useState<GrowthTalkTextField[]>(() =>
+    // from the day of the talk on, notes are taken together in every section
+    dayDiff(talk.scheduled_at) <= 0 ? [ownerField, 'shared_notes'] : [ownerField],
+  );
+  const [added, setAdded] = useState<GrowthTalkTextField | null>(null);
+  const open = (f: GrowthTalkTextField) => setOpened((o) => (o.includes(f) ? o : [...o, f]));
+
+  const names = { person_prep: talk.person_name, host_prep: talk.host_name, shared_notes: null };
+  const visible = FIELDS.filter((f) => textOf(talk, f, s.key) || (canWrite(f) && opened.includes(f)));
+  const addable = FIELDS.filter((f) => canWrite(f) && !visible.includes(f));
+  const preparedByOther = writing && s.owner !== 'shared' && !canWrite(ownerField);
+
   return (
-    <Tag variant="filled" color={s.owner === 'person' ? 'blue' : s.owner === 'host' ? 'purple' : 'cyan'} className="k-owner-tag">
-      {label}
-    </Tag>
+    <section className="k-sec" aria-labelledby={`sec-${s.key}`}>
+      <div className="k-sec-head">
+        <div className="k-sec-head-text">
+          <div className="k-sec-title" id={`sec-${s.key}`}>
+            {s.title}
+            {preparedByOther && <span className="k-sec-owner">{firstName(names[ownerField] ?? '')} prepares this</span>}
+          </div>
+          {writing && s.prompt && <div className="k-sec-prompt">{s.prompt}</div>}
+        </div>
+      </div>
+      <div className="k-sec-notes">
+        {visible.map((f) => {
+          const name = names[f];
+          return (
+            // focus keeps a box open while its text is deleted
+            <div key={f} className="k-sec-note" onFocus={() => open(f)}>
+              {name ? (
+                <PersonAvatar name={name} size={24} />
+              ) : (
+                <span className="k-sec-shared-icon">
+                  <TeamOutlined />
+                </span>
+              )}
+              <SectionField
+                talkId={talk.id}
+                field={f}
+                sectionKey={s.key}
+                label={name ? `${possessive(firstName(name))} prep` : 'Shared notes'}
+                value={talk[f]?.[s.key]}
+                editable={canWrite(f)}
+                placeholder={name ? 'Prepare your thoughts…' : 'Notes you take together…'}
+                autoFocus={added === f}
+              />
+            </div>
+          );
+        })}
+        {addable.length > 0 && (
+          <div className="k-sec-add">
+            {addable.map((f) => (
+              <Button
+                key={f}
+                type="text"
+                size="small"
+                icon={<PlusOutlined />}
+                onClick={() => {
+                  setAdded(f);
+                  open(f);
+                }}
+              >
+                {names[f] ? 'My prep' : 'Shared notes'}
+              </Button>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -538,9 +520,6 @@ function SeriesPanel({
           </li>
         ))}
       </ol>
-      <div className="k-hint">
-        Press <kbd className="k-kbd">[</kbd> / <kbd className="k-kbd">]</kbd> for the previous / next talk.
-      </div>
     </div>
   );
 }

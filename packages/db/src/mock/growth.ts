@@ -319,8 +319,8 @@ export type GrowthSeedStats = Record<string, number>;
 
 export async function seedGrowthTalks(trx: Knex.Transaction, input: GrowthSeedInput): Promise<GrowthSeedStats> {
   const { today, demo } = input;
-  const employeeId = demo['employee@nordlicht.example']!;
-  const managerId = demo['manager@nordlicht.example']!;
+  const employeeId = demo['employee@blackforest-sensors.example']!;
+  const managerId = demo['manager@blackforest-sensors.example']!;
 
   const actors = new Map<string, Actor>();
   for (const r of (await trx.raw(`select id, given_name, email::text as email from schaffe.people`)).rows as { id: string; given_name: string; email: string }[]) {
@@ -391,7 +391,8 @@ export async function seedGrowthTalks(trx: Knex.Transaction, input: GrowthSeedIn
       slot: p.id === forcedToday ? 15 * 60 : slot, prepOpen: p.id === forcedToday,
     });
 
-    if (p.isLead && rng.chance(0.9)) {
+    // also the reports of the demo manager: the goals page shows whether the annual talk was held
+    if ((p.isLead || p.managerId === managerId) && rng.chance(0.9)) {
       const annualEarliest = maxDate(addDays(p.startDate, 60), p.lineFrom, addDays(today, -730));
       const annualAnchor = weekdayOnly(maxDate(addDays(today, rng.int(10, 330)), annualEarliest));
       plan.series({ person: p, host, template: 'annual', cadence: 'annual', dates: plan.datesUntil(annualAnchor, 'annual', annualEarliest), slot: rng.pick(SLOTS) });

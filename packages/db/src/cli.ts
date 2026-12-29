@@ -6,7 +6,7 @@
  *   rollback     roll back the last migration batch
  *   reset        drop the schaffe/api/audit/app_private schemas, then migrate
  *   reload       NOTIFY pgrst 'reload schema' and wait until PostgREST serves the api
- *   mock         wait for postgres → reset → migrate → insert the Nordlicht Group mock data → reload (`pnpm mock:db`);
+ *   mock         wait for postgres → reset → migrate → insert the Black Forest Sensors mock data → reload (`pnpm mock:db`);
  *                refuses every database but schaffe_mock
  *   jwt [role] [sub]   print an HS256 JWT for PostgREST (default schaffe_employee, sub = employee@ demo user)
  */

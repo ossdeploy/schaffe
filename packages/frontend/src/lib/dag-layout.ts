@@ -360,7 +360,8 @@ export function layoutDag(inputNodes: DagNodeInput[], inputEdges: DagEdgeInput[]
   }
 
   // ── normalise + map to x/y ─────────────────────────────────────────────────────
-  const minPos = Math.min(0, ...pos.values());
+  // the box starts at the first node: echarts stretches the drawing, dots included, if it is larger than the nodes need
+  const minPos = pos.size ? Math.min(...pos.values()) : 0;
   let maxPos = 0;
   const nodes: LayoutNode[] = [];
   layers.forEach((layer, l) =>

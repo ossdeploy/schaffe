@@ -1,17 +1,18 @@
 import { CheckCircleOutlined, ClockCircleOutlined, DownloadOutlined, HourglassOutlined, SearchOutlined, WarningOutlined } from '@ant-design/icons';
-import { App, Button, Card, Col, Input, Row, Segmented, Select, Table, Tag } from 'antd';
-import { useState } from 'react';
+import { App, Button, Card, Col, Input, Row, Segmented, Select, Tag } from 'antd';
 import { TRAINING_STATUSES, type TrainingComplianceRow, type TrainingRecord, type TrainingStatus } from '@schaffe/shared';
 import { TRAINING_PAGE, useExportTrainingRecords, useTrainingCompliance, useTrainingRecords, useTrainingTrend } from '@/api/trainings';
 import { TrainingTrendChart } from '@/components/charts/TrainingTrendChart';
 import { OrgUnitTreeSelect } from '@/components/org/OrgUnitTreeSelect';
 import { KpiTile } from '@/components/ui/KpiTile';
+import { UrlTable } from '@/components/ui/UrlTable';
 import { OrgUnitLink, PersonLink } from '@/components/ui/links';
 import { CardSkeleton, EmptyState, QueryError } from '@/components/ui/states';
 import { downloadText, toCsv } from '@/lib/csv';
 import { fmtDate, fmtNumber, isoDate, relativeDays } from '@/lib/format';
 import type { TrainingsSearch } from '@/lib/search-params';
 import { ATTEMPT_STATUS_META, TRAINING_STATUS_META } from '@/lib/trainings';
+import { useUrlPage } from '@/lib/url-state';
 import { useDebounced } from '@/lib/useDebounced';
 
 const percent = (part: number, all: number) => (all ? Math.floor((part / all) * 100) : 0);
@@ -25,10 +26,7 @@ export function ComplianceTab({ search, update, except }: { search: TrainingsSea
   const status: TrainingStatus | 'all' = search.status ?? 'past_due';
   const q = useDebounced(search.q ?? '', 250);
   const filter = { unit, training, q: q || undefined, status: status === 'all' ? undefined : status, except };
-  // back to page 1 whenever the filter changes
-  const filterKey = JSON.stringify(filter);
-  const [paging, setPaging] = useState({ key: filterKey, page: 1 });
-  const page = paging.key === filterKey ? paging.page : 1;
+  const page = useUrlPage('people'); // update() drops it when the filter changes
 
   const compliance = useTrainingCompliance(unit);
   const trend = useTrainingTrend(weeks, unit, training);
@@ -104,12 +102,12 @@ export function ComplianceTab({ search, update, except }: { search: TrainingsSea
         </Col>
         <Col xs={24} xl={12}>
           <Card className="k-card" title="By training" extra={<span className="k-muted">click a row to filter</span>} styles={{ body: { padding: 0 } }}>
-            <Table<TrainingComplianceRow>
+            <UrlTable<TrainingComplianceRow>
               rowKey="training_id"
               size="middle"
               loading={loading}
               dataSource={shown}
-              pagination={{ pageSize: 6, hideOnSinglePage: true, showSizeChanger: false }}
+              pagination={{ pageSize: 6, hideOnSinglePage: true }}
               scroll={{ x: 560 }}
               rowClassName={() => 'k-row-click'}
               onRow={(r) => ({ onClick: () => update({ training: training ? undefined : r.training_id }) })}
@@ -139,12 +137,12 @@ export function ComplianceTab({ search, update, except }: { search: TrainingsSea
             </Button>
           </div>
         </div>
-        <Table<TrainingRecord>
+        <UrlTable<TrainingRecord> name="people"
           rowKey="id"
           size="middle"
           loading={records.isFetching}
           dataSource={records.data?.data ?? []}
-          pagination={{ current: page, pageSize: TRAINING_PAGE, total: records.data?.total ?? 0, showSizeChanger: false, hideOnSinglePage: true, showTotal: (n) => fmtNumber(n), onChange: (p) => setPaging({ key: filterKey, page: p }) }}
+          pagination={{ pageSize: TRAINING_PAGE, total: records.data?.total ?? 0, hideOnSinglePage: true, showTotal: (n) => fmtNumber(n) }}
           scroll={{ x: 900 }}
           locale={{ emptyText: <EmptyState title={status === 'past_due' ? 'Nothing is past due' : 'No one matches'} /> }}
           columns={[

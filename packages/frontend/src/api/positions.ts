@@ -21,6 +21,15 @@ export function usePosition(id: string) {
   });
 }
 
+/** Filled positions this person was hired for (visible to HR, the hiring manager and leads of the unit). */
+export function usePersonPositions(personId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: qk.positions.filledBy(personId),
+    enabled,
+    queryFn: async ({ signal }) => (await rest<Position[]>('positions', { params: { filled_by_person_id: `eq.${personId}`, order: 'opened_on.desc' }, signal })).data,
+  });
+}
+
 /** What the caller may do: HR everything, leads and deputies propose drafts for their units. */
 export function usePositionRights() {
   const me = useMe().data;

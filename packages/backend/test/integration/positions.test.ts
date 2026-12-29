@@ -26,15 +26,29 @@ describe.skipIf(!hasLiveEnv)('open positions (live stack)', () => {
   beforeAll(async () => {
     app = await testApp();
     for (const user of ['hr.admin', 'manager', 'employee']) {
-      const res = await app.inject({ method: 'POST', url: '/api/auth/mock-login', headers: CSRF, payload: { email: `${user}@nordlicht.example` } });
+      const res = await app.inject({ method: 'POST', url: '/api/auth/mock-login', headers: CSRF, payload: { email: `${user}@blackforest-sensors.example` } });
       cookies[user] = cookieHeader(cookiesFrom(res));
     }
-    teamId = (await rows('hr.admin', 'org_units?code=eq.ENG-APP-WEB&select=id'))[0]!.id;
-    otherUnitId = (await rows('hr.admin', 'org_units?code=eq.PPL&select=id'))[0]!.id;
+    teamId = (await rows('hr.admin', 'org_units?code=eq.ENG-SW&select=id'))[0]!.id;
+    otherUnitId = (await rows('hr.admin', 'org_units?code=eq.FIN&select=id'))[0]!.id;
   });
   afterAll(async () => {
     for (const id of created) await rest('hr.admin', 'DELETE', `positions?id=eq.${id}`);
     await app?.close();
+  });
+
+  it('HR switches features; without open positions the feeds are empty', async () => {
+    const set = async (user: string, enabled: boolean) => (await rest(user, 'PATCH', 'features?key=eq.positions', { enabled })).statusCode;
+    expect((await rows('employee', 'features')).length).toBe(6);
+    expect(await set('employee', false)).toBe(403);
+    expect((await feed('linkedin.xml')).body).toContain('<job>');
+    try {
+      expect(await set('hr.admin', false)).toBe(200);
+      expect(await rows('employee', 'features?key=eq.positions')).toEqual([{ key: 'positions', enabled: false }]);
+      expect((await feed('linkedin.xml')).body).not.toContain('<job>');
+    } finally {
+      expect(await set('hr.admin', true)).toBe(200);
+    }
   });
 
   it('a lead proposes drafts for their own unit only; employees cannot, and do not see them', async () => {

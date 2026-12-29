@@ -318,14 +318,15 @@ function describeTx(entries: ChangeLogEntry[], ctx: Ctx): Line[] {
               key: `${key}${f}`,
               icon: 'edit',
               node:
-                f === 'acknowledged_at' ? <><B>Goal {n.acknowledged_at ? 'acknowledged' : 'to be acknowledged again'}</B> {title}</>
+                f === 'forked_from' ? <><B>Goal</B> {title} is now a changed version of the shared goal</>
+                : f === 'acknowledged_at' ? <><B>Goal {n.acknowledged_at ? 'acknowledged' : 'to be acknowledged again'}</B> {title}</>
                 : f === 'okr_ids' || f === 'description' ? <><B>Goal</B> {title}: {f === 'okr_ids' ? 'OKRs' : 'description'} updated</>
                 : <><B>{FIELD_LABELS[f] ?? humanize(f)}</B> of {title} <Diff from={fmtValue(o[f], f)} to={fmtValue(n[f], f)} /></>,
             });
         break;
       }
       case 'bonus_goal_limits':
-        lines.push({ key, icon: 'edit', node: <><B>Maximum achievement of goals</B> <Diff from={fmtValue(o.max_percent ?? 100, 'max_percent')} to={fmtValue(n.max_percent ?? 100, 'max_percent')} /></> });
+        lines.push({ key, icon: 'edit', node: <><B>Achievement range of goals</B> <Diff from={`${o.min_percent ?? 0}–${o.max_percent ?? 100} %`} to={`${n.min_percent ?? 0}–${n.max_percent ?? 100} %`} /></> });
         break;
       case 'positions': {
         const title = String(d.title ?? '');

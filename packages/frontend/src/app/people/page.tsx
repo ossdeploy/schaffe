@@ -1,13 +1,15 @@
-import { ClockCircleOutlined, LogoutOutlined, SolutionOutlined, TeamOutlined } from '@ant-design/icons';
+import { ClockCircleOutlined, LogoutOutlined, PlusOutlined, SolutionOutlined, TeamOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { App, Card, Segmented, Table } from 'antd';
+import { App, Button, Card, Segmented, Table } from 'antd';
 import type { TableProps } from 'antd';
 import type { SorterResult } from 'antd/es/table/interface';
 import { useMemo, useState } from 'react';
+import { useMe } from '@/api/auth';
 import { useHeadcountTimeline } from '@/api/headcount';
 import { fetchPeopleExport, usePeopleKpis, usePeopleList, type PeopleSortField, type PersonListRow } from '@/api/people';
 import { HeadcountChart } from '@/components/charts/HeadcountChart';
+import { NewPersonDialog } from '@/components/people/NewPersonDialog';
 import { PeopleMap } from '@/components/people/PeopleMap';
 import { PeopleFilters } from '@/components/people/PeopleFilters';
 import { KpiTile } from '@/components/ui/KpiTile';
@@ -19,6 +21,7 @@ import { OutOfOfficeTag, StatusTag, WorkerTypeTag } from '@/components/ui/tags';
 import { toCsv, downloadText } from '@/lib/csv';
 import { fmtDate, fmtNumber, isoDate } from '@/lib/format';
 import { toPeopleFilters, validatePeopleSearch, type PeopleSearch } from '@/lib/search-params';
+import { useUrlChoice } from '@/lib/url-state';
 import { peopleRoute } from '@/router';
 
 export default function PeoplePage() {
@@ -29,8 +32,10 @@ export default function PeoplePage() {
   const filters = useMemo(() => toPeopleFilters(search), [search]);
   const list = usePeopleList(filters);
   const kpis = usePeopleKpis();
-  const [view, setView] = useState<'headcount' | 'map'>('headcount');
-  const [months, setMonths] = useState(24);
+  const isHr = useMe().data?.role === 'schaffe_hr';
+  const [adding, setAdding] = useState(false);
+  const [view, setView] = useUrlChoice<'headcount' | 'map'>('view', ['headcount', 'map']);
+  const [months, setMonths] = useUrlChoice<number>('months', [24, 12, 36]);
   const timeline = useHeadcountTimeline(months);
   const [exporting, setExporting] = useState(false);
 
@@ -195,7 +200,18 @@ export default function PeoplePage() {
 
   return (
     <div className="k-page">
-      <PageHeader title="People" subtitle="Everyone at Nordlicht Group — employees, contractors, interns and working students." />
+      <PageHeader
+        title="People"
+        subtitle="Everyone at Black Forest Sensors — employees, contractors, interns and working students."
+        extra={
+          isHr && (
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>
+              New person
+            </Button>
+          )
+        }
+      />
+      {adding && <NewPersonDialog onClose={() => setAdding(false)} />}
 
       <div className="k-kpis">
         <KpiTile
@@ -259,7 +275,7 @@ export default function PeoplePage() {
           <Segmented
             size="small"
             value={months}
-            onChange={(v) => setMonths(Number(v))}
+            onChange={(v) => setMonths(v)}
             options={[
               { value: 12, label: '12 mo' },
               { value: 24, label: '24 mo' },

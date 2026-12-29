@@ -4,10 +4,11 @@ import { ORG_UNIT_KINDS, type OrgUnit, type OrgUnitEdge, type OrgUnitKind } from
 import { LayeredGraph, type GraphEdge, type GraphNode } from '@/components/charts/LayeredGraph';
 import { KIND_META } from '@/lib/colors';
 import { fmtNumber } from '@/lib/format';
+import { plannedChange } from '@/lib/org-tree';
 
 const KIND_RANK = new Map<OrgUnitKind, number>(ORG_UNIT_KINDS.map((k, i) => [k, i]));
 
-export const nodeSizeForHeadcount = (hc: number) => Math.round(Math.max(10, Math.min(46, 7 + Math.sqrt(Math.max(0, hc)) * 1.45)));
+export const nodeSizeForHeadcount = (hc: number) => Math.round(Math.max(24, Math.min(54, 18 + Math.sqrt(Math.max(0, hc)) * 1.9)));
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
@@ -54,11 +55,13 @@ export function OrgGraph({ units, edges, hiddenKinds, highlight, focusId, minHei
       .map((u) => {
         const meta = KIND_META[u.kind];
         const match = matches(u);
+        const planned = plannedChange(u);
         return {
           id: u.id,
-          label: u.name,
+          label: planned ? `${u.name} (${planned.toLowerCase()})` : u.name,
           color: meta.color,
           size: nodeSizeForHeadcount(u.total_headcount),
+          count: u.total_headcount,
           sortKey: `${KIND_RANK.get(u.kind)}-${u.name}`,
           faded: Boolean(term) && !match,
           bold: Boolean(term) && match,
@@ -140,7 +143,7 @@ export function GraphLegend({
       <span className="k-legend-item">
         <span className="k-legend-line is-dashed" /> Secondary (matrix)
       </span>
-      <span className="k-legend-item k-muted">Node size = headcount</span>
+      <span className="k-legend-item k-muted">Number in the dot = people, incl. sub-units</span>
     </div>
   );
 }

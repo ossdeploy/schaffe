@@ -22,7 +22,7 @@ function useChangeLog(key: readonly unknown[], filter: Record<string, string>) {
 }
 
 const GROWTH = 'growth_talk_templates,growth_talk_series,growth_talks,growth_talk_action_items,growth_talk_private_notes';
-/** Table filter per area of the global change log (`/changes`). */
+/** Table filter per area of the global change log (`/admin/changes`). */
 const AREA_TABLES: Record<ChangeLogArea, string> = {
   directory: 'in.(people,memberships,reporting_lines,person_attributes,attribute_definitions,org_units,org_unit_edges)',
   people: 'in.(people,memberships,reporting_lines,person_attributes)',

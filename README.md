@@ -42,11 +42,11 @@ then the app. They use separate containers, databases and ports, so they can run
 | Database | `schaffe_localhost`, starts empty, never gets mock data | `schaffe_mock`, **erased and seeded again on every start** |
 | Log files, one per start | `../logs/dev/` | `../logs/mock/` |
 
-The mock data is the fictional **Nordlicht Group** (~900 people, ~80 org units). To run any other script against the mock
+The mock data is the fictional **Black Forest Sensors** (about 130 people in 17 org units), which builds sensors for robots. To run any other script against the mock
 stack, put `pnpm with-mock` in front, e.g. `pnpm with-mock pnpm local:postgres:psql`.
 
-Demo users (mock login): `ceo@nordlicht.example`, `hr.admin@nordlicht.example` (HR, can edit),
-`manager@nordlicht.example`, `employee@nordlicht.example`.
+Demo users (mock login): `ceo@blackforest-sensors.example`, `hr.admin@blackforest-sensors.example` (HR, can edit),
+`manager@blackforest-sensors.example`, `employee@blackforest-sensors.example`.
 
 `pnpm install` also activates the git hooks in `.githooks/`: `pre-push` scans the commits to be pushed for secrets with
 [gitleaks](https://github.com/gitleaks/gitleaks) (needs Docker). For a false positive, append `gitleaks:allow` as a comment to the line.
@@ -58,6 +58,7 @@ Demo users (mock login): `ceo@nordlicht.example`, `hr.admin@nordlicht.example` (
 | `pnpm dev` | credentials init → compose up (wait healthy) → migrate → backend + frontend |
 | `pnpm mock` | the same on the mock stack, with reset and seed |
 | `pnpm mock:db` | only the mock database, without starting the app; needed once before the backend and MCP tests |
+| `pnpm mock:courses` | adds five real SCORM courses to the running mock database; part of `pnpm mock`. Downloaded once (about 50 MB) into `tmp/courses`, skipped with a warning when offline |
 | `pnpm with-mock <command>` | run a command against the mock stack |
 | `pnpm build` / `lint` / `typecheck` | all packages |
 | `pnpm local:credentials:init` / `:check` | create / verify `../credentials/**/.env.local` from the tracked `.env.example` files |

@@ -1,5 +1,5 @@
 /**
- * Inserts the Nordlicht Group mock data (see generate.ts) in one transaction.
+ * Inserts the Black Forest Sensors mock data (see generate.ts) in one transaction.
  *
  * Change log: every row is created as actor `system:mock-seed`, backdated (session setting
  * schaffe.occurred_at, honoured by the audit trigger only outside PostgREST) to a few weeks before it became
@@ -12,6 +12,7 @@
 import type { Knex } from 'knex';
 import { MOCK_USERS } from '@schaffe/shared';
 import { type MockData, type MockEvent, type Timed, attributeDefinitionRows, generateMockData } from './generate.js';
+import { JOB_DESCRIPTIONS, JOB_TITLES, LEVEL_DESCRIPTIONS, UNIT_PURPOSES, WORKPLACES } from './data.js';
 import { seedBonusGoals } from './bonus-goals.js';
 import { seedOkrs } from './okrs.js';
 import { type GrowthSeedStats, seedGrowthTalks } from './growth.js';
@@ -141,10 +142,17 @@ export async function seedMock(knex: Knex): Promise<void> {
       await applyEvent(trx, event);
     }
 
+    await setContext(trx, hrAdminId, hrAdmin.email, `${today}T00:00:00Z`);
+    await trx('schaffe.workplaces').insert(Object.entries(WORKPLACES).map(([name, [latitude, longitude, legal_entity, address]]) => ({ name, latitude, longitude, legal_entity, address })));
+    await trx('schaffe.job_titles').insert(Object.entries({ ...JOB_TITLES, ...LEVEL_DESCRIPTIONS }).map(([name, description]) => ({ name, description })));
+    for (const [email, text] of Object.entries(JOB_DESCRIPTIONS))
+      await trx('schaffe.person_attributes').insert({ person_id: data.demo[email], attribute_key: 'job_description', value: JSON.stringify(text), valid_from: today });
+    for (const [code, purpose] of Object.entries(UNIT_PURPOSES)) await trx('schaffe.org_units').where({ code }).update({ purpose });
+
     growth = await seedGrowthTalks(trx, { today, demo: data.demo, hrAdmin: { id: hrAdminId, email: hrAdmin.email } });
     okrs = await seedOkrs(trx, { today, demo: data.demo });
-    bonusGoals = await seedBonusGoals(trx, { today, managerId: data.demo['manager@nordlicht.example']!, hrAdmin: { id: hrAdminId, email: hrAdmin.email } });
-    positions = await seedPositions(trx, { today, managerId: data.demo['manager@nordlicht.example']!, hrAdmin: { id: hrAdminId, email: hrAdmin.email } });
+    bonusGoals = await seedBonusGoals(trx, { today, managerId: data.demo['manager@blackforest-sensors.example']!, hrAdmin: { id: hrAdminId, email: hrAdmin.email } });
+    positions = await seedPositions(trx, { today, employeeId: data.demo['employee@blackforest-sensors.example']!, managerId: data.demo['manager@blackforest-sensors.example']!, hrAdmin: { id: hrAdminId, email: hrAdmin.email } });
     trainings = await seedTrainings(trx, { today, hrAdmin: { id: hrAdminId, email: hrAdmin.email } });
   });
   await knex.raw('analyze');
@@ -166,7 +174,7 @@ export async function seedMock(knex: Knex): Promise<void> {
     `select schaffe.person_status(start_date, end_date)::text as status, worker_type::text as type, count(*)::int as n
      from schaffe.people group by 1, 2 order by 1, 2`,
   )) as { rows: { status: string; type: string; n: number }[] };
-  console.log(`Seeded Nordlicht Group mock data in ${((Date.now() - started) / 1000).toFixed(1)}s (today = ${today}):`);
+  console.log(`Seeded Black Forest Sensors mock data in ${((Date.now() - started) / 1000).toFixed(1)}s (today = ${today}):`);
   console.log(`  ${Object.entries(stats).map(([k, v]) => `${k}=${v}`).join('  ')}`);
   console.log(`  by status/type: ${status.rows.map((r) => `${r.status}/${r.type}=${r.n}`).join('  ')}`);
   console.log(`  growth talks: ${Object.entries(growth).map(([k, v]) => `${k}=${v}`).join('  ')}`);

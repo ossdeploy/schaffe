@@ -6,7 +6,7 @@
 |---|---|---|
 | Employee | directory, open positions, own talks, OKRs, goals and trainings, what is shared with them | own talks and OKRs; acknowledges own goals |
 | Manager or unit lead | also talks, OKRs and goals of their reports (goals: direct reports only, line manager only), coverage of the levels below, trainings of everybody below them without scores, drafts of positions in their units | OKRs, goals of direct reports, talk series, drafts of positions |
-| HR | everything except private notes and private OKRs | directory, positions, trainings and their assignment (not the results), schedules of talks, maximum achievement of goals; not the contents of talks |
+| HR | everything except private notes and private OKRs | directory, positions, trainings and their assignment (not the results), schedules of talks, achievement range of goals; not the contents of talks |
 | Admin | no HR data | who has which role |
 | Service (local MCP server) | directory, metadata of talks, public OKRs, open positions, point-in-time state | nothing |
 

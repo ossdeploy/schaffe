@@ -33,13 +33,6 @@ export const ITEM_STATUS_META: Record<GrowthActionItemStatus, { label: string; c
   dropped: { label: 'Dropped', color: 'default' },
 };
 
-export const RELATION_LABEL: Record<GrowthTalkRelation, string> = {
-  person: 'Your talk',
-  host: 'You host',
-  manager: 'Your report',
-  hr: 'HR access',
-};
-
 /** Chart colours for talk outcomes per theme (validated for CVD separation; cancelled is deliberately neutral). */
 export const GROWTH_CHART = {
   light: { completed: '#059669', missed: '#f59e0b', cancelled: '#a1a1aa', scheduled: '#6366f1', overdue: '#e11d48', none: '#d4d4d8' },
@@ -97,18 +90,6 @@ export function relativeTalk(ts: string): string {
   if (n === 1) return `tomorrow ${fmtTime(ts)}`;
   if (n === -1) return 'yesterday';
   return n > 0 ? `in ${n} days` : `${-n} days ago`;
-}
-
-/** Countdown parts for the upcoming card. */
-export function countdown(ts: string, now = Date.now()): { value: string; unit: string; past: boolean } {
-  const ms = new Date(ts).getTime() - now;
-  const past = ms < 0;
-  const abs = Math.abs(ms);
-  const h = abs / 3_600_000;
-  if (h < 1) return { value: String(Math.max(1, Math.round(abs / 60_000))), unit: 'min', past };
-  if (h < 24) return { value: String(Math.round(h)), unit: Math.round(h) === 1 ? 'hour' : 'hours', past };
-  const d = Math.abs(dayDiff(ts));
-  return { value: String(d), unit: d === 1 ? 'day' : 'days', past };
 }
 
 /** Viewer's time zone abbreviation, e.g. "CET". */

@@ -7,11 +7,11 @@ const job: FeedJob = {
   worker_type: 'contractor',
   location: 'Berlin',
   country_code: 'DE',
-  description: 'First\nline ]]> <script>\u0000\n\nSecond',
+  description: 'First\nline ]]> <script>\u0000\n\n- **Second** [x](javascript:alert(1))',
   opened_on: '2026-12-01',
   job_url: 'https://www.example.com/jobs?a=1&b=2',
   contact_email: 'jobs@example.com',
-  company: 'Nordlicht',
+  company: 'Black Forest Sensors',
 };
 
 describe('renderJobFeed', () => {
@@ -19,7 +19,7 @@ describe('renderJobFeed', () => {
     const xml = renderJobFeed('linkedin', [job], '123');
     expect(xml).toContain('<title>R&amp;D &lt;Lead&gt;</title>');
     expect(xml).toContain('<applyUrl>https://www.example.com/jobs?a=1&amp;b=2</applyUrl>');
-    expect(xml).toContain('<description><![CDATA[<p>First<br>line ]]&gt; &lt;script&gt;</p><p>Second</p>]]></description>');
+    expect(xml).toContain('<description><![CDATA[<p>First<br />\nline ]]&gt; &lt;script&gt;</p>\n<ul>\n<li><strong>Second</strong> <a href="">x</a></li>\n</ul>]]></description>');
     expect(xml).toContain('<companyId>123</companyId>');
     expect(xml).toContain('<location>Berlin, DE</location>');
     expect(xml).toContain('<jobtype>CONTRACT</jobtype>');
