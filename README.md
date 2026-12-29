@@ -7,8 +7,10 @@
 </picture>
 </p>
 
-API-first HR tool for medium to large enterprises: people directory (employees + contractors), org units as a
-DAG, reporting lines (solid + dotted), generic person attributes and a transaction log of every change.
+**API-first HR tool for medium to large enterprises, built from the needs and experience of many years as a manager.**
+
+See who works where and who reports to whom, prepare growth talks, follow goals and OKRs, and look up what changed
+and when.
 
 The single source of truth for architecture and contracts is [`docs/00_implementation_plan.md`](docs/00_implementation_plan.md).
 
