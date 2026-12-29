@@ -64,6 +64,6 @@ export function useSaveJobTitle() {
       if (set.length) await rest('job_titles', { method: 'POST', params: { on_conflict: 'name' }, body: set, prefer: 'resolution=merge-duplicates' });
       for (const { name } of cleared) await rest('job_titles', { method: 'DELETE', params: { name: `eq.${name}` } });
     },
-    onSettled: () => Promise.all([qc.invalidateQueries({ queryKey: qk.jobTitles }), qc.invalidateQueries({ queryKey: qk.whoDoesWhat })]),
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.jobTitles }),
   });
 }

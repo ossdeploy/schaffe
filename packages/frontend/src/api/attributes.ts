@@ -28,6 +28,6 @@ export function useSaveJobDescription(personId: string) {
       if (id) await rest('person_attributes', { method: text ? 'PATCH' : 'DELETE', params: { id: `eq.${id}` }, body: text ? { value: text } : undefined });
       else if (text) await rest('person_attributes', { method: 'POST', body: { person_id: personId, attribute_key: 'job_description', value: text, valid_from: isoDate() } });
     },
-    onSettled: () => Promise.all([qc.invalidateQueries({ queryKey: qk.attributes.byPerson(personId) }), qc.invalidateQueries({ queryKey: qk.whoDoesWhat })]),
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.attributes.byPerson(personId) }),
   });
 }

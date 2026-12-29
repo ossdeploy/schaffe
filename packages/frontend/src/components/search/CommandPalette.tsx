@@ -1,4 +1,4 @@
-import { AimOutlined, ApartmentOutlined, EnvironmentOutlined, BgColorsOutlined, EnterOutlined, FieldTimeOutlined, HistoryOutlined, IdcardOutlined, LoadingOutlined, MessageOutlined, QuestionCircleOutlined, ReadOutlined, SearchOutlined, SolutionOutlined, TeamOutlined, TrophyOutlined, UserOutlined } from '@ant-design/icons';
+import { AimOutlined, ApartmentOutlined, EnvironmentOutlined, BgColorsOutlined, EnterOutlined, FieldTimeOutlined, HistoryOutlined, IdcardOutlined, LoadingOutlined, MessageOutlined, ReadOutlined, SearchOutlined, SolutionOutlined, TeamOutlined, TrophyOutlined, UserOutlined } from '@ant-design/icons';
 import { useNavigate } from '@tanstack/react-router';
 import { App, Modal } from 'antd';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -54,7 +54,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     };
     const actions: Item[] = [
       { id: 'a:people', group: 'Quick actions', title: 'Go to People', subtitle: 'Global directory', icon: <TeamOutlined />, run: go(() => void navigate({ to: '/people' })) },
-      { id: 'a:who', group: 'Quick actions', title: 'Who does what', subtitle: 'Find the right team or person for a question', icon: <QuestionCircleOutlined />, run: go(() => void navigate({ to: '/who-does-what' })) },
       { id: 'a:org', group: 'Quick actions', title: 'Go to Org units', subtitle: 'Graph and list', icon: <ApartmentOutlined />, run: go(() => void navigate({ to: '/org-units' })) },
       { id: 'a:locations', group: 'Quick actions', title: 'Go to locations', subtitle: 'Map, addresses, legal entities', icon: <EnvironmentOutlined />, run: go(() => void navigate({ to: '/locations' })) },
       { id: 'a:titles', feature: 'job_titles', group: 'Quick actions', title: 'Go to job titles', subtitle: 'What each job entails', icon: <IdcardOutlined />, run: go(() => void navigate({ to: '/job-titles' })) },

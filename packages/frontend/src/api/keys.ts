@@ -115,7 +115,6 @@ export const qk = {
   workplaces: ['workplaces'] as const,
   jobTitles: ['job-titles'] as const,
   careerLevels: ['career-levels'] as const,
-  whoDoesWhat: ['who-does-what'] as const,
   features: ['features'] as const,
   roleGrants: ['role-grants'] as const,
   search: (q: string) => ['search', q] as const,

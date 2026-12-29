@@ -8,7 +8,6 @@ import PersonPage from './app/people/[personId]/page';
 import OrgUnitsPage from './app/org-units/page';
 import LocationsPage from './app/locations/page';
 import OrgUnitPage from './app/org-units/[orgUnitId]/page';
-import WhoDoesWhatPage from './app/who-does-what/page';
 import JobTitlesPage from './app/job-titles/page';
 import GrowthTalksPage from './app/growth-talks/page';
 import GrowthTalkPage from './app/growth-talks/[talkId]/page';
@@ -29,7 +28,7 @@ import { useFeatures } from './api/features';
 import { RequireAuth } from './components/auth/RequireAuth';
 import Shell from './components/layout/Shell';
 import { NotFound } from './components/ui/states';
-import { validateChangesSearch, validateGoalsSearch, validateGrowthSearch, validateLoginSearch, validateOkrsSearch, validateJobTitlesSearch, validateOrgUnitSearch, validateOrgUnitsSearch, validatePeopleSearch, validatePersonSearch, validatePointInTimeSearch, validatePositionsSearch, validateSettingsSearch, validateTrainingsSearch, validateWhoDoesWhatSearch } from './lib/search-params';
+import { validateChangesSearch, validateGoalsSearch, validateGrowthSearch, validateLoginSearch, validateOkrsSearch, validateJobTitlesSearch, validateOrgUnitSearch, validateOrgUnitsSearch, validatePeopleSearch, validatePersonSearch, validatePointInTimeSearch, validatePositionsSearch, validateSettingsSearch, validateTrainingsSearch } from './lib/search-params';
 
 /** The page, unless HR has switched the feature off (/admin/settings). */
 const ifOn = (feature: FeatureKey, Page: ComponentType) =>
@@ -105,13 +104,6 @@ export const locationsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/locations',
   component: LocationsPage,
-});
-
-export const whoDoesWhatRoute = createRoute({
-  getParentRoute: () => appRoute,
-  path: '/who-does-what',
-  validateSearch: validateWhoDoesWhatSearch,
-  component: WhoDoesWhatPage,
 });
 
 export const jobTitlesRoute = createRoute({
@@ -236,7 +228,7 @@ const oldAdminRoutes = ([['/changes', '/admin/changes'], ['/point-in-time', '/ad
 const routeTree = rootRoute.addChildren([
   loginRoute,
   ...oldAdminRoutes,
-  appRoute.addChildren([indexRoute, peopleRoute, personRoute, orgUnitsRoute, orgUnitRoute, locationsRoute, whoDoesWhatRoute, jobTitlesRoute, growthTalksRoute, growthTalkRoute, changesRoute, accessRoute, rbacRoute, settingsRoute, goalsRoute, oldOkrRoute, okrsRoute, okrRoute, positionsRoute, positionRoute, trainingsRoute, trainingRoute, pointInTimeRoute]),
+  appRoute.addChildren([indexRoute, peopleRoute, personRoute, orgUnitsRoute, orgUnitRoute, locationsRoute, jobTitlesRoute, growthTalksRoute, growthTalkRoute, changesRoute, accessRoute, rbacRoute, settingsRoute, goalsRoute, oldOkrRoute, okrsRoute, okrRoute, positionsRoute, positionRoute, trainingsRoute, trainingRoute, pointInTimeRoute]),
 ]);
 
 export const router = createRouter({

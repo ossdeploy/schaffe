@@ -2434,11 +2434,3 @@ a.k-level:hover {
   background: none;
   color: var(--k-text-3) !important;
 }
-.k-who {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
-}
-.k-md + .k-who {
-  margin-top: 12px;
-}

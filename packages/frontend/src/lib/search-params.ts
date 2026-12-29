@@ -292,9 +292,8 @@ export interface OrgUnitSearch {
 export const validateOrgUnitSearch = (raw: Record<string, unknown>): OrgUnitSearch =>
   raw.tab === 'people' || raw.tab === 'statistics' || raw.tab === 'history' ? { tab: raw.tab } : {};
 
-/** `/job-titles` and `/who-does-what` search params. */
+/** `/job-titles` search params. */
 export function validateJobTitlesSearch(raw: Record<string, unknown>): { q?: string } {
   const q = str(raw.q);
   return q ? { q } : {};
 }
-export const validateWhoDoesWhatSearch = validateJobTitlesSearch;

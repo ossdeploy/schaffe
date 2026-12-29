@@ -1,4 +1,4 @@
-import { AimOutlined, ApartmentOutlined, EnvironmentOutlined, FieldTimeOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, MessageOutlined, QuestionCircleOutlined, ReadOutlined, SafetyCertificateOutlined, SettingOutlined, SolutionOutlined, TeamOutlined, TrophyOutlined } from '@ant-design/icons';
+import { AimOutlined, ApartmentOutlined, EnvironmentOutlined, FieldTimeOutlined, HistoryOutlined, IdcardOutlined, KeyOutlined, MessageOutlined, ReadOutlined, SafetyCertificateOutlined, SettingOutlined, SolutionOutlined, TeamOutlined, TrophyOutlined } from '@ant-design/icons';
 import type { FeatureKey } from '@schaffe/shared';
 import type { ReactNode } from 'react';
 
@@ -6,7 +6,7 @@ export interface NavItem {
   key: string;
   label: string;
   icon: ReactNode;
-  to: '/people' | '/who-does-what' | '/org-units' | '/locations' | '/job-titles' | '/growth-talks' | '/admin/changes' | '/okrs' | '/goals' | '/positions' | '/trainings' | '/admin/point-in-time' | '/admin/access' | '/admin/rbac' | '/admin/settings';
+  to: '/people' | '/org-units' | '/locations' | '/job-titles' | '/growth-talks' | '/admin/changes' | '/okrs' | '/goals' | '/positions' | '/trainings' | '/admin/point-in-time' | '/admin/access' | '/admin/rbac' | '/admin/settings';
   /** shown only while this feature is switched on */
   feature?: FeatureKey;
   /** shown to HR only */
@@ -18,7 +18,6 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { key: '/people', label: 'People', icon: <TeamOutlined />, to: '/people', group: 'Directory' },
-  { key: '/who-does-what', label: 'Who does what', icon: <QuestionCircleOutlined />, to: '/who-does-what', group: 'Directory' },
   { key: '/org-units', label: 'Org units', icon: <ApartmentOutlined />, to: '/org-units', group: 'Directory' },
   { key: '/locations', label: 'Locations', icon: <EnvironmentOutlined />, to: '/locations', group: 'Directory' },
   { key: '/job-titles', label: 'Job titles', icon: <IdcardOutlined />, to: '/job-titles', group: 'Directory', feature: 'job_titles' },
