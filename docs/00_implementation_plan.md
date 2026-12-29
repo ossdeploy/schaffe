@@ -332,7 +332,7 @@ Ant Design 6, light + dark theme toggle, echarts for all charts. Routes:
 - `/org-units/$orgUnitId` — details, parents (multiple), children, lead, members table,
   sub-graph, headcount chart, history.
 - Ctrl+K / Cmd+K command palette (global) using `api.search` RPC + quick navigation.
-- Sidebar nav: Directory (People, Org units, Open positions, Change log, Point in time for HR), Development (Growth talks,
+- Sidebar nav: Directory (People, Org units, Open positions, Change log, Point in time and Retention for HR), Development (Growth talks,
   OKRs, Goals), Administration (Access, admins only).
 - `/changes` (change log): global `api.change_log` timeline (the `ChangeHistory` component with `showSubject`: each
   entry names its person / unit; transactions are split per subject), area filter `?area=people|org|growth|okrs|goals|positions`
@@ -749,3 +749,18 @@ Not in scope: calculation of the payment, locking after payout, reminders, an MC
 
 Migration `20260801000001_rename_okrs_weights.ts`; breaking for API clients (`/api/rest/goals` is gone). `goal_period` is shared by both and keeps its
 name. The change log is append-only: older entries keep `goals`, `goal_key_results`, `goal_shares` and `goal_id`, so readers must accept both.
+
+## 17. Retention and erasure
+
+Requirements: `specs/04-retention-and-erasure.md`. Migration `20261101000001_retention_and_erasure.ts`.
+
+- `retention_periods(kind, months)`: `people|growth_talks|okrs|bonus_goals`, null = keep (the default). Counted from the last day, `people` from the
+  end of that year. HR sets `months`; a change takes effect after one day.
+- The backend runs `schaffe.retention_due()` and `schaffe.apply_retention(kind, person_id)` with the session cleanup (every 15 minutes), one transaction per
+  person and kind. `retention_runs(run_on, kind, people, deleted_rows)` counts.
+- `rpc/request_erasure(person_id)`, then `rpc/erase_person(person_id)` by another HR user (same user → 42501). `erasure_requests` keeps both users
+  and the pseudonym; HR deletes an open request to withdraw it.
+- `schaffe.erase_person()` replaces the row in `people` by an anonymous one with a new id, moves memberships, reporting lines and hosted talks to it, deletes the
+  rest by cascade and rewrites the change log. **A new table that refers to people** is erased by `on delete cascade`; its texts in the
+  log are erased if the entries have the person as subject, which `audit.log_change()` decides.
+- `/retention` (HR): open requests, periods, runs. "Request erasure" is on the page of a person who has left.

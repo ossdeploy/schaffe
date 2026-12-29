@@ -7,13 +7,15 @@ import {
   StarFilled,
 } from '@ant-design/icons';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Card, Col, Descriptions, Row, Segmented, Skeleton, Table, Tag, Tooltip } from 'antd';
+import { App, Button, Card, Col, Descriptions, Popconfirm, Row, Segmented, Skeleton, Table, Tag, Tooltip } from 'antd';
 import { useMemo, useState } from 'react';
 import type { ManagementChainEntry, Membership, Person, PersonAttribute, ReportingLine } from '@schaffe/shared';
 import { usePersonAttributes } from '@/api/attributes';
 import { usePersonHistory } from '@/api/changeLog';
 import { usePersonMemberships } from '@/api/memberships';
 import { usePerson } from '@/api/people';
+import { useMe } from '@/api/auth';
+import { useErasureRequests, useRequestErasure } from '@/api/retention';
 import { useManagementChain, useManagers, useReports } from '@/api/reporting';
 import { LayeredGraph, type GraphEdge, type GraphNode } from '@/components/charts/LayeredGraph';
 import { OkrsProfileCard } from '@/components/okrs/OkrsProfileCard';
@@ -57,6 +59,28 @@ export default function PersonPage() {
   if (person.isError) return <QueryError error={person.error} onRetry={() => void person.refetch()} />;
   if (!person.data) return <NotFound what="Person" />;
   return <Profile key={personId} p={person.data} />;
+}
+
+/** HR asks for the erasure here; a second person approves it on /retention. */
+function RequestErasure({ p }: { p: Person }) {
+  const isHr = useMe().data?.role === 'schaffe_hr';
+  const requests = useErasureRequests(isHr);
+  const request = useRequestErasure();
+  const { message } = App.useApp();
+  if (!isHr) return null;
+  if (requests.data?.some((r) => r.person_id === p.id)) return <Link to="/retention">Erasure requested</Link>;
+  return (
+    <Popconfirm
+      title={`Request the erasure of ${p.display_name}?`}
+      description="Another person from HR must approve it."
+      okText="Request"
+      onConfirm={() => request.mutate(p.id, { onSuccess: () => void message.success('Erasure requested'), onError: (e) => void message.error(e.message) })}
+    >
+      <Button danger loading={request.isPending}>
+        Request erasure
+      </Button>
+    </Popconfirm>
+  );
 }
 
 function Profile({ p }: { p: Person }) {
@@ -133,6 +157,7 @@ function Profile({ p }: { p: Person }) {
               )}
             </div>
           </div>
+          {p.status === 'left' && !p.email.endsWith('@erased.invalid') && <RequestErasure p={p} />}
         </div>
       </Card>
 

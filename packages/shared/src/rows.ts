@@ -195,6 +195,39 @@ export const personAttributeSchema = z.object({
 });
 export type PersonAttribute = z.infer<typeof personAttributeSchema>;
 
+// ─── retention ─────────────────────────────────────────────────────────
+
+/** Row of `api.retention_periods`; `months: null` = keep. */
+export const retentionPeriodSchema = z.object({
+  kind: z.enum(['people', 'growth_talks', 'okrs', 'bonus_goals']),
+  months: z.number().int().nullable(),
+  updated_at: isoDateTimeSchema,
+});
+export type RetentionPeriod = z.infer<typeof retentionPeriodSchema>;
+
+/** Row of `api.retention_runs`. */
+export const retentionRunSchema = z.object({
+  id: uuidSchema,
+  run_on: isoDateSchema,
+  kind: retentionPeriodSchema.shape.kind,
+  people: z.number().int(),
+  deleted_rows: z.number().int(),
+});
+export type RetentionRun = z.infer<typeof retentionRunSchema>;
+
+/** Row of `api.erasure_requests`; after the erasure `person_id` is a pseudonym. */
+export const erasureRequestSchema = z.object({
+  id: uuidSchema,
+  person_id: uuidSchema,
+  requested_by: z.string(),
+  approved_by: z.string().nullable(),
+  erased_at: isoDateTimeSchema.nullable(),
+  created_at: isoDateTimeSchema,
+  person_name: z.string().nullable(),
+  is_mine: z.boolean(),
+});
+export type ErasureRequest = z.infer<typeof erasureRequestSchema>;
+
 // ─── change log ────────────────────────────────────────────────────────
 
 /** Row of `api.change_log` (read-only view over `audit.change_log`). */

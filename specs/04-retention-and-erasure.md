@@ -22,21 +22,24 @@ Proposal for Germany. Each period must be confirmed by the employer. Periods for
 
 | Id | Requirement | Status |
 |---|---|---|
-| RET-1 | Periods can be set per kind of data | Open |
-| RET-2 | A scheduled run deletes what is due and records how much, without personal data | Open |
-| RET-3 | HR can erase one person completely after a check by a second person | Open: `DELETE /api/rest/people` removes the person and dependent rows, but not the traces in the change log |
-| RET-4 | Erasure covers the change log | Open. Checked on 2026-12-28: after deleting a demo employee, the log still had 9 entries with the e-mail address, the deletion itself among them |
-| RET-5 | A legal hold stops the deletion for one person | Open |
+| RET-1 | Periods can be set per kind of data | Done: page "Retention" (HR), separately for master data, growth talks and notes, personal OKRs, goals. **No period is set at first, and nothing is deleted until HR sets one**. Periods of sessions, server log and backups are settings of the installation |
+| RET-2 | A scheduled run deletes what is due and records how much, without personal data | Done: the backend checks every 15 minutes; `retention_runs` has the number of people and records per day and kind. A changed period takes effect after one day |
+| RET-3 | HR can erase one person completely after a check by a second person | Done: requested on the page of the person, approved on the page "Retention" by another HR user; only after the last day. `DELETE /api/rest/people` still exists for wrong entries, needs no second person and leaves the traces in the change log; `rpc/request_erasure` accepts the id of a deleted person too |
+| RET-4 | Erasure covers the change log | Done: test "erases a person after a second check, everywhere". Limit: names in free text about others, e.g. in the talk notes of a colleague, are not found |
+| RET-5 | A legal hold stops the deletion for one person | Open. Until then, do not set a period while there is a dispute with somebody it would reach |
 | RET-6 | After a restore, erasures made since the backup are repeated | Open: needs a list of erased ids outside the backup |
 
-## 3. Design for RET-3 and RET-4
+## 3. How erasure works (RET-3, RET-4)
 
 The log must be append-only (AUD-4) and must forget people. Both work together if erasure is the one permitted exception:
 
-1. A database function `erase_person(id)`, for HR only, is the only way around the append-only trigger.
+Migration `20261101000001_retention_and_erasure.ts`; test `packages/backend/test/integration/retention.test.ts`.
+
+1. A database function `erase_person(id)`, for HR only, and the scheduled run are the only ways around the append-only trigger.
 2. It replaces personal fields in `old_data` and `new_data` of all entries about the person, and e-mail address and id where the person was the
    actor, with a random pseudonym. Table, time, operation and unit stay, so head counts and point-in-time figures remain correct.
 3. Texts of talks, notes and goals are removed entirely.
 4. One new entry records the time, the acting HR user and the pseudonym, not the name.
-
-Until this exists, deletion requests must be handled by the operator directly in the database, and documented.
+5. The person stays in the directory as "Erased person" under the pseudonym, with worker type, first and last day, units and reporting
+   lines. Without this row, head counts would change and the growth talks of colleagues whose host the person was would be deleted.
+   In a small unit these dates can still point to a person: whether that is acceptable is for the data protection officer to decide.

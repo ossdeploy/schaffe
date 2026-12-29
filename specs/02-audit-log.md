@@ -23,14 +23,14 @@ Table `audit.change_log`, one row per changed row, written by a database trigger
 | AUD-1 | Every insert, update and delete of HR data must be logged, whichever way it is made (app, API, direct SQL) | Done: trigger on every table in `schaffe` and on the role grants |
 | AUD-2 | A change and its log entry succeed or fail together | Done: same transaction |
 | AUD-3 | The entry names the person who acted; users cannot forge it | Done for the app and the API: taken from the token the backend signs. Direct database sessions are covered by AUD-5 |
-| AUD-4 | Entries cannot be changed or deleted through the app or the API | Done: no rights, and a trigger rejects `UPDATE`, `DELETE` and `TRUNCATE` |
+| AUD-4 | Entries cannot be changed or deleted through the app or the API | Done: no rights, and a trigger rejects `UPDATE`, `DELETE` and `TRUNCATE`. Only exception: erasure, see RET-4 |
 | AUD-5 | Manipulation by administrators of the database must be prevented or at least noticed | Open: the owner of the database, which is also the account of the backend, can switch the trigger off, and direct database sessions can set the time of an entry (used by the demo data). Proposal: separate owner for `audit`, and a daily hash of the new entries stored outside the installation |
 | AUD-6 | Changes of access rights are logged | Partial: role grants made in Schaffe are. Group changes are logged by the identity provider |
 | AUD-7 | Reading and exporting sensitive data should be logged | Open: the server log has the addresses of requests, without the user, and is no audit log |
 | AUD-8 | Private notes never appear in plain text | Done: the log stores `{"redacted": true}` |
 | AUD-9 | The log follows the visibility of the data itself | Partial: yes for OKRs, goals, positions, private notes. No for the directory (ACC-3) and for unshared talk preparation (ACC-4) |
 | AUD-10 | The log is not used to monitor the behaviour or performance of employees | Operator: settle it in the works agreement (EMP-1) |
-| AUD-11 | Log entries are deleted when their retention period ends | Open, see RET-4 |
+| AUD-11 | Log entries are deleted when their retention period ends | Done: personal content is removed together with the data it describes, see RET-2 and RET-4; the entries stay without it |
 | AUD-12 | The clock of the server is synchronised | Operator |
 
 ## 3. Queries

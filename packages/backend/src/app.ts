@@ -6,6 +6,7 @@ import type { AppContext } from './context.js';
 import type { Env } from './env.js';
 import { Authenticator } from './lib/auth.js';
 import { OidcService } from './lib/oidc.js';
+import { applyRetention } from './lib/retention.js';
 import { createKnex, SessionStore } from './lib/sessions.js';
 import { frontendPlugin, isPageRequest } from './plugins/frontend.js';
 import { DOCS_PREFIX, openApiPlugin } from './plugins/openapi.js';
@@ -51,7 +52,7 @@ export interface BuildAppOptions {
   db?: Knex;
   /** override the MCP handler (tests); `null` disables /mcp; default: dynamic import of @schaffe/mcp/http */
   mcpHandler?: McpHttpHandler | null;
-  /** interval of the expired-session cleanup (ms, 0 disables) */
+  /** interval of the cleanup of expired sessions and of data past its retention period (ms, 0 = only at startup) */
   sessionCleanupIntervalMs?: number;
   logger?: FastifyServerOptions['logger'];
 }
@@ -100,13 +101,18 @@ export async function buildApp(env: Env, opts: BuildAppOptions = {}): Promise<Fa
   await app.register(restProxyRoutes, { ctx });
   if (mcpHandler) await app.register(mcpRoutes, { ctx, handler: mcpHandler });
 
-  // expired sessions: once at startup, then periodically
+  // expired sessions and data past its retention period: once at startup, then periodically
   const cleanup = async () => {
     try {
       const removed = await sessions.cleanupExpired();
       if (removed > 0) app.log.info({ removed }, 'expired sessions removed');
     } catch (err) {
       app.log.warn({ err: err instanceof Error ? err.message : String(err) }, 'session cleanup failed');
+    }
+    try {
+      await applyRetention(db, app.log);
+    } catch (err) {
+      app.log.error({ code: (err as { code?: string }).code }, 'retention run failed');
     }
   };
   const intervalMs = opts.sessionCleanupIntervalMs ?? 15 * 60_000;

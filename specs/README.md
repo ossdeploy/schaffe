@@ -26,17 +26,17 @@ Each requirement has an id and a status:
 ## To do
 
 Done in the night of 2026-12-27: point-in-time query (PIT-1 to PIT-7), specifications.
+Done on 2026-12-29: retention periods and erasure (RET-1 to RET-4).
 
-Open, most urgent first. Items 1 to 4 should be settled before real employee data is loaded.
+Open, most urgent first. Items 1, 3 and 4 should be settled before real employee data is loaded.
 
 | # | Item | Requirement |
 |---|---|---|
 | 1 | Hide leaving reasons, security clearance, employment level and the directory change log from ordinary employees | ACC-3 |
-| 2 | Erase or pseudonymise a person, the change log included | RET-3, RET-4 |
 | 3 | Hide growth talk preparation in the change log until it is shared | ACC-4 |
 | 4 | Continuous database archiving, so that a failure loses minutes instead of everything since the last backup | BAK-3 |
 | 5 | Export of all data about one person | DSR-1, DSR-4 |
-| 6 | Retention periods as a setting, with a scheduled deletion run | RET-1, RET-2 |
+| 6 | Legal hold, and repeating erasures after a restore | RET-5, RET-6 |
 | 7 | Log of who read or exported sensitive data | AUD-7 |
 | 8 | Protect the change log against the database owner | AUD-5 |
 | 9 | Restriction of processing for one person | DSR-5 |

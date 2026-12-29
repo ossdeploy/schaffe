@@ -46,7 +46,7 @@ Requests must be answered within one month (Art. 12(3)).
 |---|---|---|
 | DSR-1 | Access (Art. 15): a copy of all data about the person | Partial: profile, history, goals and talks can be viewed and queried one by one; no combined export. Private notes of a host are readable by the host only and must be asked for there |
 | DSR-2 | Rectification (Art. 16) | Done through HR (`/api/rest/people` and others). The change log keeps the wrong value, which is its purpose |
-| DSR-3 | Erasure (Art. 17) | Open, see [04](04-retention-and-erasure.md) |
+| DSR-3 | Erasure (Art. 17) | Done for people who have left, see [04](04-retention-and-erasure.md) |
 | DSR-4 | Portability (Art. 20): machine-readable copy of data the person provided | Partial: JSON through the API; no combined export |
 | DSR-5 | Restriction (Art. 18): keep the data, but stop using it | Open |
 | DSR-6 | Objection (Art. 21) | Operator |

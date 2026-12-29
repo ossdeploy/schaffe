@@ -89,6 +89,9 @@ export const AUDITED_TABLES = [
   'bonus_goal_limits',
   'positions',
   'role_grants',
+  'retention_periods',
+  'retention_runs',
+  'erasure_requests',
 ] as const;
 export const auditedTableSchema = z.enum(AUDITED_TABLES);
 export type AuditedTable = z.infer<typeof auditedTableSchema>;

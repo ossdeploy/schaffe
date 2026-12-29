@@ -89,6 +89,12 @@ export const qk = {
     detail: (id: string) => ['positions', 'detail', id] as const,
     history: (id: string) => ['positions', 'history', id] as const,
   },
+  retention: {
+    all: ['retention'] as const,
+    periods: ['retention', 'periods'] as const,
+    runs: ['retention', 'runs'] as const,
+    requests: ['retention', 'requests'] as const,
+  },
   roleGrants: ['role-grants'] as const,
   search: (q: string) => ['search', q] as const,
 };

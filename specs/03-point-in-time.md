@@ -40,8 +40,8 @@ memberships has one row for each; `is_primary` marks the main one.
 
 ## 4. Conflict with erasure
 
-Erasing a person must also remove them from past states. After that, point-in-time answers should show the position as "erased
-person" so that head counts stay correct. See RET-4.
+Erasing a person also removes them from past states. Point-in-time answers then show "Erased person" in the same unit, so head
+counts stay correct. See RET-4.
 
 ## 5. Acceptance
 
