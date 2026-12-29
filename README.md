@@ -1,5 +1,18 @@
 # Schaffe
 
+**API-first HR tool for medium to large enterprises, built from the needs and experience of many years as a manager.**
+
+
+
+Find employees and their roles (people directory)
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/people-dark.png">
+  <img width="640" src="docs/screenshots/people.png" alt="Schaffe showing the people directory of a fictional company">
+</picture>
+</p>
+
+Find organizational units and their relationships (org units graph)
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/org-units-graph-dark.png">
@@ -7,12 +20,6 @@
 </picture>
 </p>
 
-**API-first HR tool for medium to large enterprises, built from the needs and experience of many years as a manager.**
-
-See who works where and who reports to whom, prepare growth talks, follow goals and OKRs, and look up what changed
-and when.
-
-The single source of truth for architecture and contracts is [`docs/00_implementation_plan.md`](docs/00_implementation_plan.md).
 
 ## Quickstart
 
