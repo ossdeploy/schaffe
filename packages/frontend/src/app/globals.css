@@ -266,6 +266,9 @@ body {
   padding: 10px 0;
 }
 .k-sider-org {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--k-text-3);
   font-size: 12px;
 }

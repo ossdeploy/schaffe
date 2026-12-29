@@ -16,6 +16,7 @@
     "mock:db": "pnpm with-mock pnpm local:setup && pnpm with-mock pnpm with-env:root pnpm --filter @schaffe/db mock",
     "mock:courses": "pnpm with-mock pnpm --filter @schaffe/backend mock:courses",
     "with-mock": "scripts/with-mock.sh",
+    "screenshots": "scripts/screenshots.sh",
     "build": "pnpm -r --if-present build",
     "commit": "node scripts/commit.mjs",
     "release:prepare": "scripts/prepare-release.sh",

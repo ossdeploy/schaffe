@@ -2,8 +2,10 @@
 # Runs a command against the mock stack (containers, database and ports of its own) instead of the one of `pnpm dev`:
 #   pnpm with-mock pnpm local:postgres:psql
 # Variables set here win over the credentials files, which still provide the secrets.
-export SCHAFFE_STACK=schaffe-mock SCHAFFE_DB=schaffe_mock
-export SCHAFFE_POSTGRES_PORT=6751 SCHAFFE_POSTGREST_PORT=6752 PORT=6753 SCHAFFE_FRONTEND_PORT=6755
+# One more stack beside it, for example to run tests without touching the demo: SCHAFFE_STACK=schaffe-checks SCHAFFE_PORTS=679
+p=${SCHAFFE_PORTS:-675}
+export SCHAFFE_STACK="${SCHAFFE_STACK:-schaffe-mock}" SCHAFFE_DB=schaffe_mock
+export SCHAFFE_POSTGRES_PORT="${p}1" SCHAFFE_POSTGREST_PORT="${p}2" PORT="${p}3" SCHAFFE_FRONTEND_PORT="${p}5"
 export DATABASE_URL="postgres://schaffe:schaffe@localhost:$SCHAFFE_POSTGRES_PORT/$SCHAFFE_DB"
 export POSTGREST_URL="http://localhost:$SCHAFFE_POSTGREST_PORT"
 export SCHAFFE_POSTGREST_URL="http://127.0.0.1:$SCHAFFE_POSTGREST_PORT"

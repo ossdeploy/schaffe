@@ -1,0 +1,15 @@
+# For scripts/screenshots.sh: Postgres believes it is always the same day, so that the demo data and the pictures stay the same.
+services:
+  postgres:
+    image: schaffe-postgres-fixed-day
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM postgres:18-alpine
+        RUN apk add --no-cache libfaketime
+    environment:
+      LD_PRELOAD: /usr/lib/faketime/libfaketime.so.1
+      FAKETIME: "@${SCREENSHOT_DAY:?} 09:00:00"
+      FAKETIME_DONT_FAKE_MONOTONIC: "1"
+      # its shared memory does not survive the forks of Postgres
+      FAKETIME_DISABLE_SHM: "1"

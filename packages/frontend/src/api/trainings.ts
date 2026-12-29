@@ -18,7 +18,7 @@ export function useTrainingRights() {
 export function useMyTrainings(personId: string | null) {
   return useQuery({
     queryKey: qk.trainings.mine(personId ?? ''),
-    queryFn: ({ signal }) => restAll<TrainingRecord>('training_records', { person_id: `eq.${personId}`, order: 'completed_on.desc.nullsfirst,due_on,id' }, signal),
+    queryFn: ({ signal }) => restAll<TrainingRecord>('training_records', { person_id: `eq.${personId}`, order: 'completed_on.desc.nullsfirst,due_on,training_title,id' }, signal),
     enabled: Boolean(personId),
     refetchOnMount: 'always', // just back from a course
   });
@@ -63,7 +63,7 @@ async function recordParams(f: TrainingRecordFilter): Promise<Record<string, Res
     primary_org_unit_id: f.unit && inList((await fetchDescendants(f.unit)).map((u) => u.id)),
     person_name: f.q && `ilike.*${f.q}*`,
     person_id: f.except && `neq.${f.except}`,
-    order: 'due_on,person_name,id',
+    order: 'due_on,person_name,training_title,id',
   };
 }
 

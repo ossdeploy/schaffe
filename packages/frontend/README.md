@@ -8,7 +8,7 @@ pnpm --filter @schaffe/frontend dev         # http://localhost:6744, proxies /ap
 pnpm --filter @schaffe/frontend typecheck
 pnpm --filter @schaffe/frontend lint
 pnpm --filter @schaffe/frontend build       # → dist/
-pnpm --filter @schaffe/frontend screenshots # Playwright → docs/screenshots/ (needs a running `pnpm mock`)
+pnpm screenshots                             # Playwright → docs/screenshots/, on a demo company of its own (ONLY=people,goals)
 ```
 
 ## Dev without the backend: `SCHAFFE_DEV_DIRECT=1`
@@ -38,8 +38,7 @@ What it does (dev server only, `dev/direct.ts`, never in a build):
 index.html                  theme bootstrap (no flash), mounts src/main.tsx
 vite.config.ts              port 6744 (SCHAFFE_FRONTEND_PORT), proxy, dev-direct switch, manual chunks (antd / echarts)
 dev/direct.ts               SCHAFFE_DEV_DIRECT=1 proxy + auth stubs
-scripts/screenshots.mjs     Playwright screenshots (BASE_URL, OUT_DIR, LOGIN_EMAIL, PERSON_EMAIL, UNIT_CODE, ONLY,
-                            EMPLOYEE_EMAIL / MANAGER_EMAIL / HR_EMAIL for the growth talk shots) — read-only
+scripts/screenshots.mjs     list of the pictures and how they are taken; started by scripts/screenshots.sh in the repo root
 src/
   main.tsx                  QueryProvider → ThemeProvider → ErrorBoundary → RouterProvider
   router.tsx                code-based TanStack Router (like the ossdeploy_com reference)

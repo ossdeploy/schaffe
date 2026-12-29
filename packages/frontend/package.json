@@ -12,8 +12,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "lint": "eslint src dev vite.config.ts scripts",
-    "test": "node --test scripts/*.test.mjs",
-    "screenshots": "node scripts/screenshots.mjs"
+    "test": "node --test scripts/*.test.mjs"
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",

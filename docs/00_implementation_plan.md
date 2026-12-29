@@ -358,7 +358,7 @@ Ant Design 6, light + dark theme toggle, echarts for all charts. Routes:
   max 30 each); the full management chain is the breadcrumb above it.
 - Dev without backend: `SCHAFFE_DEV_DIRECT=1` (`pnpm --filter @schaffe/frontend dev:direct`) proxies `/api/rest` to
   PostgREST with a `schaffe_hr` token from `pnpm local:jwt` and stubs the auth endpoints.
-- Screenshots: `pnpm --filter @schaffe/frontend screenshots` (Playwright, dev server must run) → `docs/screenshots/`.
+- Screenshots: `pnpm screenshots` (Playwright, on a demo company of its own with a fixed day) → `docs/screenshots/`.
 - Growth talks UI (milestone 2): `/growth-talks` (`?tab=my|team|org`) and `/growth-talks/$talkId`; editability derived from
   `my_relation`; per-section autosave via `rpc/set_growth_talk_section` (debounced, never overwrites the other party);
   content read-only once the talk is no longer `scheduled`; "My team" = coverage rows with a non-null `depth`; org stats
