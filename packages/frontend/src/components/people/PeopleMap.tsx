@@ -10,9 +10,14 @@ import { CHART } from '@/lib/colors';
 import { fmtNumber } from '@/lib/format';
 import { useWorkplaces } from '@/api/workplaces';
 import { isRemote } from '@/lib/coordinates';
+import { labelSides } from '@/lib/label-sides';
 import { mapExtent, type GeoBox } from '@/lib/map-extent';
 
 const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
+
+const HEIGHT = 420;
+/** How much echarts narrows a degree of longitude, its default for maps. */
+const ASPECT = 0.75;
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -37,14 +42,17 @@ export function PeopleMap({ filters }: { filters: PeopleFilters }) {
     const shown = people.data.countries.filter((c) => world.data.has(c.country));
     const max = Math.max(1, ...shown.map((c) => c.count));
     const located = new Map((workplaces.data ?? []).filter((w) => w.latitude !== null).map((w) => [w.name, w]));
-    const points = people.data.locations.flatMap(([name, count]) => {
-      const w = located.get(name);
-      return w?.latitude != null && w.longitude !== null ? [{ name, value: [w.longitude, w.latitude, count] }] : [];
-    });
-    const maxPoint = Math.max(1, ...points.map((x) => x.value[2]!));
+    const points = people.data.locations
+      .flatMap(([name, count]) => {
+        const w = located.get(name);
+        return w?.latitude != null && w.longitude !== null ? [{ name, value: [w.longitude, w.latitude, count] as const }] : [];
+      })
+      .sort((a, b) => b.value[2] - a.value[2]);
     // remote people alone do not widen the map
     const offices = shown.filter((c) => c.locations.some(([l]) => located.has(l)));
     const extent = mapExtent((offices.length ? offices : shown).map((c) => world.data.get(c.country)!));
+    const scale = HEIGHT / (extent ? extent[3] - extent[1] : 140);
+    const sides = labelSides(points.map(({ name, value: [lon, lat, n] }) => ({ x: lon * scale * ASPECT, y: -lat * scale, text: `${name}  ${fmtNumber(n)}` })));
     return {
       tooltip: {
         backgroundColor: p.bgElevated,
@@ -72,32 +80,35 @@ export function PeopleMap({ filters }: { filters: PeopleFilters }) {
         label: { show: false },
         itemStyle: { areaColor: p.border, borderColor: p.bgContainer },
         emphasis: { disabled: true },
+        // square root, so that small offices stay visible next to the headquarters
+        regions: shown.map((c) => ({
+          name: c.country,
+          itemStyle: { areaColor: CHART.employees, opacity: 0.12 + 0.2 * Math.sqrt(c.count / max) },
+        })),
       },
       series: [
         {
           type: 'map',
           map: 'world',
           geoIndex: 0,
-          data: shown.map((c) => {
-            // square root, so that small offices stay visible next to the headquarters
-            const opacity = 0.3 + 0.7 * Math.sqrt(c.count / max);
-            const alpha = Math.round(opacity * 255).toString(16);
-            return {
-              name: c.country,
-              value: c.count,
-              itemStyle: { areaColor: `${CHART.employees}${alpha}` },
-              // the points show their own numbers
-              label: { show: !c.locations.some(([l]) => located.has(l)), formatter: fmtNumber(c.count), color: opacity > 0.6 ? '#fff' : p.text, fontWeight: 600 },
-            };
-          }),
+          data: shown.map((c) => ({ name: c.country, value: c.count })), // for the tooltip
         },
         {
           type: 'scatter',
           coordinateSystem: 'geo',
-          data: points,
-          symbolSize: (v: number[]) => 16 + 22 * Math.sqrt(v[2]! / maxPoint),
-          itemStyle: { color: CHART.employees, borderColor: p.bgContainer, borderWidth: 1.5 },
-          label: { show: true, formatter: ({ value }: { value: number[] }) => fmtNumber(value[2]), color: '#fff', fontSize: 11, fontWeight: 600 },
+          data: points.map((x, i) => ({ ...x, label: { position: sides[i] } })),
+          symbolSize: 10,
+          itemStyle: { color: CHART.employees, borderColor: '#fff', borderWidth: 1.5 },
+          label: {
+            show: true,
+            distance: 5,
+            formatter: ({ name, value }: { name: string; value: number[] }) => `{name|${name}}  {count|${fmtNumber(value[2])}}`,
+            rich: {
+              name: { color: p.text, fontSize: 12, fontWeight: 600, textBorderColor: p.bgContainer, textBorderWidth: 3 },
+              count: { color: p.textSecondary, fontSize: 12, textBorderColor: p.bgContainer, textBorderWidth: 3 },
+            },
+          },
+          labelLayout: { hideOverlap: true },
         },
       ],
     };
@@ -113,9 +124,9 @@ export function PeopleMap({ filters }: { filters: PeopleFilters }) {
   const summary = shown.map((c) => `${countryNames.of(c.country) ?? c.country} ${c.count}`).join(', ');
   return (
     <>
-      <EChart option={option} height={420} ariaLabel={`People per country: ${summary || 'none'}`} />
+      <EChart option={option} height={HEIGHT} ariaLabel={`People per country: ${summary || 'none'}`} />
       <span className="k-muted">
-        Points are workplaces, the colour of a country counts everyone there. Scroll to zoom.{remote > 0 && ` Remote: ${fmtNumber(remote)}.`}
+        Dots are workplaces, a stronger colour means more people in that country. Scroll to zoom.{remote > 0 && ` Remote: ${fmtNumber(remote)}.`}
         {missing > 0 && ` Not on the map: ${fmtNumber(missing)} without a known country.`}
       </span>
     </>

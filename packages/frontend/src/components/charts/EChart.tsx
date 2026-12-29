@@ -6,11 +6,12 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import * as echarts from 'echarts/core';
 import { BarChart, GraphChart, LineChart, MapChart, ScatterChart } from 'echarts/charts';
 import { AxisPointerComponent, DataZoomComponent, GeoComponent, GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
+import { LabelLayout } from 'echarts/features';
 import { CanvasRenderer } from 'echarts/renderers';
 import type { EChartsCoreOption } from 'echarts/core';
 import { useThemeMode } from '@/components/providers/theme-context';
 
-echarts.use([LineChart, BarChart, GraphChart, MapChart, ScatterChart, GeoComponent, GridComponent, LegendComponent, TooltipComponent, AxisPointerComponent, DataZoomComponent, CanvasRenderer]);
+echarts.use([LineChart, BarChart, GraphChart, MapChart, ScatterChart, GeoComponent, GridComponent, LegendComponent, TooltipComponent, AxisPointerComponent, DataZoomComponent, LabelLayout, CanvasRenderer]);
 
 export type { EChartsCoreOption };
 export type EChartsInstance = echarts.ECharts;
