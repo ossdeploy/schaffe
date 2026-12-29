@@ -2,6 +2,10 @@
 
 Written by `pnpm commit`. A version here is published as an image only once it is tagged.
 
+## 0.4.0 (2026-12-29)
+
+- New: the version is at the bottom of the sidebar, a click shows what changed
+
 ## 0.3.0 (2026-12-29)
 
 - New, goals: reporting periods, achievement range per person, shared goals, a view for the meeting, acknowledgement per period

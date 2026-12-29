@@ -4,7 +4,7 @@ FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /app
 RUN corepack enable
 ENV CI=1
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json tsconfig.json ./
+COPY CHANGELOG.md package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json tsconfig.json ./
 COPY packages packages
 # --ignore-scripts skips the root postinstall; the build below covers it
 RUN pnpm install --frozen-lockfile --ignore-scripts && pnpm rebuild esbuild

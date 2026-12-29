@@ -7,6 +7,7 @@ import { useGrowthBadge } from '@/api/growth';
 import type { MenuProps } from 'antd';
 import { Logo } from './Logo';
 import { NAV_ITEMS } from './nav';
+import { VersionButton } from './VersionButton';
 
 interface Props {
   collapsed: boolean;
@@ -71,14 +72,17 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: Props) {
         }}
         style={{ borderInlineEnd: 0, flex: 1 }}
       />
-      {onToggle && (
+      {(onToggle || !collapsed) && (
         <div className="k-sider-foot">
-          <Tooltip title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} placement="right">
-            <button type="button" className="k-icon-btn" onClick={onToggle} aria-label="Toggle sidebar">
-              {collapsed ? <DoubleRightOutlined /> : <DoubleLeftOutlined />}
-            </button>
-          </Tooltip>
+          {onToggle && (
+            <Tooltip title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} placement="right">
+              <button type="button" className="k-icon-btn" onClick={onToggle} aria-label="Toggle sidebar">
+                {collapsed ? <DoubleRightOutlined /> : <DoubleLeftOutlined />}
+              </button>
+            </Tooltip>
+          )}
           {!collapsed && demo && <span className="k-sider-org">Black Forest Sensors</span>}
+          {!collapsed && <VersionButton />}
         </div>
       )}
     </div>
