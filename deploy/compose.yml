@@ -13,6 +13,8 @@ x-app: &app
     PGRST_JWT_SECRET: ${PGRST_JWT_SECRET:?at least 32 characters}
     SESSION_SECRET: ${SESSION_SECRET:?at least 32 characters}
     PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?https://schaffe.example.com}
+    # Optional, for trainings: a second host name for SCORM courses, sent to the same port by your proxy
+    SCORM_BASE_URL: ${SCORM_BASE_URL:-}
     AUTH_MODE: oidc
     OIDC_ISSUER: ${OIDC_ISSUER:?}
     OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?}

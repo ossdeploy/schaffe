@@ -37,6 +37,9 @@ spec:
             - { name: http, containerPort: 6743 }
           env:
             - { name: PUBLIC_BASE_URL, value: "https://{{ .Values.host }}" }
+            {{- with .Values.courseHost }}
+            - { name: SCORM_BASE_URL, value: "https://{{ . }}" }
+            {{- end }}
             - { name: POSTGREST_URL, value: "http://127.0.0.1:3000" }
             - { name: AUTH_MODE, value: oidc }
             - { name: OIDC_GROUPS_ALLOWED, value: {{ .Values.app.groupsAllowed | quote }} }
@@ -100,9 +103,11 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: {{ .Values.host | quote }}
+    {{- range compact (list .Values.host .Values.courseHost) }}
+    - host: {{ . | quote }}
       http:
         paths:
           - path: /
             pathType: Prefix
             backend: { service: { name: schaffe, port: { name: http } } }
+    {{- end }}

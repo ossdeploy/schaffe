@@ -4,9 +4,9 @@
 
 | Role | Sees | Changes |
 |---|---|---|
-| Employee | directory, open positions, own talks, OKRs and goals, what is shared with them | own talks and OKRs; acknowledges own goals |
-| Manager or unit lead | also talks, OKRs and goals of their reports (goals: direct reports only, line manager only), coverage of the levels below, drafts of positions in their units | OKRs, goals of direct reports, talk series, drafts of positions |
-| HR | everything except private notes and private OKRs | directory, positions, schedules of talks, maximum achievement of goals; not the contents of talks |
+| Employee | directory, open positions, own talks, OKRs, goals and trainings, what is shared with them | own talks and OKRs; acknowledges own goals |
+| Manager or unit lead | also talks, OKRs and goals of their reports (goals: direct reports only, line manager only), coverage of the levels below, trainings of everybody below them without scores, drafts of positions in their units | OKRs, goals of direct reports, talk series, drafts of positions |
+| HR | everything except private notes and private OKRs | directory, positions, trainings and their assignment (not the results), schedules of talks, maximum achievement of goals; not the contents of talks |
 | Admin | no HR data | who has which role |
 | Service (local MCP server) | directory, metadata of talks, public OKRs, open positions, point-in-time state | nothing |
 
@@ -25,6 +25,7 @@
 | SEC-3 | Encryption at rest | Operator: disks. OSS Deploy encrypts backup archives before upload |
 | SEC-4 | Sessions: short-lived, protected cookie, no reusable token in the database | Done: 8 hours idle, 7 days at most, HttpOnly, SameSite, only a hash is stored. The ID token of the provider is stored as well, for sign-out |
 | SEC-5 | Protection against forged requests and foreign scripts | Done: `plugins/security.ts`, Content-Security-Policy |
+| SEC-11 | Uploaded training courses cannot act as the user | Done: they run on a host name of their own, without access to session or API; tests in `trainings.test.ts`. Limit: results come from the browser and can be forged by the person concerned |
 | SEC-6 | No secrets in the repository or in logs | Done: credentials directory outside the repository; the log hides tokens and cookies |
 | SEC-7 | Containers run without root and with a read-only file system | Done: `deploy/` |
 | SEC-8 | The demo sign-in is never active in production | Operator: `AUTH_MODE=mock` is the default of the backend. The packages in `deploy/` set `oidc` |

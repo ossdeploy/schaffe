@@ -4,7 +4,7 @@ Focus: Germany. Other countries need their own review.
 
 | Id | Requirement | Status |
 |---|---|---|
-| EMP-1 | **Works council.** Schaffe can record behaviour and performance (change log, goals, talks, mood). In Germany its introduction needs the consent of the works council, usually as a works agreement (§ 87(1) no. 6 BetrVG). General assessment principles and staff questionnaires need it too (§ 94 BetrVG) | Operator. The agreement should cover purposes, access rights, evaluations, use of the change log and retention |
+| EMP-1 | **Works council.** Schaffe can record behaviour and performance (change log, goals, talks, mood, training results). In Germany its introduction needs the consent of the works council, usually as a works agreement (§ 87(1) no. 6 BetrVG). General assessment principles and staff questionnaires need it too (§ 94 BetrVG) | Operator. The agreement should cover purposes, access rights, evaluations, use of the change log and retention |
 | EMP-2 | **Internal advertising.** The works council can demand that vacancies are advertised internally (§ 93 BetrVG) | Done: every employee sees open positions |
 | EMP-3 | **Personnel file.** Employees may inspect theirs (§ 83 BetrVG), and add statements | Partial: own profile, history and shared talk notes are visible. No statements |
 | EMP-4 | **Equal treatment.** Job advertisements must be neutral (§ 11 AGG) | Operator: the text is not checked. HR approves every position before it is published |

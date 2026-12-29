@@ -13,6 +13,9 @@ The package is in `deploy/ossdeploy/` (`ossdeploy.toml`, Helm chart, product pag
 - **Backup** (`ossdeploy-backup`): one plain `pg_dump` without the sessions. **Restore** (`ossdeploy-restore`) replaces the
   four schemas in one transaction. The database roles are not part of the dump, the migrations of the new installation
   create them. Do not use `DROP OWNED` there: it also revokes the role memberships of `schaffe_authenticator`.
+- **Trainings**: SCORM courses need a second host name (`courseHost` in `chart/values.yaml`, `SCORM_BASE_URL` in the
+  environment), see `00_implementation_plan.md` §18. OSS Deploy assigns one host per installation, so on OSS Deploy
+  trainings can be created, uploaded and assigned, but not started. HR cannot record a result by hand.
 - **Release**: raise `app_version`, the image tag in `chart/values.yaml` and `deploy/compose.yml`, `version` in
   `ossdeploy.toml` and the version in the screenshot URLs of `page.json`.
 

@@ -21,6 +21,7 @@ not replace it: it must itself meet Art. 5, 6 and 9 GDPR (CJEU C-65/23).
 | Growth talks | preparation, notes, summary, mood, action items | Art. 6(1)(b) or (f); mood only voluntarily |
 | OKRs | objectives, key results and confidence of people and units | Art. 6(1)(b) or (f) |
 | Goals tied to the bonus | goals, weight, achievement, acknowledgement, maximum achievement | Art. 6(1)(b) |
+| Trainings | which training until when, completed when, attempts and scores | Art. 6(1)(c) where a law requires the instruction (e.g. § 12 ArbSchG), otherwise (b) or (f) |
 | Open positions | hiring manager, contact e-mail, person who filled it | Art. 6(1)(b) or (f) |
 | Evidence and security | change log, sessions, server log | Art. 6(1)(c) or (f) |
 

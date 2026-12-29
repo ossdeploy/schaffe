@@ -1,4 +1,6 @@
 host: "{{HOST}}"
+# A second host name, for SCORM courses (trainings). Empty: courses cannot be started. OSS Deploy assigns one host only.
+courseHost: ""
 
 app:
   image: ghcr.io/ossdeploy/schaffe:0.1.0
@@ -6,7 +8,8 @@ app:
   groupsAllowed: "{{OPTION_SIGN_IN}}"
   resources:
     requests: { cpu: 100m, memory: 256Mi }
-    limits: { memory: 512Mi }
+    # unpacking a SCORM course takes up to 300 MB
+    limits: { memory: 768Mi }
 
 postgrest:
   image: docker.io/postgrest/postgrest:v13.0.7

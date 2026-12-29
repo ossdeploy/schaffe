@@ -225,7 +225,7 @@ Fastify on 6743. Env (`../credentials/packages/backend/.env.local`):
 `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_SCOPES` (default `openid profile email`),
 `OIDC_DISPLAY_NAME` (default `OSS Deploy`), `OIDC_GROUPS_CLAIM` (default `groups`),
 `OIDC_GROUP_HR` (default `schaffe-hr`), `OIDC_GROUPS_ADMIN` (default `tenant_owner,tenant_contributor`),
-`OIDC_GROUP_MEMBER` (default `tenant_member`), `OIDC_GROUPS_ALLOWED` (default empty = everyone), `OIDC_CALLBACK_PATH` (default `/api/auth/callback`).
+`OIDC_GROUP_MEMBER` (default `tenant_member`), `OIDC_GROUPS_ALLOWED` (default empty = everyone), `OIDC_CALLBACK_PATH` (default `/api/auth/callback`), `SCORM_BASE_URL` (§18).
 
 OSS Deploy compatibility (matches other OSS Deploy deployables, e.g. Haben): Keycloak confidential
 client, authorization code flow **with PKCE S256**, discovery via `${OIDC_ISSUER}/.well-known/openid-configuration`,
@@ -764,3 +764,66 @@ Requirements: `specs/04-retention-and-erasure.md`. Migration `20261101000001_ret
   rest by cascade and rewrites the change log. **A new table that refers to people** is erased by `on delete cascade`; its texts in the
   log are erased if the entries have the person as subject, which `audit.log_change()` decides.
 - `/retention` (HR): open requests, periods, runs. "Request erasure" is on the page of a person who has left.
+
+## 18. Trainings
+
+SCORM courses, assigned to org units, with a dashboard for line managers and HR. Migration `20261201000001_trainings.ts`.
+
+### 18.1 Data
+
+```mermaid
+erDiagram
+  trainings ||--o{ training_assignments : "assigned to a unit"
+  org_units ||--o{ training_assignments : ""
+  training_assignments ||--o{ training_records : "one per person"
+  people ||--o{ training_records : "has to do"
+  trainings ||--o{ training_attempts : ""
+  people ||--o{ training_attempts : "evidence"
+  trainings ||--o| scorm_packages : "app_private"
+  scorm_packages ||--o{ scorm_files : ""
+  training_attempts ||--o| scorm_states : "bookmark"
+```
+
+- **Assignment** = training, org unit, `include_subunits`, `due_on`. Everybody with a current membership in the units counts, contractors too.
+- `schaffe.sync_training_records()` keeps **one record per person and assignment**: on every change of an assignment and every 15 minutes with the
+  session cleanup. Who joins later gets the same number of days. Who leaves the unit or the company drops out of the dashboard (`ended_on`).
+- A pass counts if it is not older than the assignment. **Repeat a training by assigning it again**; there is no automatic recurrence.
+- `training_attempts` is the evidence and survives the assignment. A training with attempts cannot be deleted (409).
+- `status` of a record: `completed`, `past_due` (`due_on` is before today) or `pending`.
+
+### 18.2 Who sees what
+
+| | person | line managers above, direct and transitive | HR |
+|---|---|---|---|
+| records: what, until when, completed when | own | everybody below them | all |
+| attempts and scores | own | no | all |
+| trainings, assignments | read | read | write |
+
+Nobody can write results through the API. The service role (MCP) sees none of it.
+
+### 18.3 API
+
+- Views `trainings`, `training_assignments`, `training_records`.
+- `rpc/training_compliance(org_unit_id)`: totals per training. `rpc/training_trend(weeks, org_unit_id, training_id)`: pending and past due at the end
+  of each week, computed from the records. Both leave out the caller, unless HR.
+- `PUT /api/trainings/:id/package` (HR): the zip, SCORM 1.2 or 2004 with exactly one lesson (SCO), up to 100 MB, 200 MB unpacked, 5000 files. The
+  files are in Postgres and thus in the backup.
+- `POST /api/trainings/:id/launch` → `{ url }` of the player, with a signed token for this attempt.
+
+### 18.4 Courses are foreign code
+
+They run on `SCORM_BASE_URL`, a **host name of its own** answered by the same process: `/scorm/*` exists only there, and nothing else does. A course can
+therefore not call the API as the user. It cannot load anything from other hosts (Content-Security-Policy). Prefer another
+domain: a subdomain of the app could set cookies for it. Without `SCORM_BASE_URL`, starting a course answers 503.
+
+The course itself reports the result from the browser; that is how SCORM works. Someone who knows how can report a pass without
+taking the course. A mastery score in the package takes precedence over the status the course reports.
+
+### 18.5 Mock data
+
+Four small courses, assigned to the company, Engineering and People & Culture. `employee@` has open ones, two of them past due.
+
+### 18.6 Pages
+
+`/trainings`: my trainings; `?tab=compliance` for people with reports ("My team") and HR; `?tab=courses` for HR. `/trainings/$trainingId` runs the course.
+"Assign training" is on the page of an org unit too (HR).
