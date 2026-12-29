@@ -34,6 +34,11 @@ export const envSchema = z
     PGRST_JWT_SECRET: z.string().min(32, 'must be at least 32 characters (HS256 secret shared with PostgREST)'),
     SESSION_SECRET: z.string().min(32, 'must be at least 32 characters'),
     PUBLIC_BASE_URL: httpUrl,
+    /**
+     * Host name for SCORM courses, served by this process too: they are foreign code and must not run on the origin of the app.
+     * Unset: no courses, except on a developer machine (http://scorm.localhost).
+     */
+    SCORM_BASE_URL: optionalString.pipe(httpUrl.optional()),
 
     AUTH_MODE: z.preprocess(
       (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
@@ -64,6 +69,9 @@ export const envSchema = z
     POSTGREST_JWT_TTL_SECONDS: intWithDefault(300, 30),
   })
   .superRefine((env, ctx) => {
+    if (env.SCORM_BASE_URL && new URL(env.SCORM_BASE_URL).hostname === new URL(env.PUBLIC_BASE_URL).hostname) {
+      ctx.addIssue({ code: 'custom', path: ['SCORM_BASE_URL'], message: 'must have another host name than PUBLIC_BASE_URL' });
+    }
     if (env.AUTH_MODE !== 'oidc') return;
     for (const key of ['OIDC_ISSUER', 'OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET'] as const) {
       if (!env[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'is required when AUTH_MODE=oidc' });
@@ -77,7 +85,8 @@ export const envSchema = z
     if (!env.OIDC_SCOPES.split(/\s+/).includes('openid')) {
       ctx.addIssue({ code: 'custom', path: ['OIDC_SCOPES'], message: 'must contain "openid"' });
     }
-  });
+  })
+  .transform((env) => ({ ...env, SCORM_BASE_URL: env.SCORM_BASE_URL ?? (isLocalHttpUrl(env.PUBLIC_BASE_URL) ? `http://scorm.localhost:${env.PORT}` : undefined) }));
 
 export type Env = z.infer<typeof envSchema>;
 

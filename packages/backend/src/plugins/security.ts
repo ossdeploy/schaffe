@@ -5,6 +5,8 @@
  * `Authorization: Bearer` header and either carries the session cookie or targets /api/auth/* must
  * send `X-Requested-With: schaffe` or an `Origin` equal to PUBLIC_BASE_URL's origin. Otherwise 403.
  * (Browsers cannot add custom headers cross-site without a CORS preflight, which we never allow.)
+ *
+ * Host rule: SCORM courses (/scorm/*) are answered on SCORM_BASE_URL only, and nothing else is answered there.
  */
 import type { FastifyInstance } from 'fastify';
 import fp from 'fastify-plugin';
@@ -17,12 +19,15 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 export const securityPlugin = fp<{ env: Env; docsPrefix: string }>(async (app: FastifyInstance, { env, docsPrefix }) => {
   const publicOrigin = new URL(env.PUBLIC_BASE_URL).origin;
   const hsts = isHttps(env);
+  const courseHost = env.SCORM_BASE_URL ? new URL(env.SCORM_BASE_URL).host : null;
 
   app.addHook('onRequest', async (request, reply) => {
     // set on the raw response so hijacked routes (/mcp) get them too
     const res = reply.raw;
+    const isCourse = request.url.startsWith('/scorm/');
+    if (isCourse !== (request.host === courseHost)) return reply.code(404).send({ statusCode: 404, error: 'Not Found', message: 'not found' });
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('X-Frame-Options', 'DENY');
+    if (!isCourse) res.setHeader('X-Frame-Options', 'DENY'); // courses: frame-ancestors in routes/trainings.ts
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');

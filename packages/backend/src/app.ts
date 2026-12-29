@@ -7,6 +7,7 @@ import type { Env } from './env.js';
 import { Authenticator } from './lib/auth.js';
 import { OidcService } from './lib/oidc.js';
 import { applyRetention } from './lib/retention.js';
+import { syncTrainingRecords } from './lib/trainings.js';
 import { createKnex, SessionStore } from './lib/sessions.js';
 import { frontendPlugin, isPageRequest } from './plugins/frontend.js';
 import { DOCS_PREFIX, openApiPlugin } from './plugins/openapi.js';
@@ -17,10 +18,11 @@ import { healthRoutes } from './routes/health.js';
 import { jobRoutes } from './routes/jobs.js';
 import { loadMcpHandler, mcpRoutes, type McpHttpHandler } from './routes/mcp.js';
 import { restProxyRoutes } from './routes/rest-proxy.js';
+import { trainingRoutes } from './routes/trainings.js';
 
 /** Query parameters whose values never appear in logs. */
 const SECRET_PARAMS = /([?&](?:code|state|session_state|id_token_hint|access_token|token|nonce)=)[^&#]*/gi;
-export const redactUrl = (url: string | undefined): string | undefined => url?.replace(SECRET_PARAMS, '$1[redacted]');
+export const redactUrl = (url: string | undefined): string | undefined => url?.replace(SECRET_PARAMS, '$1[redacted]').replace(/^(\/scorm\/)[^/?]+/, '$1[redacted]');
 
 function loggerOptions(env: Env): FastifyServerOptions['logger'] {
   const base = {
@@ -52,7 +54,7 @@ export interface BuildAppOptions {
   db?: Knex;
   /** override the MCP handler (tests); `null` disables /mcp; default: dynamic import of @schaffe/mcp/http */
   mcpHandler?: McpHttpHandler | null;
-  /** interval of the cleanup of expired sessions and of data past its retention period (ms, 0 = only at startup) */
+  /** interval of the cleanup of expired sessions and of data past its retention period, and of the update of training records (ms, 0 = only at startup) */
   sessionCleanupIntervalMs?: number;
   logger?: FastifyServerOptions['logger'];
 }
@@ -93,15 +95,16 @@ export async function buildApp(env: Env, opts: BuildAppOptions = {}): Promise<Fa
   await app.register(securityPlugin, { env, docsPrefix: DOCS_PREFIX });
   await app.register(openApiPlugin, { env });
 
-  if (env.FRONTEND_DIR) await app.register(frontendPlugin, { root: env.FRONTEND_DIR });
+  if (env.FRONTEND_DIR) await app.register(frontendPlugin, { root: env.FRONTEND_DIR, courses: env.SCORM_BASE_URL });
   await app.register(authRoutes, { ctx });
   await app.register(adminRoutes, { ctx });
   await app.register(healthRoutes, { ctx });
   await app.register(jobRoutes, { ctx });
+  await app.register(trainingRoutes, { ctx });
   await app.register(restProxyRoutes, { ctx });
   if (mcpHandler) await app.register(mcpRoutes, { ctx, handler: mcpHandler });
 
-  // expired sessions and data past its retention period: once at startup, then periodically
+  // expired sessions, data past its retention period, training records of joiners and leavers: once at startup, then periodically
   const cleanup = async () => {
     try {
       const removed = await sessions.cleanupExpired();
@@ -113,6 +116,11 @@ export async function buildApp(env: Env, opts: BuildAppOptions = {}): Promise<Fa
       await applyRetention(db, app.log);
     } catch (err) {
       app.log.error({ code: (err as { code?: string }).code }, 'retention run failed');
+    }
+    try {
+      await syncTrainingRecords(db);
+    } catch (err) {
+      app.log.error({ code: (err as { code?: string }).code }, 'update of training records failed');
     }
   };
   const intervalMs = opts.sessionCleanupIntervalMs ?? 15 * 60_000;

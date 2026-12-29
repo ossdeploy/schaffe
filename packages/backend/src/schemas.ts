@@ -166,3 +166,9 @@ export const roleGrantParamsSchema = z.object({
 });
 
 export const roleGrantBodySchema = z.object({ role: grantableRoleSchema }).meta({ example: { role: 'schaffe_hr' } });
+
+export const trainingParamsSchema = z.object({ id: z.uuid().describe('trainings.id').meta({ example: '6f1c2a8e-3b7d-4c55-9a51-0d2e8f4b7c10' }) });
+
+export const trainingLaunchSchema = z
+  .object({ url: z.string().describe('Address of the course on SCORM_BASE_URL, for an iframe') })
+  .meta({ example: { url: 'https://schaffe-courses.example.com/scorm/6f1c2a8e-3b7d-4c55-9a51-0d2e8f4b7c10.1798800000.Zm9v/player' } });

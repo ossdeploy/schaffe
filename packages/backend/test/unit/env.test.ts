@@ -36,6 +36,12 @@ describe('loadEnv', () => {
     }
   });
 
+  it('has a separate host for courses, or none', () => {
+    expect(loadEnv(base).SCORM_BASE_URL).toBe('http://scorm.localhost:6743');
+    expect(loadEnv({ ...base, PUBLIC_BASE_URL: 'https://hr.example.com' }).SCORM_BASE_URL).toBeUndefined();
+    expect(() => loadEnv({ ...base, PUBLIC_BASE_URL: 'https://hr.example.com', SCORM_BASE_URL: 'https://hr.example.com:8443' })).toThrow('another host name');
+  });
+
   it('accepts a complete oidc config', () => {
     const env = loadEnv({
       ...base,

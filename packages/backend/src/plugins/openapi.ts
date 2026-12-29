@@ -28,6 +28,7 @@ export const openApiPlugin = fp<{ env: Env }>(async (app: FastifyInstance, { env
         { name: 'admin', description: 'Role grants (admins only)' },
         { name: 'rest', description: 'PostgREST proxy (schema api)' },
         { name: 'jobs', description: 'Public feeds for job boards' },
+        { name: 'trainings', description: 'SCORM courses: upload and start' },
         { name: 'mcp', description: 'Model Context Protocol (streamable HTTP)' },
         { name: 'system', description: 'Health' },
       ],

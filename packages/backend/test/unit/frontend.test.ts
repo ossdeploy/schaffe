@@ -16,6 +16,7 @@ describe('SPA next to the API (FRONTEND_DIR)', () => {
     const env = loadEnv({
       LOG_LEVEL: 'silent', FRONTEND_DIR: dir, DATABASE_URL: 'postgres://x:x@127.0.0.1:1/x', POSTGREST_URL: 'http://127.0.0.1:1',
       PGRST_JWT_SECRET: 'x'.repeat(32), SESSION_SECRET: 'x'.repeat(32), PUBLIC_BASE_URL: 'https://schaffe.example.com',
+      SCORM_BASE_URL: 'https://courses.example.net',
     });
     app = await buildApp(env, { mcpHandler: null, sessionCleanupIntervalMs: 0, logger: false });
   });
@@ -30,7 +31,7 @@ describe('SPA next to the API (FRONTEND_DIR)', () => {
       const res = await get(url);
       expect(res.statusCode, url).toBe(200);
       expect(res.body).toContain('<title>Schaffe</title>');
-      expect(res.headers['content-security-policy']).toMatch(/^default-src 'self'/);
+      expect(res.headers['content-security-policy']).toMatch(/^default-src 'self'.*frame-src https:\/\/courses\.example\.net$/);
       expect(res.headers['cache-control']).toBe('no-cache');
     }
     expect((await get('/assets/app-abc.js', '*/*')).headers['cache-control']).toContain('immutable');
