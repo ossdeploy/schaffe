@@ -927,3 +927,14 @@ Migration `20261230000003_access_tokens.ts`; backend `lib/tokens.ts`, `lib/oauth
   A registration is not stored: the client ID contains it, signed with `SESSION_SECRET`. Redirects only to https, the same computer or known desktop apps (`APP_SCHEMES`).
   No refresh tokens: after 90 days the assistant asks again.
 - **Waiting requests** (`app_private.auth_requests`) live 10 minutes, an authorization code one minute, and each can be used once.
+
+## 24. View as another person
+
+Migration `20261230000004_impersonation.ts`; backend `routes/impersonation.ts`, `lib/sessions.ts`, `lib/auth.ts`; SPA button "View as" on `/people/$personId` and `ImpersonationBanner`.
+
+- **Who:** HR, from a browser session, for anybody who still works here. No access tokens, no MCP. It ends after 30 minutes, with "Stop", at sign-out, or as soon as the HR rights are gone.
+- **What is shown:** the session keeps its owner; the request runs as the person with the role `schaffe_employee`, also when the person is HR or admin, so nobody gains rights.
+- **Read only:** `requirePrincipal` refuses every method but GET, HEAD and OPTIONS. That includes calls of functions through POST.
+- **Kept private:** the JWT claim `act` names the real user. `schaffe.is_impersonated()` reads it, and restrictive policies hide private notes, private OKRs and their entries in the change log.
+  `api.growth_talks` leaves out preparation that is not shared yet.
+- **Log:** `schaffe.impersonations` has one row per view, with who, whom, start and end; its changes are in the change log for HR and the person.

@@ -1,5 +1,5 @@
 // Takes the pictures in docs/screenshots/. Start it with `pnpm screenshots`, which brings up the demo company on a fixed day.
-// A new page: add a line to SHOTS and use the picture in docs/features/. The script saves nothing in the app, except the request for `connect`.
+// A new page: add a line to SHOTS and use the picture in docs/features/. The script saves nothing in the app, except the request for `connect` and the log entry for `view-as`.
 /* global document */
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
@@ -29,6 +29,11 @@ const SHOTS = [
   ['people-dark', HR, '/people', { dark: true }],
   ['people-mobile', HR, '/people', { mobile: true }],
   ['person', HR, async (p) => `/people/${await idOf(p, 'people?email=eq.manager@blackforest-sensors.example')}`, { full: true }],
+  ['view-as', HR, async (p) => `/people/${await idOf(p, 'people?email=eq.employee@blackforest-sensors.example')}`, { before: async (p) => {
+    await p.getByRole('button', { name: 'View as' }).click();
+    await p.getByRole('button', { name: 'View', exact: true }).click();
+    await p.getByRole('button', { name: 'Stop' }).waitFor();
+  } }],
   ['person-timeline', HR, async (p) => `/people/${await idOf(p, 'people?email=eq.manager@blackforest-sensors.example')}?tab=timeline`],
   ['search', HR, '/people', { before: async (p) => { await p.keyboard.press('Control+k'); await p.keyboard.type('sensor'); } }],
   ['org-units-graph', HR, '/org-units', { full: true }],

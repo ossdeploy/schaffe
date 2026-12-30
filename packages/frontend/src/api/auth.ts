@@ -18,6 +18,8 @@ export interface Me {
   role: UserRole | string;
   isAdmin: boolean;
   groups: string[];
+  /** HR who looks at Schaffe as this person */
+  impersonator?: { name: string | null; endsAt: string } | null;
 }
 
 /** An admin without a granted role: the API answers 403 to every data request. */
@@ -65,6 +67,19 @@ export function startOidcLogin(returnTo: string) {
   // replace: Back must not lead to /login, which would start the next sign-in.
   window.location.replace(`/api/auth/login?returnTo=${encodeURIComponent(returnTo)}`);
 }
+
+/** The page load drops the query cache, or data of the wrong person would stay on the screen. */
+export const useImpersonate = () =>
+  useMutation({
+    mutationFn: (personId: string) => apiJson<void>('/api/impersonation', { method: 'POST', body: { personId } }),
+    onSuccess: () => window.location.assign('/people'),
+  });
+
+export const useStopImpersonation = () =>
+  useMutation({
+    mutationFn: (_personId: string | null) => apiJson<void>('/api/impersonation', { method: 'DELETE' }),
+    onSuccess: (_, personId) => window.location.assign(personId ? `/people/${personId}` : '/people'),
+  });
 
 export function useLogout() {
   return useMutation({

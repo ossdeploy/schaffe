@@ -6,6 +6,7 @@ import { CommandPalette } from '@/components/search/CommandPalette';
 import { PaletteContext } from '@/components/search/palette-context';
 import { ErrorBoundary } from '@/components/ui/states';
 import { Header } from './Header';
+import { ImpersonationBanner } from './ImpersonationBanner';
 import { SidebarContent } from './Sidebar';
 
 const COLLAPSE_KEY = 'schaffe.sider.collapsed';
@@ -67,6 +68,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           </Drawer>
         )}
         <Layout className="k-main">
+          <ImpersonationBanner />
           {!bare && <Header isMobile={isMobile} searchable={searchable} onMenu={() => setDrawer(true)} />}
           <Layout.Content className="k-content">
             <ErrorBoundary key={pathname}>{children}</ErrorBoundary>

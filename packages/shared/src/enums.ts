@@ -105,6 +105,7 @@ export const AUDITED_TABLES = [
   'training_assignments',
   'training_records',
   'training_attempts',
+  'impersonations',
 ] as const;
 export const auditedTableSchema = z.enum(AUDITED_TABLES);
 export type AuditedTable = z.infer<typeof auditedTableSchema>;

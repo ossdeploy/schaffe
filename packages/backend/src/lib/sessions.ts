@@ -29,6 +29,8 @@ export interface Session extends SessionUser {
   authMode: 'oidc' | 'mock';
   createdAt: Date;
   expiresAt: Date;
+  /** HR looks at Schaffe as this person, while `endsAt` is ahead */
+  impersonation: { personId: string; endsAt: Date } | null;
 }
 
 interface SessionRow {
@@ -44,6 +46,8 @@ interface SessionRow {
   created_at: Date;
   updated_at: Date;
   expires_at: Date;
+  impersonated_person_id: string | null;
+  impersonation_ends_at: Date | null;
 }
 
 interface GrantRow {
@@ -57,6 +61,7 @@ const TABLE = 'app_private.sessions';
 const GRANTS = 'app_private.role_grants';
 /** Do not write the sliding expiry on every request, only when it moved by at least this much. */
 const TOUCH_INTERVAL_MS = 60_000;
+const IMPERSONATION_MINUTES = 30;
 
 export class SessionStore {
   constructor(
@@ -85,7 +90,7 @@ export class SessionStore {
   /** Sets (or, with `role: null`, removes) the grant of an e-mail address; the change log names the actor. */
   async setGrant(email: string, role: GrantableRole | null, actor: { sub: string; email: string }): Promise<boolean> {
     return this.db.transaction(async (trx) => {
-      await trx.raw(`select set_config('schaffe.actor', ?, true), set_config('schaffe.actor_email', ?, true)`, [actor.sub, actor.email]);
+      await setActor(trx, actor);
       if (!role) return (await trx(GRANTS).where({ email }).delete()) > 0;
       await trx(GRANTS).insert({ email, role, granted_by: actor.email }).onConflict('email').merge(['role', 'granted_by']);
       return true;
@@ -129,6 +134,33 @@ export class SessionStore {
     return toSession(row);
   }
 
+  async findPerson(id: string): Promise<{ email: string; name: string } | null> {
+    return (await this.db('schaffe.people').where({ id }).first({ email: 'email', name: 'display_name' })) ?? null;
+  }
+
+  /** False if there is no such person or they have left. The change log names the actor. */
+  async startImpersonation(sessionId: string, personId: string, actor: { sub: string; email: string | null }): Promise<boolean> {
+    return this.db.transaction(async (trx) => {
+      const person = await trx('schaffe.people').where({ id: personId }).whereRaw('(end_date is null or end_date >= current_date)').first('id');
+      if (!person) return false;
+      const endsAt = new Date(Date.now() + IMPERSONATION_MINUTES * 60_000);
+      await setActor(trx, actor);
+      await trx('schaffe.impersonations').insert({ person_id: personId, ends_at: endsAt });
+      await trx(TABLE).where({ id: sessionId }).update({ impersonated_person_id: personId, impersonation_ends_at: endsAt });
+      return true;
+    });
+  }
+
+  async stopImpersonation(session: Session, actor: { sub: string; email: string | null }): Promise<void> {
+    await this.db.transaction(async (trx) => {
+      await setActor(trx, actor);
+      // both rows got the same end when it started
+      const { personId, endsAt } = session.impersonation!;
+      await trx('schaffe.impersonations').where({ person_id: personId, ends_at: endsAt }).whereNull('stopped_at').update({ stopped_at: trx.fn.now() });
+      await trx(TABLE).where({ id: session.id }).update({ impersonated_person_id: null, impersonation_ends_at: null });
+    });
+  }
+
   async delete(sessionId: string): Promise<void> {
     await this.db(TABLE).where({ id: sessionId }).delete();
   }
@@ -145,6 +177,10 @@ export class SessionStore {
   }
 }
 
+/** Who stands in the change log for the rest of the transaction. */
+const setActor = (trx: Knex.Transaction, actor: { sub: string; email: string | null }) =>
+  trx.raw(`select set_config('schaffe.actor', ?, true), set_config('schaffe.actor_email', ?, true)`, [actor.sub, actor.email ?? '']);
+
 const toGrant = (r: GrantRow): RoleGrant => ({ email: r.email, role: r.role, grantedBy: r.granted_by, updatedAt: r.updated_at.toISOString() });
 
 function toSession(row: SessionRow): Session {
@@ -160,5 +196,9 @@ function toSession(row: SessionRow): Session {
     authMode: row.data?.authMode ?? 'oidc',
     createdAt: row.created_at,
     expiresAt: row.expires_at,
+    impersonation:
+      row.impersonated_person_id && row.impersonation_ends_at && row.impersonation_ends_at.getTime() > Date.now()
+        ? { personId: row.impersonated_person_id, endsAt: row.impersonation_ends_at }
+        : null,
   };
 }

@@ -1,6 +1,7 @@
 import {
   ClockCircleOutlined,
   EnvironmentOutlined,
+  EyeOutlined,
   MailOutlined,
   PhoneOutlined,
   RightOutlined,
@@ -17,7 +18,7 @@ import { usePersonSeries, usePersonTalks } from '@/api/growth';
 import { usePersonMemberships } from '@/api/memberships';
 import { usePersonOkrs } from '@/api/okrs';
 import { usePerson } from '@/api/people';
-import { useMe } from '@/api/auth';
+import { useImpersonate, useMe } from '@/api/auth';
 import { useErasureRequests, useRequestErasure } from '@/api/retention';
 import { useManagementChain, useManagers, useReports } from '@/api/reporting';
 import { LayeredGraph, type GraphEdge, type GraphNode } from '@/components/charts/LayeredGraph';
@@ -85,6 +86,26 @@ function RequestErasure({ p }: { p: Person }) {
     >
       <Button danger loading={request.isPending}>
         Request erasure
+      </Button>
+    </Popconfirm>
+  );
+}
+
+/** HR sees what this person sees, for example to answer "why can I not find this?" */
+function ViewAs({ p }: { p: Person }) {
+  const { data: me } = useMe();
+  const start = useImpersonate();
+  const { message } = App.useApp();
+  if (me?.role !== 'schaffe_hr' || me.personId === p.id) return null;
+  return (
+    <Popconfirm
+      title={`View Schaffe as ${p.display_name}?`}
+      description="For 30 minutes, and you can change nothing. It is recorded, and the person can see that."
+      okText="View"
+      onConfirm={() => start.mutate(p.id, { onError: (e) => void message.error(e.message) })}
+    >
+      <Button icon={<EyeOutlined />} loading={start.isPending}>
+        View as
       </Button>
     </Popconfirm>
   );
@@ -166,6 +187,7 @@ function Profile({ p }: { p: Person }) {
               )}
             </div>
           </div>
+          {p.status !== 'left' && <ViewAs p={p} />}
           {p.status === 'left' && !p.email.endsWith('@erased.invalid') && <RequestErasure p={p} />}
         </div>
       </Card>

@@ -24,8 +24,8 @@ function useChangeLog(key: readonly unknown[], filter: Record<string, string>) {
 const GROWTH = 'growth_talk_templates,growth_talk_series,growth_talks,growth_talk_action_items,growth_talk_private_notes';
 /** Table filter per area of the global change log (`/admin/changes`). */
 const AREA_TABLES: Record<ChangeLogArea, string> = {
-  directory: 'in.(people,memberships,reporting_lines,person_attributes,attribute_definitions,org_units,org_unit_edges)',
-  people: 'in.(people,memberships,reporting_lines,person_attributes)',
+  directory: 'in.(people,memberships,reporting_lines,person_attributes,attribute_definitions,org_units,org_unit_edges,impersonations)',
+  people: 'in.(people,memberships,reporting_lines,person_attributes,impersonations)',
   org: 'in.(org_units,org_unit_edges)',
   growth: `in.(${GROWTH})`,
   okrs: 'in.(okrs,okr_key_results,okr_shares,goals,goal_key_results,goal_shares)', // goal…: names in older entries,

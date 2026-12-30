@@ -11,6 +11,8 @@ export const postgrestJwtClaimsSchema = z.object({
   email: z.string().optional(),
   name: z.string().optional(),
   groups: z.array(z.string()).default([]),
+  /** HR who looks at Schaffe as `sub` (RFC 8693) */
+  act: z.object({ sub: z.string() }).optional(),
   exp: z.number().int(),
   iat: z.number().int().optional(),
 });

@@ -366,6 +366,9 @@ function describeTx(entries: ChangeLogEntry[], ctx: Ctx): Line[] {
       case 'training_attempts':
         lines.push({ key, icon: 'edit', node: <><B>Course {e.operation === 'INSERT' && n.status === 'in_progress' ? 'started' : String(d.status ?? '')}</B> {ctx.trainingName(d.training_id)}{d.score != null && <> · {fmtValue(d.score)} %</>}</> });
         break;
+      case 'impersonations':
+        lines.push({ key, icon: 'edit', node: <B>{e.operation === 'INSERT' ? 'Started to view Schaffe as this person' : 'Stopped viewing Schaffe as this person'}</B> });
+        break;
       default:
         lines.push({ key, icon: 'edit', node: <>{humanize(e.table_name)} {e.operation.toLowerCase()}</> });
     }

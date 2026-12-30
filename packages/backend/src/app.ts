@@ -17,6 +17,7 @@ import { adminRoutes } from './routes/admin.js';
 import { authRoutes } from './routes/auth.js';
 import { careerRoutes, careersOn } from './routes/careers.js';
 import { healthRoutes } from './routes/health.js';
+import { impersonationRoutes } from './routes/impersonation.js';
 import { loadMcpHandler, mcpRoutes, type McpHttpHandler } from './routes/mcp.js';
 import { restProxyRoutes } from './routes/rest-proxy.js';
 import { tokenRoutes } from './routes/tokens.js';
@@ -106,6 +107,7 @@ export async function buildApp(env: Env, opts: BuildAppOptions = {}): Promise<Fa
   await app.register(authRoutes, { ctx });
   await app.register(tokenRoutes, { ctx });
   await app.register(adminRoutes, { ctx });
+  await app.register(impersonationRoutes, { ctx });
   await app.register(healthRoutes, { ctx });
   await app.register(careerRoutes, { ctx });
   await app.register(trainingRoutes, { ctx });

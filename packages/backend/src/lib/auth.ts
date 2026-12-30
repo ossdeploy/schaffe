@@ -34,6 +34,8 @@ export interface Principal {
   isAdmin: boolean;
   groups: string[];
   session?: Session;
+  /** the HR user who looks at Schaffe as this person; nothing may be changed then */
+  impersonator?: { sub: string; name: string | null; email: string | null; endsAt: Date };
   /** the access token used */
   tokenId?: string;
   /** mock-mode bearer: forwarded to PostgREST unchanged */
@@ -106,7 +108,7 @@ export class Authenticator {
     const session = await this.sessions.get(token);
     if (!session) return null;
     const admin = session.authMode === 'oidc' && isAdmin(session.groups, this.env);
-    return {
+    const real: Principal = {
       kind: 'session',
       cacheKey: `s:${session.id}`,
       sub: session.sub,
@@ -117,6 +119,25 @@ export class Authenticator {
       isAdmin: admin,
       groups: session.groups,
       session,
+    };
+    // ends by itself when HR rights are withdrawn
+    if (!session.impersonation || real.role !== 'schaffe_hr') return real;
+    const { personId, endsAt } = session.impersonation;
+    const person = await this.sessions.findPerson(personId);
+    if (!person) return real;
+    return {
+      kind: 'session',
+      cacheKey: `s:${session.id}:${personId}`,
+      sub: personId,
+      personId,
+      email: person.email,
+      name: person.name,
+      // never more than an employee, whoever it is
+      role: 'schaffe_employee',
+      isAdmin: false,
+      groups: [],
+      session,
+      impersonator: { sub: actorSub(real), name: real.name, email: real.email, endsAt },
     };
   }
 
@@ -211,6 +232,7 @@ export class Authenticator {
       ...(principal.email ? { email: principal.email } : {}),
       ...(principal.name ? { name: principal.name } : {}),
       groups: principal.groups,
+      ...(principal.impersonator ? { act: { sub: principal.impersonator.sub } } : {}),
     }));
   }
 }

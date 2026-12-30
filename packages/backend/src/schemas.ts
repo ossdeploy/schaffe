@@ -66,6 +66,7 @@ export const meSchema = z
     groups: z.array(z.string()),
     authMethod: z.enum(['session', 'access_token', 'oidc_bearer', 'postgrest_bearer']),
     expiresAt: z.string().nullable().describe('Session expiry (sliding), null for bearer tokens'),
+    impersonator: z.object({ name: z.string().nullable(), endsAt: z.string() }).nullable().describe('HR user who looks at Schaffe as this person (POST /api/impersonation)'),
   })
   .meta({
     example: {
@@ -78,6 +79,7 @@ export const meSchema = z
       groups: [],
       authMethod: 'session',
       expiresAt: '2026-11-28T18:00:00.000Z',
+      impersonator: null,
     },
   });
 
@@ -102,6 +104,7 @@ export const mockLoginResponseSchema = z
         groups: [],
         authMethod: 'session',
         expiresAt: '2026-11-28T18:00:00.000Z',
+        impersonator: null,
       },
       returnTo: '/',
     },

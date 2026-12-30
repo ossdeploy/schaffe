@@ -48,7 +48,7 @@ export const tokenRoutes: FastifyPluginAsyncZod<{ ctx: AppContext }> = async (ap
   async function requireSession(request: FastifyRequest, reply: FastifyReply): Promise<Session | null> {
     const principal = await requirePrincipal(ctx, request, reply);
     if (!principal) return null;
-    if (principal.session) return principal.session;
+    if (principal.session && !principal.impersonator) return principal.session;
     reply.code(403).send({ statusCode: 403, error: 'Forbidden', message: 'only possible in the browser, not with a token' });
     return null;
   }

@@ -20,6 +20,7 @@
 | ACC-4 | Preparation for a talk is visible to its author only until 3 days before the talk | **Partial**: the talk itself hides it, but HR can read it in the change log. Checked on 2026-12-28 with the demo data: 10 upcoming talks |
 | ACC-5 | Rights end with the employment | Partial: sign-in ends when the account is removed at the identity provider; a running session lasts up to 7 days. Role grants must be removed by hand |
 | ACC-6 | Rights are reviewed regularly, at least once a year | Operator: page "Access" lists all grants |
+| ACC-7 | HR can see the application as another person without gaining rights or acting in their name | Done: `impersonation.test.ts`. Read only, 30 minutes, rights of an employee, both people in the change log. Private notes, private OKRs and unshared preparation stay hidden. The person is not notified, they find it in the change log |
 | SEC-1 | Sign-in through the identity provider of the company, with a second factor | Done: OpenID Connect with PKCE. The second factor is the provider's |
 | SEC-2 | Encryption in transit | Done for browsers: HTTPS in the OSS Deploy package, with HSTS. With `deploy/compose.yml` the operator adds the proxy |
 | SEC-3 | Encryption at rest | Operator: disks. OSS Deploy encrypts backup archives before upload |

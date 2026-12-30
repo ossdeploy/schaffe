@@ -43,6 +43,10 @@ export async function requirePrincipal(ctx: AppContext, request: FastifyRequest,
       await unauthorized(reply, undefined, signIn);
       return null;
     }
+    if (principal.impersonator && !BODYLESS.has(request.method)) {
+      await reply.code(403).send({ statusCode: 403, error: 'Forbidden', message: `You are viewing Schaffe as ${principal.name}. Nothing can be changed.` });
+      return null;
+    }
     return principal;
   } catch (err) {
     if (err instanceof AuthError) {

@@ -30,6 +30,7 @@ export function meFromPrincipal(p: Principal): z.infer<typeof meSchema> {
     groups: p.groups,
     authMethod: p.kind,
     expiresAt: p.session ? p.session.expiresAt.toISOString() : null,
+    impersonator: p.impersonator ? { name: p.impersonator.name ?? p.impersonator.email, endsAt: p.impersonator.endsAt.toISOString() } : null,
   };
 }
 
@@ -45,6 +46,7 @@ function meFromSession(s: Session): z.infer<typeof meSchema> {
     groups: s.groups,
     authMethod: 'session',
     expiresAt: s.expiresAt.toISOString(),
+    impersonator: null,
   };
 }
 
