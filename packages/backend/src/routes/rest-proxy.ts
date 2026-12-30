@@ -1,12 +1,13 @@
 /**
  * ALL /api/rest/* → POSTGREST_URL/* with a short-lived HS256 JWT minted for the caller.
- * Request and response bodies are streamed (no buffering, no JSON parsing in the BFF).
+ * Request and response bodies are streamed (no buffering, no JSON parsing in the BFF), except the API description at `/api/rest/`.
  */
 import { Readable } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest, FastifySchema } from 'fastify';
 import { z } from 'zod';
 import type { AppContext } from '../context.js';
+import type { Env } from '../env.js';
 import { AuthError, type Principal } from '../lib/auth.js';
 import { errors } from '../schemas.js';
 
@@ -48,6 +49,20 @@ export async function requirePrincipal(ctx: AppContext, request: FastifyRequest,
     }
     throw err;
   }
+}
+
+/** PostgREST describes itself at its internal address: put in the one clients use. */
+export function dataApiSpec(spec: object, env: Pick<Env, 'PUBLIC_BASE_URL'>): object {
+  const base = new URL(env.PUBLIC_BASE_URL);
+  return {
+    ...spec,
+    info: { title: 'Schaffe data API', version: '1', description: 'All data of the app, as far as the caller may see and change it. Filters, sorting and paging: https://docs.postgrest.org' },
+    host: base.host,
+    schemes: [base.protocol.slice(0, -1)],
+    basePath: REST_PREFIX,
+    securityDefinitions: { bearerAuth: { type: 'apiKey', in: 'header', name: 'Authorization', description: '`Bearer <token>`; not needed in a browser that is signed in' } },
+    security: [{ bearerAuth: [] }],
+  };
 }
 
 const docResponses = {
@@ -121,6 +136,7 @@ export const restProxyRoutes: FastifyPluginAsync<{ ctx: AppContext }> = async (a
       await res.body?.cancel();
       return reply.send();
     }
+    if (request.method === 'GET' && target.pathname === '/' && res.ok) return reply.send(dataApiSpec((await res.json()) as object, ctx.env));
     return reply.send(Readable.fromWeb(res.body as unknown as WebReadableStream));
   };
 

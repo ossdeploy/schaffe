@@ -270,7 +270,7 @@ only counts while the user is an admin. `OIDC_GROUPS_ALLOWED` limits who may sig
 
 - Layout: `src/env.ts` (zod env, fail fast listing keys only), `src/app.ts` (`buildApp(env, opts)` — used by tests via
   `app.inject`), `src/lib/{oidc,sessions,auth,jwt,roles,return-to}.ts`, `src/routes/{auth,rest-proxy,mcp,health}.ts`.
-  Swagger UI at `/api/docs`, OpenAPI JSON at `/api/docs/json` (zod schemas via fastify-type-provider-zod, examples via `.meta`).
+  Swagger UI at `/api/docs`, OpenAPI JSON at `/api/docs/json`; the UI also shows the data API from `/api/rest/`, for whoever is signed in (zod schemas via fastify-type-provider-zod, examples via `.meta`).
 - Extra env (all optional, defaults in code): `FRONTEND_DIR` (built SPA to serve next to the API, set in the image), `HOST` (127.0.0.1; containers must set 0.0.0.0), `LOG_LEVEL`,
   `NODE_ENV` (production → JSON logs), `OIDC_ACCESS_TOKEN_AUDIENCE` (accepted `aud`/`azp` of Bearer tokens, default
   `OIDC_CLIENT_ID`), `SESSION_IDLE_TTL_MINUTES` (480, sliding), `SESSION_MAX_AGE_HOURS` (168, absolute),

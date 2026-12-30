@@ -2,6 +2,10 @@
 
 Written by `pnpm commit`. A version here is published as an image only once it is tagged.
 
+## 0.9.0 (2026-12-30)
+
+- New, api: /api/docs describes every table and function of the data API
+
 ## 0.8.0 (2026-12-30)
 
 - New, deadlines: the timeline is now called Deadlines and shows only the company's deadlines

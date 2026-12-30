@@ -221,6 +221,20 @@ describe.skipIf(!hasLiveEnv)('mock auth + PostgREST proxy (live stack)', () => {
     expect(Object.keys(spec.paths['/api/auth/mock-login'].post.responses)).toEqual(expect.arrayContaining(['200', '400', '403', '404']));
   });
 
+  it('describes the data API at its public address, only to whoever is signed in', async () => {
+    expect((await app.inject({ method: 'GET', url: '/api/rest/' })).statusCode).toBe(401);
+    const login = await app.inject({ method: 'POST', url: '/api/auth/mock-login', headers: CSRF, payload: { email: 'ceo@blackforest-sensors.example' } });
+    const cookie = String(login.headers['set-cookie']).split(';')[0]!;
+    // the header Swagger UI sends
+    const res = await app.inject({ method: 'GET', url: '/api/rest/', headers: { cookie, accept: 'application/json,*/*' } });
+    expect(res.statusCode).toBe(200);
+    const spec = res.json();
+    expect(spec).toMatchObject({ swagger: '2.0', host: 'localhost:6744', schemes: ['http'], basePath: '/api/rest' });
+    for (const path of ['/people', '/bonus_goals', '/rpc/search']) expect(spec.paths[path], path).toBeDefined();
+    expect(spec.paths['/rpc/add_person'], 'HR only').toBeUndefined();
+    expect((await app.inject({ method: 'GET', url: '/api/docs/static/swagger-initializer.js' })).body).toContain('/api/rest/');
+  });
+
   it('sets Secure on the session cookie when PUBLIC_BASE_URL is https', async () => {
     const httpsApp = await testApp({ PUBLIC_BASE_URL: 'https://schaffe.example.com' });
     try {
