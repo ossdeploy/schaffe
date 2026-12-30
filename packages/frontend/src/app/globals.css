@@ -1527,24 +1527,6 @@ a.k-contact:hover {
   opacity: 0.8;
 }
 
-/* opened dot of the timeline */
-.k-year-due {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--k-border-subtle);
-}
-.k-due {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 4px -8px 0;
-  padding: 6px 8px;
-  border-radius: 6px;
-  color: inherit !important;
-}
-.k-due:hover {
-  background: var(--k-hover);
-}
 .k-due-state {
   white-space: nowrap;
   color: var(--k-text-3);
@@ -2191,27 +2173,6 @@ a.k-series-row:hover {
 }
 .k-ptl-event.is-bottom::after {
   top: -6px;
-}
-.k-ptl-dot {
-  position: absolute;
-  z-index: 1;
-  top: -7px;
-  min-width: 18px;
-  height: 18px;
-  margin-left: -9px;
-  padding: 0 4px;
-  border: 2px solid var(--k-surface);
-  border-radius: 9px;
-  background: var(--k-text-3);
-  color: var(--k-surface);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 14px;
-  cursor: pointer;
-}
-.k-ptl-dot:hover,
-.k-ptl-dot[aria-expanded='true'] {
-  background: var(--k-primary);
 }
 .k-deadline-process {
   margin: 0 0 16px;

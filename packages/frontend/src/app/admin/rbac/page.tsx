@@ -88,7 +88,7 @@ const AREAS: Area[] = [
     hr: [{ can: 'View', scopes: ['all'] }, { can: 'Edit', scopes: ['direct'] }, { can: 'Edit', scopes: ['all'], note: 'achievement range only' }],
   },
   {
-    area: 'Company deadlines (timeline)',
+    area: 'Company deadlines',
     employee: [{ can: 'View', scopes: ['own', 'direct'], note: 'those of the level in the hierarchy' }],
     hr: [{ can: 'View', scopes: ['all'] }, { can: 'Edit', scopes: ['all'] }],
   },

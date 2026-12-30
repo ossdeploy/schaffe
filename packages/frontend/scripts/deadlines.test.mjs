@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changes, clusterDays, setStep, stepWarnings } from '../src/lib/deadlines.ts';
+import { changes, setStep, stepWarnings } from '../src/lib/deadlines.ts';
 
 const d = (starts_on, due_on) => ({ starts_on, due_on });
 /** top managers in December, the next level in January */
@@ -43,8 +43,4 @@ test('only differences are saved', () => {
   assert.deepEqual(changes(saved, levels, 2026), { write: [], remove: [] });
   const draft = setStep(setStep(levels, 1, 'performance_self', null, false), 2, 'performance_self', d(null, '2027-01-07'), false);
   assert.deepEqual(changes(saved, draft, 2026), { write: [{ period: 2026, level: 2, step: 'performance_self', starts_on: null, due_on: '2027-01-07' }], remove: ['1-performance_self'] });
-});
-
-test('close dates become one mark', () => {
-  assert.deepEqual(clusterDays([{ x: 1 }, { x: 2 }, { x: 2.9 }, { x: 3.5 }, { x: 9 }], 2).map((c) => c.map((x) => x.x)), [[1, 2, 2.9], [3.5], [9]]);
 });

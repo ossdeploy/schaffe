@@ -2,6 +2,10 @@
 
 Written by `pnpm commit`. A version here is published as an image only once it is tagged.
 
+## 0.8.0 (2026-12-30)
+
+- New, deadlines: the timeline is now called Deadlines and shows only the company's deadlines
+
 ## 0.7.0 (2026-12-30)
 
 - New, positions: public career page, and links to the ads on job boards

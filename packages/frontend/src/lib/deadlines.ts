@@ -1,4 +1,4 @@
-/** Company deadlines: what stands on /timeline, and the warnings HR gets while setting them. */
+/** Company deadlines: what stands on /deadlines, and the warnings HR gets while setting them. */
 import type { CompanyDeadline, CompanyDeadlineWrite, DeadlineStep } from '@schaffe/shared';
 import { DEADLINE_PROCESSES, DEADLINE_STEPS } from '@schaffe/shared';
 import { addDays, daysBetween } from './timeline.ts';
@@ -63,15 +63,4 @@ export function changes(saved: CompanyDeadline[], draft: DraftLevels, period: nu
       .map(([step, d]) => ({ period, level: Number(l), step, starts_on: d.starts_on, due_on: d.due_on })),
   );
   return { write, remove: saved.filter((r) => !draft[r.level]?.[r.step]).map((r) => r.id) };
-}
-
-/** Dates closer than `min` percent of the axis become one mark, at the first of them. `days` ascending. */
-export function clusterDays<T extends { x: number }>(days: T[], min: number): T[][] {
-  const out: T[][] = [];
-  for (const d of days) {
-    const last = out.at(-1);
-    if (last && d.x - last[0]!.x < min) last.push(d);
-    else out.push([d]);
-  }
-  return out;
 }

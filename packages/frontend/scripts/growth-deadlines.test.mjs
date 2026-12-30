@@ -30,13 +30,6 @@ test('only the person acknowledges, and only a written summary', () => {
   assert.deepEqual(run({ ...done, summary: null }, 'mia'), ['2026-05-20 talk done']);
 });
 
-test('what is done knows when', () => {
-  const t = talk({ status: 'completed', scheduled_at: '2026-05-20T10:00:00', completed_at: '2026-05-22T10:00:00', summary: 'Good', person_ack_at: '2026-05-25T10:00:00' });
-  const at = (me) => growthDeadlines([t], [], templates, me, now).at(-1).doneAt;
-  assert.equal(at('mia'), '2026-05-25T10:00:00');
-  assert.equal(at('jonas'), '2026-05-22T10:00:00');
-});
-
 test('action items count with a due date', () => {
   const items = [{ id: 'i', talk_id: 't', title: 'Book', due_date: '2026-06-01' }, { id: 'j', talk_id: 't', title: 'Later', due_date: null }];
   assert.equal(run({}, 'mia', [{ ...items[0], status: 'done' }])[0], '2026-06-01 item done');

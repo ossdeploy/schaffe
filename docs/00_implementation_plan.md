@@ -896,9 +896,9 @@ people and org units are always on. All but the career page are on at first.
 ## 21. Deadlines of growth talks
 
 Computed in the frontend, nothing is stored: prep is due when it is shared (3 days before the talk), the host's summary 14 days after the talk (then the talk
-counts as overdue), the acknowledgement 14 days after completion, action items on their due date. They are dots on `/timeline` (§22). "Overdue" stands only in "My talks".
+counts as overdue), the acknowledgement 14 days after completion, action items on their due date. "My talks" shows the next one; they are not on `/deadlines` (§22), which has only what HR sets.
 
-## 22. Company deadlines (`/timeline`)
+## 22. Company deadlines (`/deadlines`)
 
 Migration `20261230000001_deadlines.ts`; steps and processes in `packages/shared/src/deadlines.ts`.
 

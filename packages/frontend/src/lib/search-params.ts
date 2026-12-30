@@ -240,20 +240,16 @@ export function validateLoginSearch(raw: Record<string, unknown>): LoginSearch {
   return out;
 }
 
-/** `/timeline` search params. */
-export interface TimelineSearch {
+/** `/deadlines` search params. */
+export interface DeadlinesSearch {
   /** default: the current year */
   year?: number;
-  /** day of the opened dot */
-  date?: string;
 }
 
-export function validateTimelineSearch(raw: Record<string, unknown>): TimelineSearch {
-  const out: TimelineSearch = {};
+export function validateDeadlinesSearch(raw: Record<string, unknown>): DeadlinesSearch {
+  const out: DeadlinesSearch = {};
   const year = posInt(raw.year);
   if (year && year > 999 && year < 10_000) out.year = year;
-  const date = str(raw.date);
-  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) out.date = date;
   return out;
 }
 

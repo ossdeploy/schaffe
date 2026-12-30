@@ -10,15 +10,11 @@ export interface Deadline {
   key: string;
   kind: 'prep' | 'talk' | 'summary' | 'ack' | 'item';
   talkId: string;
-  /** as the host of the talk, so for somebody else */
-  asHost: boolean;
   /** local calendar day, `YYYY-MM-DD` */
   day: string;
   label: string;
   /** a talk itself is an appointment, never "overdue" */
   state: 'open' | 'done' | 'overdue';
-  /** when it was done, if recorded: a timestamp */
-  doneAt?: string | null;
 }
 
 /** Same period after which the database calls a scheduled talk overdue. */
@@ -39,16 +35,16 @@ export function growthDeadlines(talks: DeadlineTalk[], items: GrowthActionItem[]
   for (const t of talks) {
     const isPerson = t.person_id === me;
     const other = isPerson ? t.host_name : t.person_name;
-    const add = (kind: Deadline['kind'], day: string, label: string, state: Deadline['state'], doneAt?: string | null) =>
-      out.push({ key: `${t.id}:${kind}`, kind, talkId: t.id, asHost: !isPerson, day, label, state, doneAt });
+    const add = (kind: Deadline['kind'], day: string, label: string, state: Deadline['state']) =>
+      out.push({ key: `${t.id}:${kind}`, kind, talkId: t.id, day, label, state });
 
     if (t.status === 'completed') {
       add('talk', localDay(new Date(t.scheduled_at)), `Talk with ${other}`, 'done');
       if (isPerson && t.summary) {
         const day = daysAfter(t.completed_at ?? t.scheduled_at);
-        add('ack', day, `Acknowledge summary · ${other}`, t.person_ack_at ? 'done' : open(day), t.person_ack_at);
+        add('ack', day, `Acknowledge summary · ${other}`, t.person_ack_at ? 'done' : open(day));
       }
-      if (!isPerson && t.summary) add('summary', daysAfter(t.scheduled_at), `Write summary · ${other}`, 'done', t.completed_at);
+      if (!isPerson && t.summary) add('summary', daysAfter(t.scheduled_at), `Write summary · ${other}`, 'done');
       continue;
     }
     if (t.status !== 'scheduled') continue;
@@ -66,9 +62,8 @@ export function growthDeadlines(talks: DeadlineTalk[], items: GrowthActionItem[]
       add('summary', day, `Write summary · ${other}`, open(day));
     }
   }
-  const hosted = new Set(talks.filter((t) => t.person_id !== me).map((t) => t.id));
   for (const i of items)
-    if (i.due_date) out.push({ key: i.id, kind: 'item', talkId: i.talk_id, asHost: hosted.has(i.talk_id), day: i.due_date, label: i.title, state: i.status === 'done' ? 'done' : open(i.due_date), doneAt: i.done_at });
+    if (i.due_date) out.push({ key: i.id, kind: 'item', talkId: i.talk_id, day: i.due_date, label: i.title, state: i.status === 'done' ? 'done' : open(i.due_date) });
 
   return out.sort((a, b) => a.day.localeCompare(b.day) || a.label.localeCompare(b.label));
 }

@@ -4,7 +4,7 @@ One page per feature: what it is for, who may do what, and how the usual steps g
 
 | Directory | Development | Running it |
 | --- | --- | --- |
-| [People](people.md) | [Timeline](timeline.md) | [Administration](administration.md) |
+| [People](people.md) | [Deadlines](deadlines.md) | [Administration](administration.md) |
 | [Org units](org-units.md) | [Growth talks](growth-talks.md) | |
 | [Locations](locations.md) | [OKRs](okrs.md) | |
 | [Job titles](job-titles.md) | [Goals](goals.md) | |
