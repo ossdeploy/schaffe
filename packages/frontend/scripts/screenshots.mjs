@@ -1,5 +1,5 @@
 // Takes the pictures in docs/screenshots/. Start it with `pnpm screenshots`, which brings up the demo company on a fixed day.
-// A new page: add a line to SHOTS and use the picture in docs/features/. The script only reads, it never saves anything in the app.
+// A new page: add a line to SHOTS and use the picture in docs/features/. The script saves nothing in the app, except the request for `connect`.
 /* global document */
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
@@ -44,6 +44,11 @@ const SHOTS = [
   ['career-job', HR, async (p) => `/careers/${await idOf(p, 'positions?status=eq.open&external=is.true&order=title')}`],
   ['deadlines', MANAGER, '/deadlines', { full: true }],
   ['deadlines-edit', HR, '/deadlines', { before: async (p) => p.getByRole('button', { name: 'Edit deadlines' }).click() }],
+  ['access-tokens', EMPLOYEE, '/access-tokens'],
+  ['connect', EMPLOYEE, (p) => p.evaluate(async () => {
+    const res = await fetch('/api/oauth/device', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'schaffe' }, body: '{"client_name":"Schaffe CLI on laptop"}' });
+    return `/connect?code=${(await res.json()).user_code}`;
+  })],
   ['growth-talks-my', EMPLOYEE, '/growth-talks'],
   ['growth-talks-team', MANAGER, '/growth-talks?tab=team'],
   ['growth-talks-org', HR, '/growth-talks?tab=org', { full: true }],

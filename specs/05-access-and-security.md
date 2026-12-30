@@ -24,13 +24,15 @@
 | SEC-2 | Encryption in transit | Done for browsers: HTTPS in the OSS Deploy package, with HSTS. With `deploy/compose.yml` the operator adds the proxy |
 | SEC-3 | Encryption at rest | Operator: disks. OSS Deploy encrypts backup archives before upload |
 | SEC-4 | Sessions: short-lived, protected cookie, no reusable token in the database | Done: 8 hours idle, 7 days at most, HttpOnly, SameSite, only a hash is stored. The ID token of the provider is stored as well, for sign-out |
+| SEC-12 | Access tokens act only with the rights of their owner, and can be revoked | Done: `access-tokens.test.ts`. Only a hash is stored; at most 365 days; AI assistants can only read. Limit: groups removed at the identity provider count from the owner's next sign-in, or when an operator deletes the token |
+| SEC-13 | Nobody connects a program by accident or by a foreign link | Partial: the page names the program, the code and the target, and warns. The name is not verified, so a person can still be talked into it |
 | SEC-5 | Protection against forged requests and foreign scripts | Done: `plugins/security.ts`, Content-Security-Policy |
 | SEC-11 | Uploaded training courses cannot act as the user | Done: they run on a host name of their own, without access to session or API; tests in `trainings.test.ts`. Limit: results come from the browser and can be forged by the person concerned |
 | SEC-6 | No secrets in the repository or in logs | Done: credentials directory outside the repository; the log hides tokens and cookies |
 | SEC-7 | Containers run without root and with a read-only file system | Done: `deploy/` |
 | SEC-8 | The demo sign-in is never active in production | Done: `oidc` is the default of the backend, only `pnpm mock` sets `AUTH_MODE=mock` |
 | SEC-9 | Known vulnerabilities are found and fixed | Open: no dependency or image scan in CI |
-| SEC-10 | Public endpoints reveal no internal data | Done: only sign-in, health, API description and job board feeds need no sign-in. The feeds contain open positions that HR selected |
+| SEC-10 | Public endpoints reveal no internal data | Done: only sign-in (also of the command line and of AI assistants), health, API description and job board feeds need no sign-in. The feeds contain open positions that HR selected |
 
 ## 3. Proposal for ACC-3
 

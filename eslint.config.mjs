@@ -23,7 +23,7 @@ export default tseslint.config(
       '@typescript-eslint/consistent-type-imports': 'error',
     },
   },
-  { files: ['scripts/**/*.mjs'], languageOptions: { globals: { ...globals.node } } },
+  { files: ['scripts/**/*.mjs', 'packages/cli/*.mjs'], languageOptions: { globals: { ...globals.node } } },
   {
     files: ['packages/frontend/**/*.{ts,tsx}'],
     languageOptions: { globals: { ...globals.browser } },

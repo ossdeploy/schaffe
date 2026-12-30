@@ -161,17 +161,15 @@ export const authRoutes: FastifyPluginAsyncZod<{ ctx: AppContext }> = async (app
         request.log.warn({ err: err instanceof Error ? { name: err.name, message: err.message } : String(err) }, 'OIDC callback failed');
         return fail('login_failed');
       }
-      if (!maySignIn(identity.groups, env)) return fail('not_allowed');
+      if (!maySignIn(identity.groups, env)) {
+        await auth.tokens.revokeAll(identity.sub);
+        return fail('not_allowed');
+      }
       const personId = await auth.sessions.findPersonIdByEmail(identity.email);
+      const user = { sub: identity.sub, personId, email: identity.email, name: identity.name, role: roleFromGroups(identity.groups, env), groups: identity.groups };
+      await auth.tokens.refreshUser({ ...user, authMode: 'oidc' });
       const { token, session } = await auth.sessions.create(
-        {
-          sub: identity.sub,
-          personId,
-          email: identity.email,
-          name: identity.name,
-          role: roleFromGroups(identity.groups, env),
-          groups: identity.groups,
-        },
+        user,
         { idToken: identity.idToken, authMode: 'oidc' },
       );
       request.log.info({ sub: session.sub, personId, role: session.role }, 'OIDC login');

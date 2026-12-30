@@ -29,7 +29,7 @@ export function addEntry(changelog, version, date, { type, scope, breaking, text
   return `${changelog.slice(0, at)}\n## ${version} (${date})\n\n- ${kind}${scope ? `, ${scope}` : ''}: ${text}\n${changelog.slice(at)}`;
 }
 
-const PACKAGES = ['package.json', ...['backend', 'db', 'frontend', 'mcp', 'shared'].map((p) => `packages/${p}/package.json`)];
+const PACKAGES = ['package.json', ...['backend', 'cli', 'db', 'frontend', 'mcp', 'shared'].map((p) => `packages/${p}/package.json`)];
 /** Every file with the current version, and how it stands there. deploy/ is not among them: it names the published version. */
 const versionLines = (v) => [
   ...PACKAGES.map((file) => [file, `\n  "version": "${v}",\n`]),

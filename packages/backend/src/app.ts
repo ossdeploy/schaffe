@@ -7,6 +7,7 @@ import type { Env } from './env.js';
 import { Authenticator } from './lib/auth.js';
 import { OidcService } from './lib/oidc.js';
 import { applyRetention } from './lib/retention.js';
+import { TokenStore } from './lib/tokens.js';
 import { syncTrainingRecords } from './lib/trainings.js';
 import { createKnex, SessionStore } from './lib/sessions.js';
 import { frontendPlugin, isPageRequest, sendIndexable } from './plugins/frontend.js';
@@ -18,6 +19,7 @@ import { careerRoutes, careersOn } from './routes/careers.js';
 import { healthRoutes } from './routes/health.js';
 import { loadMcpHandler, mcpRoutes, type McpHttpHandler } from './routes/mcp.js';
 import { restProxyRoutes } from './routes/rest-proxy.js';
+import { tokenRoutes } from './routes/tokens.js';
 import { trainingRoutes } from './routes/trainings.js';
 
 /** Query parameters whose values never appear in logs. */
@@ -92,7 +94,7 @@ export async function buildApp(env: Env, opts: BuildAppOptions = {}): Promise<Fa
   const db = opts.db ?? createKnex(env.DATABASE_URL);
   const sessions = new SessionStore(db, env.SESSION_IDLE_TTL_MINUTES * 60_000, env.SESSION_MAX_AGE_HOURS * 3_600_000);
   const oidc = env.AUTH_MODE === 'oidc' ? new OidcService(env) : null;
-  const auth = new Authenticator(env, sessions, oidc);
+  const auth = new Authenticator(env, sessions, new TokenStore(db), oidc);
   const mcpHandler = opts.mcpHandler !== undefined ? opts.mcpHandler : await loadMcpHandler({ env }, app.log);
   const ctx: AppContext = { env, db, auth, oidc, mcpMounted: Boolean(mcpHandler) };
 
@@ -102,6 +104,7 @@ export async function buildApp(env: Env, opts: BuildAppOptions = {}): Promise<Fa
 
   if (env.FRONTEND_DIR) await app.register(frontendPlugin, { root: env.FRONTEND_DIR, courses: env.SCORM_BASE_URL });
   await app.register(authRoutes, { ctx });
+  await app.register(tokenRoutes, { ctx });
   await app.register(adminRoutes, { ctx });
   await app.register(healthRoutes, { ctx });
   await app.register(careerRoutes, { ctx });
@@ -112,6 +115,7 @@ export async function buildApp(env: Env, opts: BuildAppOptions = {}): Promise<Fa
   // expired sessions, data past its retention period, training records of joiners and leavers: once at startup, then periodically
   const cleanup = async () => {
     try {
+      await auth.tokens.cleanupExpired();
       const removed = await sessions.cleanupExpired();
       if (removed > 0) app.log.info({ removed }, 'expired sessions removed');
     } catch (err) {

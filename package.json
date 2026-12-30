@@ -1,6 +1,6 @@
 {
   "name": "schaffe",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
@@ -21,8 +21,9 @@
     "commit": "node scripts/commit.mjs",
     "release:prepare": "scripts/prepare-release.sh",
     "test:scripts": "node --test scripts/*.test.mjs",
-    "lint": "eslint scripts && pnpm -r --if-present lint",
+    "lint": "eslint scripts packages/cli && pnpm -r --if-present lint",
     "typecheck": "tsc -p tsconfig.json && pnpm -r --if-present typecheck",
+    "cli": "node packages/cli/schaffe.mjs",
     "mcp:stdio": "tsx scripts/credentials-cli.ts with-env packages/mcp/.env.local -- pnpm -s --filter @schaffe/mcp --if-present stdio",
 
     "with-env:root": "tsx scripts/credentials-cli.ts with-env .env.local --",

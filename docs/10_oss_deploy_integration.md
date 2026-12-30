@@ -54,7 +54,8 @@ in (`personId: null`, JWT `sub = "oidc:<keycloak sub>"`). Nobody is rejected for
 | Login | `GET /api/auth/login?returnTo=/people` → 302 `authorization_endpoint?response_type=code&client_id=…&redirect_uri=${PUBLIC_BASE_URL}/api/auth/callback&scope=openid profile email&state=…&nonce=…&code_challenge=…&code_challenge_method=S256`. State, nonce, PKCE verifier and `returnTo` live in the signed httpOnly cookie `schaffe_oidc` (Path = callback path, 10 min). |
 | Callback | `GET /api/auth/callback?code=…&state=…&iss=…` → token request (client_secret_post, or no secret for a public client, + `code_verifier`), id_token validation (iss, aud, nonce, signature), UserInfo → session row + `schaffe_session` cookie (httpOnly, SameSite=Lax, Secure on https) → 302 `returnTo`. Failures → 302 `/login?error=…`. |
 | Logout | `POST /api/auth/logout` → `{ redirectUrl: end_session_endpoint?post_logout_redirect_uri=${PUBLIC_BASE_URL}/login&client_id=…&id_token_hint=… }` |
-| API / MCP clients | `Authorization: Bearer <Keycloak access token>` on `/api/rest/*`, `/api/me`, `/mcp` — verified against the realm JWKS (`iss`, `exp`, signature, `aud`/`azp`). |
+| Command line, AI assistants | Nothing of their own: `/connect` uses the login above, then Schaffe issues its own token (`00_implementation_plan.md` §23). |
+| API clients | `Authorization: Bearer <Keycloak access token>` on `/api/rest/*`, `/api/me`, `/mcp` — verified against the realm JWKS (`iss`, `exp`, signature, `aud`/`azp`). |
 
 Reverse proxy requirements: forward `Host`/`X-Forwarded-*` (Fastify runs with `trustProxy`), do not strip the
 `Cookie` header, allow streaming responses on `/mcp` and `/api/rest`.

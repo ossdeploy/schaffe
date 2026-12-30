@@ -2,6 +2,10 @@
 
 Written by `pnpm commit`. A version here is published as an image only once it is tagged.
 
+## 0.10.0 (2026-12-30)
+
+- New, api: access tokens, a command line, and sign-in for AI assistants
+
 ## 0.9.0 (2026-12-30)
 
 - New, api: /api/docs describes every table and function of the data API

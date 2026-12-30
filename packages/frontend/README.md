@@ -117,6 +117,8 @@ Sorting, page and column filters of tables are in the URL too (`sort=key` / `sor
 | `/admin/settings` | HR: switches growth talks, OKRs, goals, trainings, open positions and job titles on and off (`useFeatures`); `?tab=retention`: retention periods and erasure |
 | `/admin/changes` | global change log, newest first; `?area=` `people` / `org` / `growth` / `okrs` / `goals` / `positions` / `trainings` (default: all directory tables) |
 | `/deadlines` (old address: `/timeline`) | the company deadlines HR has set for the level of the person who is signed in, one line per calendar year (`year=2025`, default the current one), one chart for what one does as an employee and one as a manager (`lib/my-deadlines.ts`). No personal talks or trainings. HR: "Edit deadlines" (rules and warnings: `lib/deadlines.ts`) |
+| `/access-tokens` | own access tokens: create, list, revoke; how to connect the command line and AI assistants |
+| `/connect` | `?code=`: allow or deny a program that asks for access; without a code, a field to type it |
 | `/growth-talks` | `?tab=` `my` (default; the next thing to do, `history=1` past talks; hidden for people with a team and no talks of their own) / `team` (only if `growth_talk_coverage` returns rows with a `depth`) / `org` (HR only); team: `scope=all`, `f=overdue\|soon\|none`, `q`; org: `unit`, `months=24` |
 | `/growth-talks/$talkId` | talk workspace: header (person, host, prev/next in series, Complete, reschedule/cancel/series), agenda (per template section: what was written, and the box the viewer is expected to fill in; other fields open on request), action items; private notes and the series are collapsed |
 

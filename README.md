@@ -69,6 +69,7 @@ Demo users (mock login): `ceo@blackforest-sensors.example`, `hr.admin@blackfores
 | `pnpm local:postgres:migrate` / `:rollback` / `:reset` / `:psql` | database |
 | `pnpm local:postgrest:reload` | `NOTIFY pgrst, 'reload schema'` and wait until PostgREST is ready |
 | `pnpm local:jwt [role] [sub]` | print a PostgREST JWT, e.g. `curl -H "Authorization: Bearer $(pnpm -s local:jwt)" localhost:6742/people?limit=3` |
+| `pnpm -s cli <command>` | the command line from this repository, e.g. `pnpm -s cli login http://localhost:6755` ([docs/features/api.md](docs/features/api.md)) |
 | `pnpm mcp:stdio` | MCP server over stdio |
 
 ## Deployment
@@ -83,6 +84,7 @@ packages/shared    @schaffe/shared   zod schemas + types of the API rows, MOCK_U
 packages/db        @schaffe/db       knex migrations (schaffe / api / audit / app_private), mock data generator
 packages/backend   @schaffe/backend  Fastify BFF: OIDC + mock login, PostgREST proxy, OpenAPI
 packages/mcp       @schaffe/mcp      MCP server
+packages/cli       @ossdeploy/schaffe  command line, one file without dependencies
 packages/frontend  @schaffe/frontend Vite + React SPA
 scripts/           credentials helpers (SCHAFFE_CREDENTIALS_DIR, default ../credentials)
 ```

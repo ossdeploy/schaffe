@@ -1,6 +1,6 @@
 /**
  * Request authentication shared by /api/me, /api/rest/* and /mcp:
- *   1. `Authorization: Bearer <token>` — oidc mode: OIDC access token (issuer JWKS);
+ *   1. `Authorization: Bearer <token>` — an access token of Schaffe (`schaffe_…`, lib/tokens.ts); else oidc mode: OIDC access token (issuer JWKS);
  *      mock mode: a valid PostgREST JWT signed with PGRST_JWT_SECRET (dev convenience, `pnpm local:jwt`).
  *      A present but invalid bearer is a 401 — there is no fallback to the cookie.
  *   2. Signed `schaffe_session` cookie → row in app_private.sessions.
@@ -14,13 +14,14 @@ import { JwtCache, sha256, verifyPostgrestJwt } from './jwt.js';
 import type { OidcService } from './oidc.js';
 import { effectiveRole, isAdmin, maySignIn, roleFromGroups } from './roles.js';
 import type { Session, SessionStore } from './sessions.js';
+import { TOKEN_PREFIX, type TokenStore } from './tokens.js';
 
 export const OIDC_TX_COOKIE = 'schaffe_oidc';
 export const CSRF_HEADER = 'x-requested-with';
 export const CSRF_HEADER_VALUE = 'schaffe';
 
 export interface Principal {
-  kind: 'session' | 'oidc_bearer' | 'postgrest_bearer';
+  kind: 'session' | 'access_token' | 'oidc_bearer' | 'postgrest_bearer';
   /** key for the minted-JWT cache */
   cacheKey: string;
   sub: string;
@@ -33,6 +34,8 @@ export interface Principal {
   isAdmin: boolean;
   groups: string[];
   session?: Session;
+  /** the access token used */
+  tokenId?: string;
   /** mock-mode bearer: forwarded to PostgREST unchanged */
   passthroughToken?: string;
 }
@@ -53,6 +56,7 @@ export class Authenticator {
   constructor(
     private readonly env: Env,
     readonly sessions: SessionStore,
+    readonly tokens: TokenStore,
     private readonly oidc: OidcService | null,
   ) {
     this.jwtCache = new JwtCache(env.PGRST_JWT_SECRET, env.POSTGREST_JWT_TTL_SECONDS);
@@ -95,6 +99,7 @@ export class Authenticator {
   /** Returns the principal, null when unauthenticated; throws AuthError for an invalid bearer. */
   async authenticate(request: FastifyRequest): Promise<Principal | null> {
     const bearer = Authenticator.bearerToken(request);
+    if (bearer?.startsWith(TOKEN_PREFIX)) return this.fromAccessToken(bearer, request.url);
     if (bearer) return this.fromBearer(bearer);
     const token = this.sessionToken(request);
     if (!token) return null;
@@ -112,6 +117,26 @@ export class Authenticator {
       isAdmin: admin,
       groups: session.groups,
       session,
+    };
+  }
+
+  private async fromAccessToken(value: string, url: string): Promise<Principal> {
+    const t = await this.tokens.use(value);
+    // same requirement as for a session: the mode must be the one the token was made in
+    if (!t || t.authMode !== this.env.AUTH_MODE) throw new AuthError('invalid or expired access token');
+    if (t.kind === 'mcp' && !/^\/mcp(?:[/?]|$)/.test(url)) throw new AuthError('this access token is only good for /mcp');
+    const admin = t.authMode === 'oidc' && isAdmin(t.groups, this.env);
+    return {
+      kind: 'access_token',
+      cacheKey: `t:${t.id}`,
+      tokenId: t.id,
+      sub: t.sub,
+      personId: t.personId,
+      email: t.email,
+      name: t.name,
+      role: effectiveRole(t.role, admin, await this.sessions.findGrant(t.email)),
+      isAdmin: admin,
+      groups: t.groups,
     };
   }
 

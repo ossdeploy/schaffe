@@ -13,6 +13,7 @@ export default defineConfig(({ command }) => {
   let proxy: Record<string, ProxyOptions> = {
     '^/api(?:/|$)': { target: BACKEND_URL, changeOrigin: false },
     '^/mcp(?:/|$)': { target: BACKEND_URL, changeOrigin: false },
+    '^/\\.well-known/oauth-': { target: BACKEND_URL, changeOrigin: false },
   };
 
   // Dev-only: talk to PostgREST directly, stub the BFF auth endpoints (see README).

@@ -40,7 +40,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test:scripts && pnpm --filter @schaffe/frontend test
+      - run: pnpm test:scripts && pnpm --filter @schaffe/frontend --filter @ossdeploy/schaffe test
       # Postgres and PostgREST with generated secrets and the demo data
       - run: pnpm mock:db
       - run: pnpm --filter @schaffe/backend --filter @schaffe/mcp test

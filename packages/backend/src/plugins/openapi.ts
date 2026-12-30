@@ -14,18 +14,21 @@ export const openApiPlugin = fp<{ env: Env }>(async (app: FastifyInstance, { env
       openapi: '3.0.3',
       info: {
         title: 'Schaffe API',
-        version: '0.9.0',
+        version: '0.10.0',
         description:
           'Backend-for-frontend of Schaffe (API-first HR tool). Auth endpoints, the current user, and a PostgREST proxy at ' +
           '`/api/rest/*` (all directory data: people, org_units, memberships, reporting_lines, change_log, rpc/search, …). ' +
           'Browsers authenticate with the `schaffe_session` cookie (state-changing requests need `X-Requested-With: schaffe`); ' +
-          'API clients send `Authorization: Bearer <token>` (OIDC access token, or a PostgREST JWT when AUTH_MODE=mock). ' +
+          'API clients send `Authorization: Bearer <token>` with an access token from the page [Access tokens](/access-tokens) ' +
+          '(also accepted: an OIDC access token, or a PostgREST JWT when AUTH_MODE=mock). ' +
           'Every table and function of the data API is described in the second definition of this page, ' +
           '[Data](/api/docs?urls.primaryName=Data) (sign in to Schaffe first), as JSON at `GET /api/rest/`.',
       },
       servers: [{ url: env.PUBLIC_BASE_URL, description: 'Schaffe' }],
       tags: [
         { name: 'auth', description: 'Login (OIDC / mock), logout, current user' },
+        { name: 'tokens', description: 'Access tokens for the API, the command line and AI assistants' },
+        { name: 'oauth', description: 'Sign-in of the command line and of AI assistants' },
         { name: 'admin', description: 'Role grants (admins only)' },
         { name: 'rest', description: 'PostgREST proxy (schema api)' },
         { name: 'careers', description: 'Open positions for outsiders, without signing in' },

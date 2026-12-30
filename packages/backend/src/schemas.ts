@@ -64,7 +64,7 @@ export const meSchema = z
     role: schaffeRoleSchema.describe('Effective role; `schaffe_admin` = admin without data access'),
     isAdmin: z.boolean().describe('May manage role grants (/api/admin/role-grants)'),
     groups: z.array(z.string()),
-    authMethod: z.enum(['session', 'oidc_bearer', 'postgrest_bearer']),
+    authMethod: z.enum(['session', 'access_token', 'oidc_bearer', 'postgrest_bearer']),
     expiresAt: z.string().nullable().describe('Session expiry (sliding), null for bearer tokens'),
   })
   .meta({

@@ -1,4 +1,4 @@
-import { LogoutOutlined, UserOutlined } from '@ant-design/icons';
+import { KeyOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons';
 import { useNavigate } from '@tanstack/react-router';
 import { Dropdown, Tag } from 'antd';
 import type { MenuProps } from 'antd';
@@ -31,6 +31,7 @@ export function UserMenu({ compact }: { compact?: boolean }) {
     ...(hasDataAccess(me) && me.personId
       ? [{ key: 'profile', icon: <UserOutlined />, label: 'My profile', onClick: () => void navigate({ to: '/people/$personId', params: { personId: me.personId! } }) }]
       : []),
+    { key: 'tokens', icon: <KeyOutlined />, label: 'Access tokens', onClick: () => void navigate({ to: '/access-tokens' }) },
     { key: 'logout', icon: <LogoutOutlined />, danger: true, label: 'Sign out', onClick: () => logout.mutate() },
   ];
 

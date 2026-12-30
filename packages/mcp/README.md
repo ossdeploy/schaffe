@@ -87,7 +87,8 @@ app.all('/mcp', async (request, reply) => {
 ```
 
 Clients connect with `StreamableHTTPClientTransport(new URL('http://localhost:6743/mcp'))` and the
-same auth as `/api/rest/*` (session cookie or `Authorization: Bearer …`). They must send
+same auth as `/api/rest/*` (session cookie or `Authorization: Bearer …`). Without a token they get a 401 that leads them to the sign-in in the browser
+(`docs/00_implementation_plan.md` §23), so `claude mcp add --transport http schaffe http://localhost:6744/mcp` is enough. They must send
 `Accept: application/json, text/event-stream` (the SDK client does).
 
 Programmatic use with any transport:

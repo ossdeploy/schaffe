@@ -240,6 +240,12 @@ export function validateLoginSearch(raw: Record<string, unknown>): LoginSearch {
   return out;
 }
 
+/** `/connect`: the code the command line shows, or the request of an AI assistant. */
+export function validateConnectSearch(raw: Record<string, unknown>): { code?: string } {
+  const code = str(raw.code);
+  return code ? { code } : {};
+}
+
 /** `/deadlines` search params. */
 export interface DeadlinesSearch {
   /** default: the current year */

@@ -27,24 +27,26 @@ const FORWARD_REQUEST_HEADERS = [
 const FORWARD_RESPONSE_HEADERS = ['content-type', 'content-range', 'location', 'preference-applied', 'content-location', 'etag'] as const;
 const BODYLESS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-export const unauthorized = (reply: FastifyReply, message = 'authentication required') =>
+export const unauthorized = (reply: FastifyReply, message = 'authentication required', signIn = '') =>
   reply
     .code(401)
-    .header('WWW-Authenticate', 'Bearer realm="schaffe"')
+    .header('WWW-Authenticate', `Bearer realm="schaffe"${signIn}`)
     .send({ statusCode: 401, error: 'Unauthorized', message });
 
 /** Authenticates or sends 401 (returns null in that case). */
 export async function requirePrincipal(ctx: AppContext, request: FastifyRequest, reply: FastifyReply): Promise<Principal | null> {
+  // tells AI assistants where to sign in
+  const signIn = /^\/mcp(?:[/?]|$)/.test(request.url) ? `, resource_metadata="${ctx.env.PUBLIC_BASE_URL}/.well-known/oauth-protected-resource/mcp"` : '';
   try {
     const principal = await ctx.auth.authenticate(request);
     if (!principal) {
-      await unauthorized(reply);
+      await unauthorized(reply, undefined, signIn);
       return null;
     }
     return principal;
   } catch (err) {
     if (err instanceof AuthError) {
-      await unauthorized(reply, err.message);
+      await unauthorized(reply, err.message, signIn);
       return null;
     }
     throw err;

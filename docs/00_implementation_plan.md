@@ -245,7 +245,7 @@ Endpoints:
 - `ALL /api/rest/*` → proxied to PostgREST with a short-lived JWT minted from the session
   (role: see "Roles and grants"). Pass through
   query string, `Prefer`, `Range`, `Content-Profile` headers and `Content-Range` response header.
-  Also accepts `Authorization: Bearer <OIDC access token>` (validated against issuer JWKS) for API clients.
+  Also accepts `Authorization: Bearer` with an access token of Schaffe (§23) or an OIDC access token (validated against issuer JWKS).
 - `ALL /mcp` → MCP streamable HTTP (from @schaffe/mcp), same auth as above.
 - `GET /api/health`, `GET /api/docs` (swagger UI)
 
@@ -286,7 +286,7 @@ only counts while the user is an admin. `OIDC_GROUPS_ALLOWED` limits who may sig
   Mock sessions have `sub = "mock:<email>"`.
 - `POST /api/auth/logout` → `{ redirectUrl }`: oidc → `end_session_endpoint?post_logout_redirect_uri=${PUBLIC_BASE_URL}/login&client_id&id_token_hint`;
   mock → `${PUBLIC_BASE_URL}/login`. Idempotent.
-- `GET /api/me` → `{ sub, personId, email, name, role, isAdmin, groups, authMethod: session|oidc_bearer|postgrest_bearer, expiresAt|null }`.
+- `GET /api/me` → `{ sub, personId, email, name, role, isAdmin, groups, authMethod: session|access_token|oidc_bearer|postgrest_bearer, expiresAt|null }`.
   `role` can be any `SchaffeRole` for mock-mode PostgREST bearers (e.g. `schaffe_service`).
 - Sessions: `app_private.sessions.id` = SHA-256 of the random cookie token (DB dump ≠ usable sessions), `data.authMode`.
   Expiry slides (written at most once a minute), capped at created_at + max age; expired rows are deleted at startup and every 15 min.
@@ -911,3 +911,19 @@ Migration `20261230000001_deadlines.ts`; steps and processes in `packages/shared
 - **Growth talks** have no order between levels.
 - Changes of deadlines are not in the change log.
 - The forms (evaluation, self-evaluation, proposals) do not exist yet: only their deadlines do.
+
+## 23. Access tokens, command line, sign-in of AI assistants
+
+Migration `20261230000003_access_tokens.ts`; backend `lib/tokens.ts`, `lib/oauth-client.ts`, `routes/tokens.ts`; SPA `/access-tokens` and `/connect`; `packages/cli`.
+
+- **Tokens** (`app_private.access_tokens`): `schaffe_` + 256 random bits, stored as SHA-256, 90 days unless chosen otherwise (at most 365). Kinds: `personal` and `cli` for
+  everything, `mcp` only for `/mcp`. Only a session can create and list tokens; a token can only revoke itself.
+- **Rights**: role and groups are copied from the session and renewed at every sign-in of the owner; no permission to sign in any more deletes the tokens. Role grants count
+  at once. A token of somebody whose last day has passed is refused.
+- **Schaffe is the OAuth server**, and who the person is comes from the normal sign-in (Keycloak or any OIDC provider). So the provider needs no device flow, no
+  dynamic registration and no further client, which customers of OSS Deploy could not set up.
+- **Command line**: device flow (RFC 8628). `packages/cli/schaffe.mjs` is one file without dependencies, published by hand as `@ossdeploy/schaffe` (`npm publish` in `packages/cli`).
+- **AI assistants**: `/mcp` answers 401 with the address of its metadata (RFC 9728), the client registers itself (RFC 7591) and uses the authorization code flow with PKCE.
+  A registration is not stored: the client ID contains it, signed with `SESSION_SECRET`. Redirects only to https, the same computer or known desktop apps (`APP_SCHEMES`).
+  No refresh tokens: after 90 days the assistant asks again.
+- **Waiting requests** (`app_private.auth_requests`) live 10 minutes, an authorization code one minute, and each can be used once.

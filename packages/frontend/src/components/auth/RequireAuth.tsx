@@ -4,6 +4,9 @@ import { useState, type ReactNode } from 'react';
 import { hasDataAccess, useMe } from '@/api/auth';
 import { QueryError } from '@/components/ui/states';
 
+/** Pages that show no HR data. */
+const WITHOUT_DATA = ['/admin/access', '/admin/rbac', '/access-tokens', '/connect'];
+
 export function RequireAuth({ children }: { children: ReactNode }) {
   const me = useMe();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -25,6 +28,6 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     );
   }
   if (!me.data) return <Navigate to="/login" search={{ returnTo: returnTo.startsWith('/login') ? '/people' : returnTo }} replace />;
-  if (!hasDataAccess(me.data) && pathname !== '/admin/access' && pathname !== '/admin/rbac') return <Navigate to="/admin/access" replace />;
+  if (!hasDataAccess(me.data) && !WITHOUT_DATA.includes(pathname)) return <Navigate to="/admin/access" replace />;
   return <>{children}</>;
 }

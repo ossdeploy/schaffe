@@ -16,6 +16,8 @@ import GrowthTalksPage from './app/growth-talks/page';
 import GrowthTalkPage from './app/growth-talks/[talkId]/page';
 import SettingsPage from './app/admin/settings/page';
 import AccessPage from './app/admin/access/page';
+import AccessTokensPage from './app/access-tokens/page';
+import ConnectPage from './app/connect/page';
 import ChangesPage from './app/admin/changes/page';
 import GoalsPage from './app/goals/page';
 import OkrsPage from './app/okrs/page';
@@ -31,7 +33,7 @@ import { useFeatures } from './api/features';
 import { RequireAuth } from './components/auth/RequireAuth';
 import Shell from './components/layout/Shell';
 import { NotFound } from './components/ui/states';
-import { validateChangesSearch, validateGoalsSearch, validateGrowthSearch, validateDeadlinesSearch, validateLoginSearch, validateOkrsSearch, validateJobTitlesSearch, validateOrgUnitSearch, validateOrgUnitsSearch, validatePeopleSearch, validatePersonSearch, validatePointInTimeSearch, validatePositionsSearch, validateSettingsSearch, validateTrainingsSearch } from './lib/search-params';
+import { validateChangesSearch, validateConnectSearch, validateGoalsSearch, validateGrowthSearch, validateDeadlinesSearch, validateLoginSearch, validateOkrsSearch, validateJobTitlesSearch, validateOrgUnitSearch, validateOrgUnitsSearch, validatePeopleSearch, validatePersonSearch, validatePointInTimeSearch, validatePositionsSearch, validateSettingsSearch, validateTrainingsSearch } from './lib/search-params';
 
 /** The page, unless HR has switched the feature off (/admin/settings). */
 const ifOn = (feature: FeatureKey, Page: ComponentType) =>
@@ -147,6 +149,10 @@ export const changesRoute = createRoute({
   component: ChangesPage,
 });
 
+const accessTokensRoute = createRoute({ getParentRoute: () => appRoute, path: '/access-tokens', component: AccessTokensPage });
+
+const connectRoute = createRoute({ getParentRoute: () => appRoute, path: '/connect', validateSearch: validateConnectSearch, component: ConnectPage });
+
 const accessRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/admin/access',
@@ -244,7 +250,7 @@ const routeTree = rootRoute.addChildren([
   careersRoute,
   careerJobRoute,
   ...oldRoutes,
-  appRoute.addChildren([indexRoute, peopleRoute, personRoute, orgUnitsRoute, orgUnitRoute, locationsRoute, jobTitlesRoute, deadlinesRoute, growthTalksRoute, growthTalkRoute, changesRoute, accessRoute, rbacRoute, settingsRoute, goalsRoute, oldOkrRoute, okrsRoute, okrRoute, positionsRoute, positionRoute, trainingsRoute, trainingRoute, pointInTimeRoute]),
+  appRoute.addChildren([indexRoute, peopleRoute, personRoute, orgUnitsRoute, orgUnitRoute, locationsRoute, jobTitlesRoute, deadlinesRoute, growthTalksRoute, growthTalkRoute, changesRoute, accessTokensRoute, connectRoute, accessRoute, rbacRoute, settingsRoute, goalsRoute, oldOkrRoute, okrsRoute, okrRoute, positionsRoute, positionRoute, trainingsRoute, trainingRoute, pointInTimeRoute]),
 ]);
 
 export const router = createRouter({
