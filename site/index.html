@@ -3,15 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Schaffe — the HR directory your AI can talk to</title>
-  <meta name="description" content="Schaffe is an API-first, self-hosted HR directory: people and contractors, org units as a graph, solid and dotted reporting lines, a full change log, and an MCP server so AI assistants can answer questions about your organization.">
-  <meta property="og:title" content="Schaffe — the HR directory your AI can talk to">
-  <meta property="og:description" content="API-first HR directory with org graph, reporting lines, audit log and a built-in MCP server.">
-  <meta property="og:image" content="assets/org-units-graph.png">
+  <title>Schaffe — the open-source HR tool your AI can talk to</title>
+  <meta name="description" content="Schaffe is a self-hosted, open-source HR tool: people and org units, growth talks, OKRs, goals, trainings and open positions, with a full change log, an API, a command line and an MCP server for AI assistants.">
+  <meta property="og:title" content="Schaffe — the open-source HR tool your AI can talk to">
+  <meta property="og:description" content="People, org units, growth talks, OKRs, goals, trainings and open positions. Self-hosted, with an API, a command line and an MCP server.">
+  <meta property="og:image" content="https://ossdeploy.github.io/schaffe/assets/people.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Ccircle cx='12' cy='12' r='4' fill='white'/%3E%3Ccircle cx='21' cy='13' r='3' fill='white' opacity='.8'/%3E%3Cpath d='M5 25c0-4 3-7 7-7s7 3 7 7z' fill='white'/%3E%3Cpath d='M17 25c0-3 2-6 5-6s5 3 5 6z' fill='white' opacity='.8'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -31,7 +28,7 @@
       <a href="#api">API &amp; MCP</a>
       <a href="#start">Get started</a>
     </nav>
-    <a class="btn btn-small" data-repo href="#start">GitHub</a>
+    <a class="btn btn-small" href="https://github.com/ossdeploy/schaffe">GitHub</a>
   </div>
 </header>
 
@@ -41,27 +38,27 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="eyebrow">Self-hosted · API-first · MCP built in</p>
-        <h1>The HR directory your&nbsp;AI can&nbsp;talk&nbsp;to.</h1>
+        <p class="eyebrow">Open source · Self-hosted · German and English</p>
+        <h1>The HR tool your&nbsp;AI can&nbsp;talk&nbsp;to.</h1>
         <p class="lead">
-          Schaffe keeps track of your people, teams and reporting lines, and records every change.
-          Your AI assistant can ask it questions through the built-in MCP server.
-          <em>“Who is the CEO?”</em> becomes a ten-second question, not a ticket to HR.
+          Schaffe knows who works in your company, how it is organized, and how people develop: growth talks,
+          OKRs, goals, trainings and open positions in one place. It runs on your own server and records every change.
+          <em>“Which company goals are at risk?”</em> is a question to your AI assistant, not a request for a report.
         </p>
         <div class="hero-cta">
           <a class="btn" href="#ai">Watch the AI demo</a>
           <a class="btn btn-ghost" href="#start">Run it locally</a>
         </div>
         <ul class="hero-facts">
-          <li><strong>9</strong> read-only MCP tools</li>
-          <li><strong>100%</strong> of changes audited</li>
+          <li><strong>18</strong> read-only tools for AI assistants</li>
           <li><strong>OIDC</strong> single sign-on</li>
+          <li><strong>AGPL</strong> open source</li>
         </ul>
       </div>
       <figure class="hero-shot">
         <picture>
-          <source srcset="assets/person-dark.png" media="(prefers-color-scheme: dark)">
-          <img src="assets/person.png" alt="Schaffe person profile with details, attributes, reporting graph and change history" width="1440" height="1557">
+          <source srcset="assets/people-dark.png" media="(prefers-color-scheme: dark)">
+          <img src="assets/people.png" alt="People page of Schaffe with the headcount over time and a list with filters" width="1440" height="900">
         </picture>
       </figure>
     </div>
@@ -71,12 +68,11 @@
   <section id="ai" class="section section-alt">
     <div class="wrap">
       <div class="section-head">
-        <p class="eyebrow">Live conversation, replayed</p>
+        <p class="eyebrow">A conversation, replayed</p>
         <h2>Ask your org chart a question</h2>
         <p>
-          A real session between an AI assistant and the Schaffe MCP server, run against the
-          fictional <strong>Nordlicht Group</strong> demo company (893 people, 82 org units).
-          You can see each tool call and the data it returned.
+          The tool calls below are real answers of the Schaffe MCP server about the fictional company
+          <strong>Black Forest Sensors</strong> (115 people), which builds sensors for robots.
         </p>
       </div>
 
@@ -106,40 +102,55 @@
   <section id="features" class="section">
     <div class="wrap">
       <div class="section-head">
-        <p class="eyebrow">What's inside</p>
-        <h2>Built for how real organizations work</h2>
-        <p>Matrix teams, contractors, people who haven't started yet, and the question of who reported to whom last March are all part of the data model.</p>
+        <p class="eyebrow">What it does</p>
+        <h2>From the first day to the next growth talk</h2>
+        <p>Switch on what you need. A feature that is off disappears from the menu, and its data stays.</p>
       </div>
       <div class="features">
         <article class="feature">
           <div class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c3 .2 5.5 2.6 5.5 5.8"/></svg></div>
-          <h3>One directory for everyone</h3>
-          <p>Employees, contractors, interns and working students, each with a status: <em>preboarding</em>, <em>active</em>, <em>leaving</em> or <em>left</em>. Add any custom attributes you need, such as cost center, seniority, languages or work model.</p>
+          <h3>People</h3>
+          <p>Employees, contractors, interns and working students, including those who start soon. Reporting lines, both solid and dotted, a timeline per person, and any attributes you need. <a href="https://github.com/ossdeploy/schaffe/blob/master/docs/features/people.md" aria-label="More about People">More</a></p>
         </article>
         <article class="feature">
           <div class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2"/><circle cx="18" cy="5" r="2.2"/><circle cx="18" cy="12" r="2.2"/><circle cx="18" cy="19" r="2.2"/><path d="M7 11.3 16 5.7M7.2 12H16M7 12.7l9 5.6"/></svg></div>
           <h3>Org units as a graph</h3>
-          <p>Company › division › department › team, plus chapters, guilds and projects. A unit has one primary parent and can have any number of matrix parents.</p>
+          <p>Company, divisions, departments and teams, plus guilds and projects across them. A unit can have several parents. Look up the structure of any past day, or plan the next one. <a href="https://github.com/ossdeploy/schaffe/blob/master/docs/features/org-units.md" aria-label="More about Org units as a graph">More</a></p>
         </article>
         <article class="feature">
-          <div class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.2"/><circle cx="6" cy="19.5" r="2.2"/><circle cx="18" cy="19.5" r="2.2"/><path d="M12 6.7v6M12 12.7 6.5 17.4"/><path d="M12 12.7l5.5 4.7" stroke-dasharray="2 2"/></svg></div>
-          <h3>Solid &amp; dotted lines</h3>
-          <p>Disciplinary managers form a single tree up to the CEO. Dotted lines cover matrix and project leads, and any management chain is one call away.</p>
+          <div class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/></svg></div>
+          <h3>Growth talks</h3>
+          <p>Regular talks that both sides prepare. Shared notes, action items that carry over, a summary to acknowledge, and private notes that nobody else can read, not even HR. <a href="https://github.com/ossdeploy/schaffe/blob/master/docs/features/growth-talks.md" aria-label="More about Growth talks">More</a></p>
+        </article>
+        <article class="feature">
+          <div class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></svg></div>
+          <h3>OKRs</h3>
+          <p>Objectives with measurable key results, aligned from the company down to each person. Public, shared or private. <a href="https://github.com/ossdeploy/schaffe/blob/master/docs/features/okrs.md" aria-label="More about OKRs">More</a></p>
+        </article>
+        <article class="feature">
+          <div class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8.5 20h7M8 5H4.5c0 3 1.5 4.5 3.7 4.7M16 5h3.5c0 3-1.5 4.5-3.7 4.7"/></svg></div>
+          <h3>Goals</h3>
+          <p>Goals tied to the bonus, with weights and an achievement range. The line manager sets them, the employee acknowledges them, and a meeting view is safe to share on screen. <a href="https://github.com/ossdeploy/schaffe/blob/master/docs/features/goals.md" aria-label="More about Goals">More</a></p>
+        </article>
+        <article class="feature">
+          <div class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6.5C6 5 9 5 12 7c3-2 6-2 9-.5V19c-3-1.5-6-1.5-9 .5-3-2-6-2-9-.5zM12 7v12.5"/></svg></div>
+          <h3>Trainings</h3>
+          <p>Upload SCORM courses, assign them to units with a due date, and see who is still missing. <a href="https://github.com/ossdeploy/schaffe/blob/master/docs/features/trainings.md" aria-label="More about Trainings">More</a></p>
+        </article>
+        <article class="feature">
+          <div class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="7.5" width="16" height="12" rx="2"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M4 13h16"/></svg></div>
+          <h3>Open positions</h3>
+          <p>Plan jobs per unit, keep track of the ads, and show external ones on a public career page that search engines can read. <a href="https://github.com/ossdeploy/schaffe/blob/master/docs/features/open-positions.md" aria-label="More about Open positions">More</a></p>
         </article>
         <article class="feature">
           <div class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></div>
-          <h3>Everything is time-bound</h3>
-          <p>Memberships, reporting lines and attributes all have <code>valid_from</code> / <code>valid_to</code> dates. Plan a reorg in advance, or look up how the company was organized on any past date.</p>
+          <h3>Deadlines</h3>
+          <p>HR sets until when talks, goals and evaluations are due, per level of the hierarchy. Everyone sees the dates that apply to them. <a href="https://github.com/ossdeploy/schaffe/blob/master/docs/features/deadlines.md" aria-label="More about Deadlines">More</a></p>
         </article>
         <article class="feature">
           <div class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/><path d="m8.8 12 2.2 2.2 4.4-4.4"/></svg></div>
-          <h3>Every change in the audit log</h3>
-          <p>A database trigger records each insert, update and delete: what changed, from which value to which, when, and by whom. This is already in place in the first release.</p>
-        </article>
-        <article class="feature">
-          <div class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7.5a5 5 0 0 1 10 0V11"/></svg></div>
-          <h3>SSO &amp; database-level permissions</h3>
-          <p>OIDC login with PKCE, compatible with Keycloak and OSS Deploy. HR, managers and employees get different Postgres roles, so permissions are enforced in the database, not just in the UI.</p>
+          <h3>Access and change log</h3>
+          <p>Permissions are enforced in the database, not only on the screen. Every change to people, units and goals is recorded. HR can view Schaffe as another person, read-only. <a href="https://github.com/ossdeploy/schaffe/blob/master/docs/features/administration.md" aria-label="More about Access and change log">More</a></p>
         </article>
       </div>
     </div>
@@ -150,31 +161,61 @@
     <div class="wrap">
       <div class="section-head">
         <p class="eyebrow">Product tour</p>
-        <h2>A UI people actually want to open</h2>
-        <p>Search with Ctrl+K, interactive charts, dark mode and a layout that works on phones.</p>
+        <h2>See it in use</h2>
+        <p>Search with Ctrl+K, dark mode, links that keep your filters, and a layout that works on phones.</p>
       </div>
       <div class="tabs" role="tablist" aria-label="Screenshots">
         <button role="tab" aria-selected="true" aria-controls="shot-people" id="tab-people">People</button>
+        <button role="tab" aria-selected="false" aria-controls="shot-org-units-graph" id="tab-org-units-graph">Org units</button>
         <button role="tab" aria-selected="false" aria-controls="shot-person" id="tab-person">Profile</button>
-        <button role="tab" aria-selected="false" aria-controls="shot-graph" id="tab-graph">Org graph</button>
-        <button role="tab" aria-selected="false" aria-controls="shot-search" id="tab-search">Search</button>
+        <button role="tab" aria-selected="false" aria-controls="shot-growth-talk" id="tab-growth-talk">Growth talk</button>
+        <button role="tab" aria-selected="false" aria-controls="shot-okrs" id="tab-okrs">OKRs</button>
+        <button role="tab" aria-selected="false" aria-controls="shot-goals-team" id="tab-goals-team">Goals</button>
+        <button role="tab" aria-selected="false" aria-controls="shot-trainings-team" id="tab-trainings-team">Trainings</button>
+        <button role="tab" aria-selected="false" aria-controls="shot-positions" id="tab-positions">Positions</button>
+        <button role="tab" aria-selected="false" aria-controls="shot-deadlines" id="tab-deadlines">Deadlines</button>
+        <button role="tab" aria-selected="false" aria-controls="shot-people-german" id="tab-people-german">German</button>
       </div>
       <div class="shots">
         <figure class="shot" role="tabpanel" id="shot-people" aria-labelledby="tab-people">
-          <picture><source srcset="assets/people-dark.png" media="(prefers-color-scheme: dark)"><img src="assets/people.png" alt="People directory with filters for status, worker type and location" loading="lazy"></picture>
-          <figcaption>Filter the directory by status, worker type, location or org unit, with paging and totals.</figcaption>
+          <picture><source srcset="assets/people-dark.png" media="(prefers-color-scheme: dark)"><img src="assets/people.png" alt="Everyone in the company, with filters, headcount over time and a map." loading="lazy"></picture>
+          <figcaption>Everyone in the company, with filters, headcount over time and a map.</figcaption>
+        </figure>
+        <figure class="shot" role="tabpanel" id="shot-org-units-graph" aria-labelledby="tab-org-units-graph" hidden>
+          <picture><source srcset="assets/org-units-graph-dark.png" media="(prefers-color-scheme: dark)"><img src="assets/org-units-graph.png" alt="The whole organization as one graph. Dashed lines are matrix relations." loading="lazy"></picture>
+          <figcaption>The whole organization as one graph. Dashed lines are matrix relations.</figcaption>
         </figure>
         <figure class="shot" role="tabpanel" id="shot-person" aria-labelledby="tab-person" hidden>
-          <picture><source srcset="assets/person-dark.png" media="(prefers-color-scheme: dark)"><img src="assets/person.png" alt="Person profile with details, attributes, reporting graph, memberships and change history" loading="lazy"></picture>
-          <figcaption>Each profile shows the management chain, direct reports, memberships, attributes and full change history.</figcaption>
+          <picture><img src="assets/person.png" alt="Managers, direct reports and memberships of a person, today and in the past." loading="lazy"></picture>
+          <figcaption>Managers, direct reports and memberships of a person, today and in the past.</figcaption>
         </figure>
-        <figure class="shot" role="tabpanel" id="shot-graph" aria-labelledby="tab-graph" hidden>
-          <picture><source srcset="assets/org-units-graph-dark.png" media="(prefers-color-scheme: dark)"><img src="assets/org-units-graph.png" alt="Org unit graph" loading="lazy"></picture>
-          <figcaption>The whole organization as one zoomable graph. Dashed edges are matrix (secondary) parents.</figcaption>
+        <figure class="shot" role="tabpanel" id="shot-growth-talk" aria-labelledby="tab-growth-talk" hidden>
+          <picture><img src="assets/growth-talk.png" alt="Both sides prepare, take notes together and agree on action items." loading="lazy"></picture>
+          <figcaption>Both sides prepare, take notes together and agree on action items.</figcaption>
         </figure>
-        <figure class="shot" role="tabpanel" id="shot-search" aria-labelledby="tab-search" hidden>
-          <img src="assets/search.png" alt="Ctrl+K search across people and org units" loading="lazy">
-          <figcaption>Ctrl+K fuzzy search across names, e-mails, employee numbers, job titles and unit codes.</figcaption>
+        <figure class="shot" role="tabpanel" id="shot-okrs" aria-labelledby="tab-okrs" hidden>
+          <picture><img src="assets/okrs.png" alt="OKRs of the company, the units and each person, with progress and confidence." loading="lazy"></picture>
+          <figcaption>OKRs of the company, the units and each person, with progress and confidence.</figcaption>
+        </figure>
+        <figure class="shot" role="tabpanel" id="shot-goals-team" aria-labelledby="tab-goals-team" hidden>
+          <picture><img src="assets/goals-team.png" alt="A line manager sees the goals of the whole team and starts the meeting from here." loading="lazy"></picture>
+          <figcaption>A line manager sees the goals of the whole team and starts the meeting from here.</figcaption>
+        </figure>
+        <figure class="shot" role="tabpanel" id="shot-trainings-team" aria-labelledby="tab-trainings-team" hidden>
+          <picture><img src="assets/trainings-team.png" alt="Who has completed which training, and what is past due." loading="lazy"></picture>
+          <figcaption>Who has completed which training, and what is past due.</figcaption>
+        </figure>
+        <figure class="shot" role="tabpanel" id="shot-positions" aria-labelledby="tab-positions" hidden>
+          <picture><img src="assets/positions.png" alt="Open positions and where they are published." loading="lazy"></picture>
+          <figcaption>Open positions and where they are published.</figcaption>
+        </figure>
+        <figure class="shot" role="tabpanel" id="shot-deadlines" aria-labelledby="tab-deadlines" hidden>
+          <picture><img src="assets/deadlines.png" alt="Until when things have to be done, for employees and for managers." loading="lazy"></picture>
+          <figcaption>Until when things have to be done, for employees and for managers.</figcaption>
+        </figure>
+        <figure class="shot" role="tabpanel" id="shot-people-german" aria-labelledby="tab-people-german" hidden>
+          <picture><img src="assets/people-german.png" alt="The same people page in German. Everyone chooses their language." loading="lazy"></picture>
+          <figcaption>The same people page in German. Everyone chooses their language.</figcaption>
         </figure>
       </div>
     </div>
@@ -187,48 +228,31 @@
         <p class="eyebrow">API first</p>
         <h2>Your data is available to scripts and AI tools</h2>
         <p>
-          The web app uses the same API that's available to you. Every table is exposed through
-          PostgREST behind a backend with an OpenAPI spec and Swagger UI. The MCP server is
-          available at <code>/mcp</code> over streamable HTTP, or locally over stdio.
+          The web app uses the same API that is available to you, described with OpenAPI and shown in Swagger UI.
+          Personal access tokens and the command line work with everything you may do yourself.
         </p>
         <ul class="checks">
-          <li>MCP tools run with the caller's own role, so an AI assistant can't see more than the person using it.</li>
-          <li>Use the same bearer token for the REST API and for MCP.</li>
-          <li>All tools are read-only and validated with zod schemas.</li>
+          <li>AI assistants connect to <code>/mcp</code> and sign in with your company account. No token to copy.</li>
+          <li>They see what you see, and can only read.</li>
+          <li>Tokens expire, can be revoked at any time, and never have more rights than their owner.</li>
         </ul>
         <div class="tools">
-          <code>search</code><code>list_people</code><code>get_person</code><code>list_org_units</code><code>get_org_unit</code><code>get_org_unit_tree</code><code>get_management_chain</code><code>list_changes</code><code>headcount_timeline</code>
+          <code>search</code><code>get_person</code><code>get_org_unit_tree</code><code>get_management_chain</code><code>headcount_timeline</code><code>directory_as_of</code><code>list_growth_talks</code><code>growth_talk_coverage</code><code>list_okrs</code><code>list_positions</code><code>list_changes</code>
         </div>
       </div>
       <div class="code-stack">
         <div class="code">
           <div class="code-head">Connect Claude Code <button class="copy" type="button" data-copy="c1">Copy</button></div>
 <pre id="c1"><span class="c-prompt">$</span> claude mcp add --transport http schaffe \
-    https://schaffe.example.com/mcp \
-    --header <span class="c-str">"Authorization: Bearer $TOKEN"</span></pre>
+    https://hr.your-company.com/mcp</pre>
         </div>
         <div class="code">
-          <div class="code-head">Or query the REST API <button class="copy" type="button" data-copy="c2">Copy</button></div>
-<pre id="c2"><span class="c-prompt">$</span> curl -H <span class="c-str">"Authorization: Bearer $TOKEN"</span> \
-    <span class="c-str">"https://schaffe.example.com/api/rest/people?status=eq.active&amp;limit=3"</span></pre>
+          <div class="code-head">Or use the command line <button class="copy" type="button" data-copy="c2">Copy</button></div>
+<pre id="c2"><span class="c-prompt">$</span> pnpm -s cli login https://hr.your-company.com
+<span class="c-prompt">$</span> pnpm -s cli list people status=active --limit 3
+<span class="c-prompt">$</span> pnpm -s cli call my_deadlines</pre>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- ROADMAP -->
-  <section class="section section-alt">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="eyebrow">Roadmap</p>
-        <h2>The directory is the foundation</h2>
-      </div>
-      <ol class="roadmap">
-        <li class="done"><span class="badge">Shipped</span><h3>Directory &amp; org units</h3><p>People, org graph, reporting lines, attributes, change log, SSO, REST API and MCP.</p></li>
-        <li class="next"><span class="badge">In progress</span><h3>Growth talks</h3><p>Recurring 1:1s with templates, action items that carry over, and private notes that only the author can see. Access rules are enforced with row-level security.</p></li>
-        <li class="done"><span class="badge">Shipped</span><h3>Open positions</h3><p>Plan open roles per org unit and publish them as feeds for job boards such as LinkedIn and Indeed.</p></li>
-        <li><span class="badge">Planned</span><h3>Goals &amp; OKRs</h3><p>Yearly, quarterly and monthly goals, set top-down or bottom-up, each public, private or shared.</p></li>
-      </ol>
     </div>
   </section>
 
@@ -237,24 +261,26 @@
     <div class="wrap two-col">
       <div>
         <p class="eyebrow">Get started</p>
-        <h2>Run it locally in two commands</h2>
+        <h2>Try it on your computer</h2>
         <p>
           You need Node 24, pnpm 10 and Docker. <code>pnpm mock</code> starts Postgres and PostgREST,
-          runs the migrations, loads the demo company Black Forest Sensors and starts the app. <code>pnpm dev</code> does the same with an empty database for your own data, at port 6744.
+          loads the demo company Black Forest Sensors and starts the app. <code>pnpm dev</code> does the same with an empty database for your own data and sign-in through your identity provider.
         </p>
         <p class="muted">Demo logins: <code>ceo@</code>, <code>hr.admin@</code>, <code>manager@</code> and <code>employee@blackforest-sensors.example</code>.</p>
         <div class="hero-cta">
-          <a class="btn" data-repo href="#start">View on GitHub</a>
+          <a class="btn" href="https://github.com/ossdeploy/schaffe">View on GitHub</a>
         </div>
       </div>
       <div class="code-stack">
         <div class="code">
           <div class="code-head">Quickstart <button class="copy" type="button" data-copy="c3">Copy</button></div>
-<pre id="c3"><span class="c-prompt">$</span> pnpm install
+<pre id="c3"><span class="c-prompt">$</span> git clone https://github.com/ossdeploy/schaffe.git
+<span class="c-prompt">$</span> cd schaffe
+<span class="c-prompt">$</span> pnpm install
 <span class="c-prompt">$</span> pnpm mock
 <span class="c-cmt"># UI  → http://localhost:6755</span>
 <span class="c-cmt"># API → http://localhost:6753/api/docs</span>
-<span class="c-cmt"># MCP → http://localhost:6753/mcp  (or: pnpm with-mock pnpm -s mcp:stdio)</span></pre>
+<span class="c-cmt"># MCP → http://localhost:6753/mcp</span></pre>
         </div>
         <p class="stack-line">Postgres 18 · PostgREST · Fastify · React 19 · TanStack · Ant Design · ECharts · MCP SDK</p>
       </div>
@@ -265,7 +291,7 @@
 <footer class="footer">
   <div class="wrap footer-inner">
     <span>Schaffe. All people and companies shown are fictional demo data.</span>
-    <a data-repo href="#start">Source on GitHub</a>
+    <a href="https://github.com/ossdeploy/schaffe">Source on GitHub</a>
   </div>
 </footer>
 

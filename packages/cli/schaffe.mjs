@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util';
 
 const HELP = `schaffe: people, org units, talks and goals from the command line
 
-  schaffe login <url>                     sign in with the browser, for example https://schaffe.example.com
+  schaffe login <url>                     sign in with the browser, for example https://hr.your-company.com
   schaffe logout                          sign out and revoke the token
   schaffe whoami                          who is signed in, with which role
 

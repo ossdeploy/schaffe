@@ -1,11 +1,11 @@
 # Deploys the marketing site in site/ to GitHub Pages.
-# One-time setup: repository Settings → Pages → Source: "GitHub Actions".
+# site/assets is a link to docs/screenshots; the upload follows it.
 name: Deploy site to GitHub Pages
 
 on:
   push:
     branches: [master, main]
-    paths: ['site/**', '.github/workflows/pages.yml']
+    paths: ['site/**', 'docs/screenshots/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:

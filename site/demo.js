@@ -2,102 +2,108 @@
 (function () {
   'use strict';
 
-  // Set this to the public repository URL once it exists; all [data-repo] links pick it up.
-  var REPO_URL = '';
-  if (REPO_URL) {
-    document.querySelectorAll('[data-repo]').forEach(function (a) { a.href = REPO_URL; });
-  }
-
   /* ------------------------------------------------------------------ */
-  /* Conversation data: a real session against the Nordlicht mock data. */
+  /* Conversation data: real tool results from the demo company.         */
   /* ------------------------------------------------------------------ */
   function j(o) { return JSON.stringify(o, null, 2); }
-  function total(args, n, sample) {
-    return { name: 'list_people', args: args, summary: 'total ' + n, result: j(Object.assign({ total: n, offset: 0, limit: 1 }, sample ? { people: [sample] } : {})) };
+  function total(args, n) {
+    return { name: 'list_people', args: args, summary: 'total ' + n, result: j({ total: n, offset: 0, limit: 1 }) };
   }
+  var NOW = ['active', 'leaving'];
 
   var STEPS = [
     {
-      q: 'Which employees exist?',
+      q: 'How many people work here?',
       tools: [
-        total({ status: 'active', limit: 1 }, 743, { display_name: 'Aaron Evers', employee_number: 'NLG-10374', job_title: 'Senior Customer Success Manager', status: 'active', primary_org_unit_code: 'CS-SUC-ENT', manager_name: 'Ziva Mulder' }),
-        total({ status: 'leaving', limit: 1 }, 33),
-        total({ status: 'preboarding', limit: 1 }, 23),
-        total({ status: 'left', limit: 1 }, 94),
-        total({ worker_type: 'employee', status: ['active', 'leaving'], limit: 1 }, 662),
-        total({ worker_type: 'contractor', status: ['active', 'leaving'], limit: 1 }, 95, { display_name: 'Alena Hermann', employee_number: 'EXT-50437', job_title: 'Senior Site Reliability Engineer', contractor_company: 'Isarlabs GmbH', primary_org_unit_code: 'ENG-PLAT-SRE' }),
-        total({ worker_type: ['intern', 'working_student'], status: ['active', 'leaving'], limit: 1 }, 19)
+        total({ status: NOW, worker_type: 'employee', limit: 1 }, 100),
+        total({ status: NOW, worker_type: 'contractor', limit: 1 }, 12),
+        total({ status: NOW, worker_type: ['intern', 'working_student'], limit: 1 }, 3),
+        total({ status: 'preboarding', limit: 1 }, 5)
       ],
       a:
-        '<p>The directory has <strong>893 people</strong>. <strong>776</strong> of them currently work at Nordlicht:</p>' +
-        '<table><thead><tr><th>Status</th><th>Count</th></tr></thead><tbody>' +
-        '<tr><td>Active</td><td class="num">743</td></tr>' +
-        '<tr><td>Leaving (within 90 days)</td><td class="num">33</td></tr>' +
-        '<tr><td>Preboarding</td><td class="num">23</td></tr>' +
-        '<tr><td>Left</td><td class="num">94</td></tr></tbody></table>' +
-        '<p>Of the current workforce, <strong>662</strong> are employees, <strong>95</strong> are contractors (from firms such as Isarlabs and Alpenwerk IT Services) and <strong>19</strong> are interns or working students.</p>' +
-        '<p>Do you want me to narrow it down by team, location or manager?</p>'
+        '<p><strong>115 people</strong> work at Black Forest Sensors:</p>' +
+        '<table><thead><tr><th>Type</th><th>Count</th></tr></thead><tbody>' +
+        '<tr><td>Employees</td><td class="num">100</td></tr>' +
+        '<tr><td>Contractors</td><td class="num">12</td></tr>' +
+        '<tr><td>Interns and working students</td><td class="num">3</td></tr></tbody></table>' +
+        '<p>Another <strong>5</strong> have signed and start soon.</p>'
     },
     {
-      q: 'Who is the CEO?',
+      q: 'Who is above Mia Schulz?',
       tools: [
         {
           name: 'get_management_chain',
-          args: { employee_number: 'NLG-10374' },
-          summary: '4 levels to top',
+          args: { email: 'employee@blackforest-sensors.example' },
+          summary: '3 levels to top',
           result: j({
-            levels_to_top: 4,
+            levels_to_top: 3,
             chain: [
-              { depth: 0, display_name: 'Aaron Evers', job_title: 'Senior Customer Success Manager' },
-              { depth: 1, display_name: 'Ziva Mulder', job_title: 'Team Lead, Enterprise Success' },
-              { depth: 2, display_name: 'Ramon Smieja', job_title: 'Head of Customer Success Management' },
-              { depth: 3, display_name: 'Line Krüger', job_title: 'VP Customer Success' },
-              { depth: 4, display_name: 'Katharina Brandt', job_title: 'Chief Executive Officer' }
+              { depth: 0, display_name: 'Mia Schulz', job_title: 'Senior Frontend Engineer' },
+              { depth: 1, display_name: 'Jonas Becker', job_title: 'Team Lead' },
+              { depth: 2, display_name: 'Marten Braun', job_title: 'Chief Technology Officer' },
+              { depth: 3, display_name: 'Katharina Brandt', job_title: 'Chief Executive Officer' }
             ]
           })
         }
       ],
       a:
-        '<p>The CEO is <strong>Katharina Brandt</strong>. I followed one employee\'s reporting line to the top:</p>' +
-        '<p>Aaron Evers → Ziva Mulder → Ramon Smieja → Line Krüger <span style="color:var(--muted)">(VP Customer Success)</span> → <strong>Katharina Brandt</strong></p>'
+        '<p>Mia Schulz → <strong>Jonas Becker</strong> (Team Lead) → <strong>Marten Braun</strong> (CTO) → <strong>Katharina Brandt</strong> (CEO).</p>'
     },
     {
-      q: 'When did she start as CEO?',
+      q: 'Which company goals are at risk?',
       tools: [
         {
-          name: 'get_person',
-          args: { person_id: '74d12975-…', include_history: true },
-          summary: '10 direct reports',
+          name: 'list_okrs',
+          args: { period: 'year' },
+          summary: '3 OKRs',
           result: j({
-            person: { display_name: 'Katharina Brandt', employee_number: 'NLG-10001', job_title: 'Chief Executive Officer', location: 'Berlin', start_date: '2014-11-01', status: 'active', tenure_days: 4410 },
-            memberships: [{ org_unit_code: 'NLG', org_unit_kind: 'company', role: 'lead', valid_from: '2014-11-01', valid_to: null }],
-            direct_reports: ['Jim Vogel (CTO, since 2014-11-21)', '… 9 more']
+            total: 3,
+            okrs: [
+              { key: '2026-BFS-3', title: 'Build sensors for less money', progress: 0.7433, confidence: 'at_risk' },
+              { key: '2026-BFS-2', title: 'Build the LiDAR with the longest range in its class', progress: 0.8574, confidence: 'at_risk' },
+              { key: '2026-BFS-1', title: 'Increase our footprint in the market', progress: 0.9333, confidence: 'on_track' }
+            ]
           })
         },
         {
-          name: 'list_changes',
-          args: { person_id: '74d12975-…', table: 'people' },
-          summary: '1 change',
+          name: 'get_okr',
+          args: { okr_id: '1bb5ea7d-…' },
+          summary: '2 key results',
           result: j({
-            total: 1,
-            changes: [{ operation: 'INSERT', table_name: 'people', data: { job_title: 'Chief Executive Officer', start_date: '2014-11-01' } }]
+            okr: { key: '2026-BFS-3', title: 'Build sensors for less money' },
+            key_results: [
+              { title: 'Material cost per sensor', start_value: 210, target_value: 160, current_value: 174, unit: 'EUR' },
+              { title: 'Parts made in our own workshop', start_value: 40, target_value: 70, current_value: 63, unit: '%' }
+            ]
           })
         }
       ],
       a:
-        '<p>She has been CEO since <strong>2014-11-01</strong>, the day she joined, about 12 years ago.</p>' +
-        '<ul><li>The change log shows she was created with the title "Chief Executive Officer" and that it never changed.</li>' +
-        '<li>She has led the company unit <code>NLG</code> since 2014-11-01.</li>' +
-        '<li>Her employee number is <code>NLG-10001</code>, the first one issued. The CTO joined three weeks later.</li></ul>'
+        '<p>Two of the three company OKRs for 2026 are rated <strong>at risk</strong>:</p>' +
+        '<ul><li><strong>Build sensors for less money</strong>, 74 %. Material cost is down from 210 to 174 EUR per sensor, the target is 160. The workshop makes 63 % of the parts, the target is 70 %.</li>' +
+        '<li><strong>Build the LiDAR with the longest range in its class</strong>, 86 %.</li></ul>' +
+        '<p>“Increase our footprint in the market” is on track with 93 %.</p>'
     },
     {
-      q: 'Who of her reports is not C-level?',
-      tools: [],
+      q: 'Are growth talks happening?',
+      tools: [
+        {
+          name: 'growth_talk_coverage',
+          args: { overdue_only: true, limit: 3 },
+          summary: '12 overdue',
+          result: j({
+            summary: { people: 103, with_series: 87, without_series: 16, coverage_percent: 84.5, overdue: 12 },
+            rows: [
+              { display_name: 'Tanja Mai', host_name: 'Jonas Becker', days_since_last: 153 },
+              { display_name: 'Emmy Hohnheiser', host_name: 'Clara Neumann', days_since_last: 138 },
+              { display_name: 'Mario Meyer', host_name: 'Jonas Becker', days_since_last: 134 }
+            ]
+          })
+        }
+      ],
       a:
-        '<p>I already have her direct reports from the last answer, so this doesn\'t need another call. Two of her 10 reports are clearly not C-level:</p>' +
-        '<ul><li><strong>Line Krüger</strong>, VP Customer Success</li>' +
-        '<li><strong>Patrizia Böhm</strong>, Executive Assistant to the CEO</li></ul>' +
-        '<p><strong>Jamie Pohland</strong>, Chief of Staff, is a borderline case: the title starts with "Chief", but the role usually isn\'t counted as an executive officer.</p>'
+        '<p>Mostly. <strong>87 of 103</strong> people have regular talks, and <strong>12</strong> talks are overdue. Tanja Mai, for example, had her last one 153 days ago.</p>' +
+        '<p>What was said in a talk is only shown to those who may read it: the two people in it, the line manager and HR.</p>'
     }
   ];
 

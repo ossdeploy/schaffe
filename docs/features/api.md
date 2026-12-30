@@ -17,13 +17,13 @@ A program signs in with an access token. `/access-tokens` (menu under your name)
 `/api/docs` describes every address. Choose **Data** at the top right for people, org units, talks, goals and so on; it shows what you may use, so sign in first.
 
 ```sh
-curl -H "Authorization: Bearer $SCHAFFE_TOKEN" "https://schaffe.example.com/api/rest/people?status=eq.active&limit=5"
+curl -H "Authorization: Bearer $SCHAFFE_TOKEN" "https://hr.your-company.com/api/rest/people?status=eq.active&limit=5"
 ```
 
 ## Command line
 
 ```sh
-npx @ossdeploy/schaffe login https://schaffe.example.com
+npx @ossdeploy/schaffe login https://hr.your-company.com
 npx @ossdeploy/schaffe list people status=active --limit 5
 npx @ossdeploy/schaffe help
 ```
@@ -39,7 +39,7 @@ In scripts and pipelines, set `SCHAFFE_URL` and `SCHAFFE_TOKEN` instead.
 Assistants that speak MCP connect to `/mcp`. In Claude Code:
 
 ```sh
-claude mcp add --transport http schaffe https://schaffe.example.com/mcp
+claude mcp add --transport http schaffe https://hr.your-company.com/mcp
 ```
 
 The assistant opens the browser. Sign in as usual, with your company account, and allow it. An assistant may **only read**, and only what you may see.

@@ -206,7 +206,7 @@ p { margin: 0 0 1em; }
 .tabs button { font: inherit; font-weight: 600; font-size: .92rem; color: var(--text-2); background: transparent; border: 1px solid var(--border); padding: 8px 18px; border-radius: 999px; cursor: pointer; }
 .tabs button[aria-selected="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
 .shot { margin: 0 auto; max-width: 1040px; }
-.shot picture, .shot > img { display: block; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow); }
+.shot picture { display: block; max-height: 900px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow); }
 .shot figcaption { text-align: center; color: var(--muted); font-size: .92rem; margin-top: 16px; }
 
 /* api */
@@ -228,17 +228,6 @@ p { margin: 0 0 1em; }
 .copy { font: inherit; font-size: .75rem; color: #c7cbe6; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); border-radius: 6px; padding: 3px 9px; cursor: pointer; }
 .copy:hover { background: rgba(255,255,255,.14); }
 .stack-line { color: var(--muted); font-size: .85rem; text-align: center; margin: 4px 0 0; }
-
-/* roadmap */
-.roadmap { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-.roadmap li { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; position: relative; }
-.roadmap li p { color: var(--text-2); font-size: .92rem; margin: 0; }
-.badge { display: inline-block; font-size: .72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); margin-bottom: 12px; }
-.roadmap .done .badge { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
-.roadmap .next { border-color: color-mix(in srgb, var(--brand) 45%, transparent); }
-.roadmap .next .badge { background: var(--brand-soft); color: var(--brand-text); }
-@media (max-width: 960px) { .roadmap { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 560px) { .roadmap { grid-template-columns: 1fr; } }
 
 /* footer */
 .footer { border-top: 1px solid var(--border); padding: 28px 0; color: var(--muted); font-size: .88rem; }
