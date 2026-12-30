@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { usePrivateNoteMutations, usePrivateNotes } from '@/api/growth';
 import { CardSkeleton, QueryError } from '@/components/ui/states';
 import { fmtDateTime } from '@/lib/format';
+import { tr } from '@/lib/i18n';
 
 /** Notes only their author ever sees (not the other participant, not HR, not the change log). */
 export function PrivateNotes({ talkId }: { talkId: string }) {
@@ -13,7 +14,7 @@ export function PrivateNotes({ talkId }: { talkId: string }) {
   const [draft, setDraft] = useState('');
   const [editId, setEditId] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
-  const onError = (e: unknown) => message.error(e instanceof Error ? e.message : 'Could not save the note');
+  const onError = (e: unknown) => message.error(e instanceof Error ? e.message : tr('Could not save the note'));
 
   const add = () => {
     const body = draft.trim();
@@ -24,7 +25,7 @@ export function PrivateNotes({ talkId }: { talkId: string }) {
   return (
     <div className="k-private">
       <div className="k-private-banner">
-        <LockFilled /> Only you can see this — not the other participant, not HR.
+        <LockFilled />{' '}{tr('Only you can see this — not the other participant, not HR.')}
       </div>
       {notes.isPending ? (
         <CardSkeleton rows={2} />
@@ -37,7 +38,7 @@ export function PrivateNotes({ talkId }: { talkId: string }) {
               <Input.TextArea value={editText} onChange={(e) => setEditText(e.target.value)} autoSize={{ minRows: 2, maxRows: 10 }} autoFocus />
               <div className="k-private-actions">
                 <Button size="small" onClick={() => setEditId(null)}>
-                  Cancel
+                  {tr('Cancel')}
                 </Button>
                 <Button
                   size="small"
@@ -46,7 +47,7 @@ export function PrivateNotes({ talkId }: { talkId: string }) {
                   disabled={!editText.trim()}
                   onClick={() => update.mutate({ id: n.id, body: editText.trim() }, { onSuccess: () => setEditId(null), onError })}
                 >
-                  Save
+                  {tr('Save')}
                 </Button>
               </div>
             </div>
@@ -56,28 +57,28 @@ export function PrivateNotes({ talkId }: { talkId: string }) {
               <div className="k-private-meta">
                 <span>{fmtDateTime(n.updated_at)}</span>
                 <span style={{ flex: 1 }} />
-                <Tooltip title="Edit">
+                <Tooltip title={tr('Edit')}>
                   <Button
                     type="text"
                     size="small"
                     icon={<EditOutlined />}
-                    aria-label="Edit note"
+                    aria-label={tr('Edit note')}
                     onClick={() => {
                       setEditId(n.id);
                       setEditText(n.body);
                     }}
                   />
                 </Tooltip>
-                <Tooltip title="Delete">
+                <Tooltip title={tr('Delete')}>
                   <Button
                     type="text"
                     size="small"
                     icon={<DeleteOutlined />}
-                    aria-label="Delete note"
+                    aria-label={tr('Delete note')}
                     onClick={() =>
                       modal.confirm({
-                        title: 'Delete this private note?',
-                        okText: 'Delete',
+                        title: tr('Delete this private note?'),
+                        okText: tr('Delete'),
                         okButtonProps: { danger: true },
                         onOk: () => remove.mutateAsync(n.id).catch(onError),
                       })
@@ -92,7 +93,7 @@ export function PrivateNotes({ talkId }: { talkId: string }) {
       <Input.TextArea
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
-        placeholder="A private note for yourself…"
+        placeholder={tr('A private note for yourself…')}
         autoSize={{ minRows: 2, maxRows: 8 }}
         onKeyDown={(e) => {
           if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
@@ -100,14 +101,14 @@ export function PrivateNotes({ talkId }: { talkId: string }) {
             add();
           }
         }}
-        aria-label="New private note"
+        aria-label={tr('New private note')}
       />
       <div className="k-private-actions">
         <span className="k-muted" style={{ fontSize: 12 }}>
-          Ctrl + Enter to add
+          {tr('Ctrl + Enter to add')}
         </span>
         <Button size="small" onClick={add} disabled={!draft.trim()} loading={create.isPending}>
-          Add note
+          {tr('Add note')}
         </Button>
       </div>
     </div>

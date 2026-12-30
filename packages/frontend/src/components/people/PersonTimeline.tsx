@@ -10,16 +10,17 @@ import { TimeAxis } from '@/components/ui/TimeAxis';
 import { UrlTable } from '@/components/ui/UrlTable';
 import { isoDate, relativeDays } from '@/lib/format';
 import { addDays, axisTicks, buildTimeline, daysBetween, type Timeline, type TimelineEvent, type TimelineKind } from '@/lib/timeline';
+import { tr } from '@/lib/i18n';
 
 const KINDS: Record<TimelineKind, { label: string; color: string; tag: string }> = {
-  start: { label: 'Start', color: '#10b981', tag: 'green' },
-  end: { label: 'Leaves', color: '#f43f5e', tag: 'red' },
-  retirement: { label: 'Retirement', color: '#f59e0b', tag: 'gold' },
-  leave: { label: 'Parental leave', color: '#ec4899', tag: 'magenta' },
-  absence: { label: 'Out of office', color: '#64748b', tag: 'default' },
-  capacity: { label: 'Capacity', color: '#6366f1', tag: 'geekblue' },
-  unit: { label: 'Org unit', color: '#0891b2', tag: 'cyan' },
-  manager: { label: 'Manager', color: '#8b5cf6', tag: 'purple' },
+  start: { label: tr('Start'), color: '#10b981', tag: 'green' },
+  end: { label: tr('Leaves'), color: '#f43f5e', tag: 'red' },
+  retirement: { label: tr('Retirement'), color: '#f59e0b', tag: 'gold' },
+  leave: { label: tr('Parental leave'), color: '#ec4899', tag: 'magenta' },
+  absence: { label: tr('Out of office'), color: '#64748b', tag: 'default' },
+  capacity: { label: tr('Capacity'), color: '#6366f1', tag: 'geekblue' },
+  unit: { label: tr('Org unit'), color: '#0891b2', tag: 'cyan' },
+  manager: { label: tr('Manager'), color: '#8b5cf6', tag: 'purple' },
 };
 
 export function PersonTimeline({ p }: { p: Person }) {
@@ -42,11 +43,11 @@ export function PersonTimeline({ p }: { p: Person }) {
     );
   return (
     <>
-      <Card className="k-card" title="Timeline">
+      <Card className="k-card" title={tr('Timeline')}>
         <Chart t={timeline} today={today} endDate={p.end_date} />
-        <div className="k-muted k-tl-note">Planned changes, absences and their reasons are visible only to the person, the line managers above them and HR. Colleagues see at most “Out of office” while somebody is absent.</div>
+        <div className="k-muted k-tl-note">{tr('Planned changes, absences and their reasons are visible only to the person, the line managers above them and HR. Colleagues see at most “Out of office” while somebody is absent.')}</div>
       </Card>
-      <Card className="k-card" title={`Events · ${timeline.events.length}`} styles={{ body: { padding: 0 } }}>
+      <Card className="k-card" title={tr('Events · {count}', { count: timeline.events.length })} styles={{ body: { padding: 0 } }}>
         <UrlTable<TimelineEvent>
           rowKey="key"
           size="small"
@@ -56,14 +57,14 @@ export function PersonTimeline({ p }: { p: Person }) {
           scroll={{ x: 560 }}
           columns={[
             {
-              title: 'Date',
+              title: tr('Date'),
               dataIndex: 'date',
               width: 120,
               sorter: (a, b) => a.date.localeCompare(b.date),
               render: (d: string) => <span className="k-tabular">{d}</span>,
             },
             {
-              title: 'Event',
+              title: tr('Event'),
               key: 'kind',
               width: 200,
               render: (_, e) => (
@@ -75,7 +76,7 @@ export function PersonTimeline({ p }: { p: Person }) {
                 </>
               ),
             },
-            { title: 'Details', key: 'detail', render: (_, e) => e.detail || <span className="k-muted">—</span> },
+            { title: tr('Details'), key: 'detail', render: (_, e) => e.detail || <span className="k-muted">—</span> },
             { title: '', key: 'when', width: 150, align: 'right', render: (_, e) => <span className="k-muted">{relativeDays(e.date)}</span> },
           ]}
         />
@@ -84,7 +85,7 @@ export function PersonTimeline({ p }: { p: Person }) {
   );
 }
 
-const Planned = () => <span className="k-ptl-planned">Planned</span>;
+const Planned = () => <span className="k-ptl-planned">{tr('Planned')}</span>;
 
 function Chart({ t, today, endDate }: { t: Timeline; today: string; endDate: string | null }) {
   const total = daysBetween(t.from, t.to);
@@ -102,7 +103,7 @@ function Chart({ t, today, endDate }: { t: Timeline; today: string; endDate: str
 
   return (
     <TimeAxis
-      ariaLabel="Timeline, listed as a table below"
+      ariaLabel={tr('Timeline, listed as a table below')}
       today={today}
       todayX={showToday ? at(today) : null}
       ticks={axisTicks(t.from, t.to).map((tick) => ({ ...tick, x: at(tick.date) }))}

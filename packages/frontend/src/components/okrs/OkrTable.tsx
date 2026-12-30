@@ -7,6 +7,7 @@ import type { Okr } from '@schaffe/shared';
 import { buildOkrTree, periodLabel, type OkrNode } from '@/lib/okrs';
 import { ConfidenceTag, OkrOwner, OkrProgress, OkrStatusTag, VisibilityIcon } from './OkrBits';
 import { UrlTable } from '@/components/ui/UrlTable';
+import { tr } from '@/lib/i18n';
 
 interface Props {
   okrs: Okr[];
@@ -37,7 +38,7 @@ export function OkrTable({ okrs, loading, showParent, expandAll, pageSize = 20 }
   const columns: TableProps<OkrNode>['columns'] = [
     {
       key: 'title',
-      title: 'OKR',
+      title: tr('OKR'),
       render: (_, g) => (
         <span className="k-goal-title">
           <VisibilityIcon visibility={g.visibility} />
@@ -51,17 +52,17 @@ export function OkrTable({ okrs, loading, showParent, expandAll, pageSize = 20 }
         </span>
       ),
     },
-    { key: 'owner', title: 'Owner', width: 230, render: (_, g) => <OkrOwner okr={g} /> },
+    { key: 'owner', title: tr('Owner'), width: 230, render: (_, g) => <OkrOwner okr={g} /> },
     {
       key: 'period',
-      title: 'Period',
+      title: tr('Period'),
       width: 110,
       responsive: ['md'],
       render: (_, g) => <Tag variant="filled">{periodLabel(g.period, g.period_start)}</Tag>,
     },
-    { key: 'progress', title: 'Progress', width: 170, render: (_, g) => <OkrProgress progress={g.progress} status={g.status} /> },
-    { key: 'confidence', title: 'Confidence', width: 110, render: (_, g) => <ConfidenceTag confidence={g.confidence} /> },
-    { key: 'status', title: 'Status', width: 110, responsive: ['sm'], render: (_, g) => <OkrStatusTag status={g.status} /> },
+    { key: 'progress', title: tr('Progress'), width: 170, render: (_, g) => <OkrProgress progress={g.progress} status={g.status} /> },
+    { key: 'confidence', title: tr('Confidence'), width: 110, render: (_, g) => <ConfidenceTag confidence={g.confidence} /> },
+    { key: 'status', title: tr('Status'), width: 110, responsive: ['sm'], render: (_, g) => <OkrStatusTag status={g.status} /> },
   ];
 
   return (

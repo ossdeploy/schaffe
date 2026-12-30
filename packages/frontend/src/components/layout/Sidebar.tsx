@@ -8,6 +8,7 @@ import type { MenuProps } from 'antd';
 import { Logo } from './Logo';
 import { NAV_ITEMS } from './nav';
 import { VersionButton } from './VersionButton';
+import { tr } from '@/lib/i18n';
 
 interface Props {
   collapsed: boolean;
@@ -25,7 +26,7 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: Props) {
   const data = hasDataAccess(me);
   const isOn = useFeatures();
   const badge = useGrowthBadge(data && isOn('growth_talks') ? me?.personId : null).data ?? 0;
-  const badgeTip = `${badge} growth talk${badge === 1 ? '' : 's'} overdue or within 7 days`;
+  const badgeTip = badge === 1 ? tr('1 growth talk overdue or within 7 days') : tr('{badge} growth talks overdue or within 7 days', { badge });
 
   const label = (i: (typeof NAV_ITEMS)[number]) =>
     i.key === '/growth-talks' && badge > 0 ? (
@@ -46,11 +47,11 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: Props) {
   const items: MenuProps['items'] = [
     ...(data
       ? [
-          { type: 'group' as const, label: collapsed ? null : 'Directory', children: groupItems('Directory') },
-          { type: 'group' as const, label: collapsed ? null : 'Development', children: groupItems('Development') },
+          { type: 'group' as const, label: collapsed ? null : tr('Directory'), children: groupItems('Directory') },
+          { type: 'group' as const, label: collapsed ? null : tr('Development'), children: groupItems('Development') },
         ]
       : []),
-    ...(administration.length > 0 ? [{ type: 'group' as const, label: collapsed ? null : 'Administration', children: administration }] : []),
+    ...(administration.length > 0 ? [{ type: 'group' as const, label: collapsed ? null : tr('Administration'), children: administration }] : []),
   ];
 
   return (
@@ -75,8 +76,8 @@ export function SidebarContent({ collapsed, onToggle, onNavigate }: Props) {
       {(onToggle || !collapsed) && (
         <div className="k-sider-foot">
           {onToggle && (
-            <Tooltip title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} placement="right">
-              <button type="button" className="k-icon-btn" onClick={onToggle} aria-label="Toggle sidebar">
+            <Tooltip title={collapsed ? tr('Expand sidebar') : tr('Collapse sidebar')} placement="right">
+              <button type="button" className="k-icon-btn" onClick={onToggle} aria-label={tr('Toggle sidebar')}>
                 {collapsed ? <DoubleRightOutlined /> : <DoubleLeftOutlined />}
               </button>
             </Tooltip>

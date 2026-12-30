@@ -28,6 +28,7 @@ import { CardSkeleton, EmptyState, NotFound, QueryError } from '@/components/ui/
 import { fmtNumber } from '@/lib/format';
 import { ACCESS_LABEL, periodFrom, periodLabel } from '@/lib/okrs';
 import { okrRoute } from '@/router';
+import { tr } from '@/lib/i18n';
 
 export default function OkrPage() {
   const { okrId } = okrRoute.useParams();
@@ -50,7 +51,7 @@ function OkrView({ g }: { g: Okr }) {
 
   const remove = async () => {
     await del.mutateAsync(g.id);
-    message.success('OKR deleted');
+    message.success(tr('OKR deleted'));
     void navigate({ to: '/okrs', search: { period: period.key } });
   };
 
@@ -58,7 +59,7 @@ function OkrView({ g }: { g: Okr }) {
     <div className="k-page">
       <div className="k-breadcrumb">
         <Link to="/okrs" search={{ period: period.key }} className="k-link-muted">
-          OKRs · {periodLabel(g.period, g.period_start)}
+          {tr('OKRs · {period}', { period: periodLabel(g.period, g.period_start) })}
         </Link>
         {g.parent_id && g.parent_title && (
           <span className="k-breadcrumb-part">
@@ -96,20 +97,20 @@ function OkrView({ g }: { g: Okr }) {
         {g.can_edit && (
           <Space wrap style={{ marginTop: 16 }}>
             <Button icon={<EditOutlined />} onClick={() => setDialog({ okr: g })}>
-              Edit
+              {tr('Edit')}
             </Button>
             <Button icon={<PlusOutlined />} onClick={() => setDialog({ parent: g, period: childPeriod, owner: undefined })}>
-              Add aligned OKR
+              {tr('Add aligned OKR')}
             </Button>
             <Popconfirm
-              title="Delete this OKR?"
-              description={children.data?.length ? `${children.data.length} aligned OKR(s) keep existing without a parent.` : 'Key results and shares are deleted too.'}
-              okText="Delete"
+              title={tr('Delete this OKR?')}
+              description={children.data?.length ? tr('{count} aligned OKR(s) keep existing without a parent.', { count: children.data.length }) : tr('Key results and shares are deleted too.')}
+              okText={tr('Delete')}
               okButtonProps={{ danger: true, loading: del.isPending }}
               onConfirm={remove}
             >
               <Button danger icon={<DeleteOutlined />}>
-                Delete
+                {tr('Delete')}
               </Button>
             </Popconfirm>
           </Space>
@@ -121,19 +122,19 @@ function OkrView({ g }: { g: Okr }) {
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
             <KeyResults okr={g} />
             {g.description && (
-              <Card className="k-card" title="Why it matters">
+              <Card className="k-card" title={tr('Why it matters')}>
                 <Typography.Paragraph style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{g.description}</Typography.Paragraph>
               </Card>
             )}
             <Card
               className="k-card"
-              title={`Aligned OKRs${children.data?.length ? ` (${children.data.length})` : ''}`}
+              title={tr('Aligned OKRs{what}', { what: children.data?.length ? ` (${children.data.length})` : '' })}
               styles={{ body: { padding: children.data?.length ? 0 : undefined } }}
             >
               {children.error ? (
                 <QueryError error={children.error} onRetry={() => void children.refetch()} compact />
               ) : children.data?.length === 0 ? (
-                <EmptyState title="Nothing aligned to this OKR yet" description="Team and personal OKRs that contribute to it show up here." />
+                <EmptyState title={tr('Nothing aligned to this OKR yet')} description={tr('Team and personal OKRs that contribute to it show up here.')} />
               ) : (
                 <OkrTable okrs={children.data ?? []} loading={children.isPending} />
               )}
@@ -142,22 +143,22 @@ function OkrView({ g }: { g: Okr }) {
         </Col>
         <Col xs={24} xl={8}>
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            <Card className="k-card" title="Details">
+            <Card className="k-card" title={tr('Details')}>
               <Descriptions
                 column={1}
                 size="small"
                 colon={false}
                 className="k-desc"
                 items={[
-                  { key: 'owner', label: 'Owner', children: <OkrOwner okr={g} /> },
-                  { key: 'period', label: 'Period', children: <span className="k-tabular">{g.period_start} – {g.period_end}</span> },
-                  { key: 'access', label: 'Your access', children: ACCESS_LABEL[g.my_access] },
-                  ...(g.created_by ? [{ key: 'creator', label: 'Created by', children: <CreatorLink id={g.created_by} /> }] : []),
+                  { key: 'owner', label: tr('Owner'), children: <OkrOwner okr={g} /> },
+                  { key: 'period', label: tr('Period'), children: <span className="k-tabular">{g.period_start} – {g.period_end}</span> },
+                  { key: 'access', label: tr('Your access'), children: ACCESS_LABEL[g.my_access] },
+                  ...(g.created_by ? [{ key: 'creator', label: tr('Created by'), children: <CreatorLink id={g.created_by} /> }] : []),
                 ]}
               />
             </Card>
             {g.visibility === 'shared' && <Shares okr={g} />}
-            <Card className="k-card" title="History">
+            <Card className="k-card" title={tr('History')}>
               <ChangeHistory
                 subjectId={g.owner_person_id ?? g.owner_org_unit_id ?? ''}
                 pages={history.data?.pages}
@@ -184,8 +185,8 @@ function Confidence({ okr }: { okr: Okr }) {
   return (
     <Select<OkrConfidence>
       allowClear
-      aria-label="Confidence"
-      placeholder="Rate your confidence"
+      aria-label={tr('Confidence')}
+      placeholder={tr('Rate your confidence')}
       value={okr.confidence ?? undefined}
       loading={patch.isPending}
       onChange={(v?: OkrConfidence) => patch.mutate({ id: okr.id, patch: { confidence: v ?? null } }, { onError: (e) => message.error(e.message) })}
@@ -216,18 +217,18 @@ function KeyResults({ okr }: { okr: Okr }) {
     try {
       await save.mutateAsync({ id: k.id, okrId: okr.id, values: { current_value: value } });
     } catch (e) {
-      message.error(e instanceof Error ? e.message : 'Could not save');
+      message.error(e instanceof Error ? e.message : tr('Could not save'));
     }
   };
 
   return (
     <Card
       className="k-card"
-      title="Key results"
+      title={tr('Key results')}
       extra={
         okr.can_edit && (
           <Button size="small" icon={<PlusOutlined />} onClick={() => setEditing('new')}>
-            Add
+            {tr('Add')}
           </Button>
         )
       }
@@ -237,7 +238,7 @@ function KeyResults({ okr }: { okr: Okr }) {
       ) : krs.isPending ? (
         <CardSkeleton rows={3} />
       ) : krs.data.length === 0 ? (
-        <EmptyState title="No key results yet" description="Add measurable outcomes so progress can be tracked." />
+        <EmptyState title={tr('No key results yet')} description={tr('Add measurable outcomes so progress can be tracked.')} />
       ) : (
         <div className="k-rows">
           {krs.data.map((k) => (
@@ -255,24 +256,24 @@ function KeyResults({ okr }: { okr: Okr }) {
                         onBlur={(e) => void checkIn(k, e.target.value === '' ? null : Number(e.target.value))}
                         onPressEnter={(e) => void checkIn(k, Number((e.target as HTMLInputElement).value))}
                         style={{ width: 100 }}
-                        aria-label={`Current value of ${k.title}`}
+                        aria-label={tr('Current value of {title}', { title: k.title })}
                       />
                       <span className="k-muted k-tabular">
-                        of {fmtValue(k.target_value, k.unit)} (from {fmtNumber(k.start_value)})
+                        {tr('of {target_value} (from {start_value})', { target_value: fmtValue(k.target_value, k.unit), start_value: fmtNumber(k.start_value) })}
                       </span>
                     </span>
                   ) : (
                     <span className="k-muted k-tabular">
-                      {fmtValue(k.current_value, k.unit)} of {fmtValue(k.target_value, k.unit)} (from {fmtNumber(k.start_value)})
+                      {tr('{current_value} of {target_value} (from {start_value})', { current_value: fmtValue(k.current_value, k.unit), target_value: fmtValue(k.target_value, k.unit), start_value: fmtNumber(k.start_value) })}
                     </span>
                   )}
                 </div>
               </div>
               {okr.can_edit && (
                 <span className="k-row-actions">
-                  <Button type="text" size="small" icon={<EditOutlined />} onClick={() => setEditing(k)} aria-label="Edit key result" />
-                  <Popconfirm title="Delete this key result?" okText="Delete" okButtonProps={{ danger: true }} onConfirm={() => del.mutateAsync(k.id)}>
-                    <Button type="text" size="small" danger icon={<DeleteOutlined />} aria-label="Delete key result" />
+                  <Button type="text" size="small" icon={<EditOutlined />} onClick={() => setEditing(k)} aria-label={tr('Edit key result')} />
+                  <Popconfirm title={tr('Delete this key result?')} okText={tr('Delete')} okButtonProps={{ danger: true }} onConfirm={() => del.mutateAsync(k.id)}>
+                    <Button type="text" size="small" danger icon={<DeleteOutlined />} aria-label={tr('Delete key result')} />
                   </Popconfirm>
                 </span>
               )}
@@ -304,7 +305,7 @@ function KeyResultDialog({ okrId, target, nextSort, onClose }: { okrId: string; 
     onClose();
   };
   return (
-    <Modal open={Boolean(target)} onCancel={onClose} destroyOnHidden title={k ? 'Edit key result' : 'New key result'} okText="Save" confirmLoading={save.isPending} onOk={() => form.submit()}>
+    <Modal open={Boolean(target)} onCancel={onClose} destroyOnHidden title={k ? tr('Edit key result') : tr('New key result')} okText={tr('Save')} confirmLoading={save.isPending} onOk={() => form.submit()}>
       <Form<KeyResultInput>
         form={form}
         layout="vertical"
@@ -313,31 +314,31 @@ function KeyResultDialog({ okrId, target, nextSort, onClose }: { okrId: string; 
         initialValues={k ?? { start_value: 0 }}
         preserve={false}
       >
-        <Form.Item name="title" label="Key result" rules={[{ required: true, whitespace: true }]}>
+        <Form.Item name="title" label={tr('Key result')} rules={[{ required: true, whitespace: true }]}>
           <Input autoFocus maxLength={200} />
         </Form.Item>
         <Space wrap>
-          <Form.Item name="start_value" label="Start" rules={[{ required: true }]}>
+          <Form.Item name="start_value" label={tr('Start')} rules={[{ required: true }]}>
             <InputNumber style={{ width: 110 }} />
           </Form.Item>
           <Form.Item
             name="target_value"
-            label="Target"
+            label={tr('Target')}
             dependencies={['start_value']}
             rules={[
               { required: true },
-              ({ getFieldValue }) => ({ validator: (_, v) => (v !== getFieldValue('start_value') ? Promise.resolve() : Promise.reject(new Error('Must differ from start'))) }),
+              ({ getFieldValue }) => ({ validator: (_, v) => (v !== getFieldValue('start_value') ? Promise.resolve() : Promise.reject(new Error(tr('Must differ from start')))) }),
             ]}
           >
             <InputNumber style={{ width: 110 }} />
           </Form.Item>
           {k && (
-            <Form.Item name="current_value" label="Current">
+            <Form.Item name="current_value" label={tr('Current')}>
               <InputNumber style={{ width: 110 }} />
             </Form.Item>
           )}
-          <Form.Item name="unit" label="Unit">
-            <Input placeholder="%, EUR, …" style={{ width: 110 }} />
+          <Form.Item name="unit" label={tr('Unit')}>
+            <Input placeholder={tr('%, EUR, …')} style={{ width: 110 }} />
           </Form.Item>
         </Space>
         {save.error && <Typography.Text type="danger">{save.error.message}</Typography.Text>}
@@ -359,13 +360,13 @@ function Shares({ okr }: { okr: Okr }) {
       await share.mutateAsync({ okrId: okr.id, personId: adding, share: true });
       setAdding(undefined);
     } catch (e) {
-      message.error(e instanceof Error ? e.message : 'Could not share');
+      message.error(e instanceof Error ? e.message : tr('Could not share'));
     }
   };
   return (
-    <Card className="k-card" title="Shared with">
+    <Card className="k-card" title={tr('Shared with')}>
       <p className="k-muted" style={{ marginTop: 0 }}>
-        Besides the owner, their manager and HR.
+        {tr('Besides the owner, their manager and HR.')}
       </p>
       {shares.data?.length ? (
         <div className="k-rows">
@@ -377,20 +378,20 @@ function Shares({ okr }: { okr: Okr }) {
               </span>
               {okr.can_edit && (
                 <Button type="text" size="small" onClick={() => share.mutate({ okrId: okr.id, personId: s.person_id, share: false })}>
-                  Remove
+                  {tr('Remove')}
                 </Button>
               )}
             </div>
           ))}
         </div>
       ) : (
-        !shares.isPending && <span className="k-muted">Nobody else yet.</span>
+        !shares.isPending && <span className="k-muted">{tr('Nobody else yet.')}</span>
       )}
       {okr.can_edit && (
         <Space.Compact block style={{ marginTop: 12 }}>
-          <PersonSelect value={adding} onChange={setAdding} placeholder="Share with…" />
+          <PersonSelect value={adding} onChange={setAdding} placeholder={tr('Share with…')} />
           <Button icon={<UserAddOutlined />} onClick={add} disabled={!adding} loading={share.isPending}>
-            Share
+            {tr('Share')}
           </Button>
         </Space.Compact>
       )}

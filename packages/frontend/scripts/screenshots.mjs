@@ -22,11 +22,12 @@ const idOf = async (page, query) => {
   return row.id;
 };
 
-/** name of the file, who is signed in, address (or a function that finds it), and options: dark, mobile, full (whole page), before(page) */
+/** name of the file, who is signed in, address (or a function that finds it), and options: dark, mobile, full (whole page), locale, before(page) */
 const SHOTS = [
   ['login', null, '/login'],
   ['people', HR, '/people'],
   ['people-dark', HR, '/people', { dark: true }],
+  ['people-german', HR, '/people', { locale: 'de-DE' }],
   ['people-mobile', HR, '/people', { mobile: true }],
   ['person', HR, async (p) => `/people/${await idOf(p, 'people?email=eq.manager@blackforest-sensors.example')}`, { full: true }],
   ['view-as', HR, async (p) => `/people/${await idOf(p, 'people?email=eq.employee@blackforest-sensors.example')}`, { before: async (p) => {
@@ -76,13 +77,13 @@ fs.mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();
 const errors = [];
 
-async function take([name, user, target, { dark, mobile, full, before } = {}]) {
+async function take([name, user, target, { dark, mobile, full, before, locale = 'en-GB' } = {}]) {
   const ctx = await browser.newContext({
     baseURL: BASE,
     viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
     colorScheme: dark ? 'dark' : 'light',
     reducedMotion: 'reduce',
-    locale: 'en-GB',
+    locale,
     timezoneId: 'Europe/Berlin',
   });
   try {

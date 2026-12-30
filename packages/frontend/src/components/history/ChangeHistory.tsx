@@ -14,56 +14,57 @@ import { usePeopleNames } from '@/api/people';
 import { OrgUnitLink, PersonLink } from '@/components/ui/links';
 import { CardSkeleton, EmptyState, QueryError } from '@/components/ui/states';
 import { fmtDate, fmtDateTime, humanize } from '@/lib/format';
+import { tr, trParts } from '@/lib/i18n';
 
 
 const FIELD_LABELS: Record<string, string> = {
-  job_title: 'Job title',
-  end_date: 'End date',
-  end_reason: 'End reason',
-  start_date: 'Start date',
-  location: 'Location',
-  country_code: 'Country',
-  timezone: 'Time zone',
-  phone: 'Phone',
-  email: 'E-mail',
-  given_name: 'First name',
-  family_name: 'Last name',
-  worker_type: 'Worker type',
-  contractor_company: 'Contractor company',
-  employee_number: 'Employee number',
-  name: 'Name',
-  code: 'Code',
-  kind: 'Kind',
-  description: 'Description',
-  cost_center: 'Cost center',
-  valid_from: 'Valid from',
-  valid_to: 'Valid to',
-  role: 'Role',
-  allocation_percent: 'Allocation',
-  is_primary: 'Primary',
-  line_type: 'Line type',
-  edge_type: 'Edge type',
-  title: 'Title',
-  visibility: 'Visibility',
-  status: 'Status',
-  period_start: 'Period',
-  owner_person_id: 'Owner',
-  owner_org_unit_id: 'Owner unit',
-  org_unit_id: 'Org unit',
-  hiring_manager_id: 'Hiring manager',
-  filled_by_person_id: 'Filled by',
-  target_start_date: 'Target start',
-  opened_on: 'Opened',
-  job_url: 'Job page',
-  contact_email: 'Contact e-mail',
-  boards: 'Job boards', // entries from before `ads`
-  ads: 'Published on',
-  external: 'Announced externally',
+  job_title: tr('Job title'),
+  end_date: tr('End date'),
+  end_reason: tr('End reason'),
+  start_date: tr('Start date'),
+  location: tr('Location'),
+  country_code: tr('Country'),
+  timezone: tr('Time zone'),
+  phone: tr('Phone'),
+  email: tr('E-mail'),
+  given_name: tr('First name'),
+  family_name: tr('Last name'),
+  worker_type: tr('Worker type'),
+  contractor_company: tr('Contractor company'),
+  employee_number: tr('Employee number'),
+  name: tr('Name'),
+  code: tr('Code'),
+  kind: tr('Kind'),
+  description: tr('Description'),
+  cost_center: tr('Cost center'),
+  valid_from: tr('Valid from'),
+  valid_to: tr('Valid to'),
+  role: tr('Role'),
+  allocation_percent: tr('Allocation'),
+  is_primary: tr('Primary'),
+  line_type: tr('Line type'),
+  edge_type: tr('Edge type'),
+  title: tr('Title'),
+  visibility: tr('Visibility'),
+  status: tr('Status'),
+  period_start: tr('Period'),
+  owner_person_id: tr('Owner'),
+  owner_org_unit_id: tr('Owner unit'),
+  org_unit_id: tr('Org unit'),
+  hiring_manager_id: tr('Hiring manager'),
+  filled_by_person_id: tr('Filled by'),
+  target_start_date: tr('Target start'),
+  opened_on: tr('Opened'),
+  job_url: tr('Job page'),
+  contact_email: tr('Contact e-mail'),
+  boards: tr('Job boards'), // entries from before `ads`
+  ads: tr('Published on'),
+  external: tr('Announced externally'),
 };
 
 function fmtValue(v: unknown, field?: string): string {
   if (v === null || v === undefined || v === '') return '—';
-  if (typeof v === 'boolean') return v ? 'Yes' : 'No';
+  if (typeof v === 'boolean') return v ? tr('Yes') : tr('No');
   if (Array.isArray(v)) return v.map((x) => fmtValue(x, field)).join(', ') || '—';
   if (typeof v === 'number') return field === 'allocation_percent' || field === 'employment_level' || field === 'weight' || field === 'achievement' || field === 'max_percent' ? `${v} %` : String(v);
   if (typeof v === 'string') {
@@ -90,9 +91,11 @@ interface Ctx {
   subjectId: string;
 }
 
+const OPERATION: Record<ChangeLogEntry['operation'], string> = { INSERT: tr('added'), UPDATE: tr('updated'), DELETE: tr('deleted') };
+
 /** "updated: Summary, Shared notes" — growth content values are not shown in the log */
 const fieldList = (e: ChangeLogEntry) =>
-  e.operation === 'UPDATE' ? `updated: ${(e.changed_fields ?? []).map((f) => FIELD_LABELS[f] ?? humanize(f)).join(', ')}` : e.operation.toLowerCase();
+  e.operation === 'UPDATE' ? tr('updated: {fields}', { fields: (e.changed_fields ?? []).map((f) => FIELD_LABELS[f] ?? humanize(f)).join(', ') }) : OPERATION[e.operation];
 
 const Diff = ({ from, to }: { from: string; to: string }) => (
   <>
@@ -140,7 +143,7 @@ function describeTx(entries: ChangeLogEntry[], ctx: Ctx): Line[] {
         icon: 'unit',
         node: (
           <>
-            <B>Moved</B> from {ctx.unitName(o.org_unit_id)} to {ctx.unitName(n.org_unit_id)}
+            <B>{tr('Moved')}</B>{' '}{trParts('from {org_unit_id} to', { org_unit_id: ctx.unitName(o.org_unit_id) })}{' '}{ctx.unitName(n.org_unit_id)}
           </>
         ),
       });
@@ -150,7 +153,7 @@ function describeTx(entries: ChangeLogEntry[], ctx: Ctx): Line[] {
         icon: 'manager',
         node: (
           <>
-            <B>{n.line_type === 'dotted' ? 'Dotted-line manager' : 'Manager'}</B> {ctx.personName(o.manager_id)} <span className="k-diff-arrow">→</span>{' '}
+            <B>{n.line_type === 'dotted' ? tr('Dotted-line manager') : tr('Manager')}</B> {ctx.personName(o.manager_id)} <span className="k-diff-arrow">→</span>{' '}
             {ctx.personName(n.manager_id)}
           </>
         ),
@@ -174,17 +177,17 @@ function describeTx(entries: ChangeLogEntry[], ctx: Ctx): Line[] {
             node:
               e.table_name === 'people' ? (
                 <>
-                  <B>Person created</B> · starts {fmtValue(n.start_date)}
-                  {n.job_title ? <> as {String(n.job_title)}</> : null}
+                  <B>{tr('Person created')}</B>{' '}{tr('· starts {start_date}', { start_date: fmtValue(n.start_date) })}
+                  {n.job_title ? <>{' '}{tr('as {job_title}', { job_title: String(n.job_title) })}</> : null}
                 </>
               ) : (
                 <>
-                  <B>Org unit created</B> · {String(n.name ?? '')} ({String(n.code ?? '')})
+                  <B>{tr('Org unit created')}</B> · {String(n.name ?? '')} ({String(n.code ?? '')})
                 </>
               ),
           });
         } else if (e.operation === 'DELETE') {
-          lines.push({ key, icon: 'edit', node: <B>Record deleted</B> });
+          lines.push({ key, icon: 'edit', node: <B>{tr('Record deleted')}</B> });
         } else {
           for (const f of e.changed_fields ?? []) {
             lines.push({
@@ -202,21 +205,21 @@ function describeTx(entries: ChangeLogEntry[], ctx: Ctx): Line[] {
       }
       case 'memberships': {
         const unit = d.org_unit_id === ctx.subjectId ? ctx.personName(d.person_id) : ctx.unitName(d.org_unit_id);
-        const detail = `${d.role && d.role !== 'member' ? ` as ${String(d.role)}` : ''}${d.is_primary ? ' (primary)' : ''}${
+        const detail = `${d.role && d.role !== 'member' ? tr(' as {role}', { role: tr(String(d.role)) }) : ''}${d.is_primary ? tr(' (primary)') : ''}${
           typeof d.allocation_percent === 'number' && d.allocation_percent < 100 ? ` · ${d.allocation_percent} %` : ''
         }`;
         if (e.operation === 'INSERT')
-          lines.push({ key, icon: 'unit', node: <><B>Membership</B> {unit}{detail} from {fmtValue(n.valid_from)}</> });
+          lines.push({ key, icon: 'unit', node: <><B>{tr('Membership')}</B> {unit}{tr('{detail} from {valid_from}', { detail, valid_from: fmtValue(n.valid_from) })}</> });
         else if (ended(e))
-          lines.push({ key, icon: 'unit', node: <><B>Membership ended</B> {unit} on {fmtValue(n.valid_to)}</> });
-        else if (e.operation === 'DELETE') lines.push({ key, icon: 'unit', node: <><B>Membership removed</B> {unit}</> });
+          lines.push({ key, icon: 'unit', node: <><B>{tr('Membership ended')}</B> {unit}{' '}{tr('on {valid_to}', { valid_to: fmtValue(n.valid_to) })}</> });
+        else if (e.operation === 'DELETE') lines.push({ key, icon: 'unit', node: <><B>{tr('Membership removed')}</B> {unit}</> });
         else
           lines.push({
             key,
             icon: 'unit',
             node: (
               <>
-                <B>Membership</B> {unit}:{' '}
+                <B>{tr('Membership')}</B> {unit}:{' '}
                 {(e.changed_fields ?? []).map((f, i) => (
                   <span key={f}>
                     {i > 0 && ', '}
@@ -230,20 +233,20 @@ function describeTx(entries: ChangeLogEntry[], ctx: Ctx): Line[] {
       }
       case 'reporting_lines': {
         const other = d.person_id === ctx.subjectId ? ctx.personName(d.manager_id) : ctx.personName(d.person_id);
-        const towards = d.person_id === ctx.subjectId ? 'reports to' : 'manages';
-        const type = d.line_type === 'dotted' ? 'dotted line' : 'solid line';
+        const towards = d.person_id === ctx.subjectId ? tr('reports to') : tr('manages');
+        const type = d.line_type === 'dotted' ? tr('dotted line') : tr('solid line');
         if (e.operation === 'INSERT')
-          lines.push({ key, icon: 'manager', node: <><B>Reporting</B> {towards} {other} ({type}) from {fmtValue(n.valid_from)}</> });
-        else if (ended(e)) lines.push({ key, icon: 'manager', node: <><B>Reporting ended</B> {type} to {other} on {fmtValue(n.valid_to)}</> });
-        else lines.push({ key, icon: 'manager', node: <><B>Reporting line</B> {other} {e.operation.toLowerCase()}d</> });
+          lines.push({ key, icon: 'manager', node: <><B>{tr('Reporting')}</B> {towards} {other}{' '}{tr('({type}) from {valid_from}', { type, valid_from: fmtValue(n.valid_from) })}</> });
+        else if (ended(e)) lines.push({ key, icon: 'manager', node: <><B>{tr('Reporting ended')}</B>{' '}{trParts('{type} to {other} on {valid_to}', { type, other, valid_to: fmtValue(n.valid_to) })}</> });
+        else lines.push({ key, icon: 'manager', node: <><B>{tr('Reporting line')}</B> {other}{' '}{OPERATION[e.operation]}</> });
         break;
       }
       case 'person_attributes': {
         const label = ctx.attrLabel(d.attribute_key);
         if (e.operation === 'INSERT')
-          lines.push({ key, icon: 'attr', node: <><B>{label}</B> set to {fmtValue(n.value, String(n.attribute_key))}</> });
+          lines.push({ key, icon: 'attr', node: <><B>{label}</B>{' '}{tr('set to {value}', { value: fmtValue(n.value, String(n.attribute_key)) })}</> });
         else if (ended(e))
-          lines.push({ key, icon: 'attr', node: <><B>{label}</B> {fmtValue(o.value, String(o.attribute_key))} valid until {fmtValue(n.valid_to)}</> });
+          lines.push({ key, icon: 'attr', node: <><B>{label}</B>{' '}{tr('{value} valid until {valid_to}', { value: fmtValue(o.value, String(o.attribute_key)), valid_to: fmtValue(n.valid_to) })}</> });
         else
           lines.push({ key, icon: 'attr', node: <><B>{label}</B> <Diff from={fmtValue(o.value)} to={fmtValue(n.value)} /></> });
         break;
@@ -256,44 +259,44 @@ function describeTx(entries: ChangeLogEntry[], ctx: Ctx): Line[] {
           icon: 'unit',
           node:
             e.operation === 'DELETE' ? (
-              <><B>Parent removed</B> {parent} ({type})</>
+              <><B>{tr('Parent removed')}</B> {parent} ({type})</>
             ) : (
-              <><B>{humanize(type)} parent</B> {parent} {e.operation === 'INSERT' ? 'added' : 'changed'}</>
+              <><B>{tr('{type} parent', { type: humanize(type) })}</B> {parent} {e.operation === 'INSERT' ? tr('added') : tr('changed')}</>
             ),
         });
         break;
       }
       case 'growth_talk_series': {
         if (e.operation === 'INSERT')
-          lines.push({ key, icon: 'create', node: <><B>Growth series started</B> {humanize(String(n.cadence ?? ''))} with {ctx.personName(n.host_id)}</> });
-        else lines.push({ key, icon: 'edit', node: <><B>Growth series</B> {fieldList(e)}</> });
+          lines.push({ key, icon: 'create', node: <><B>{tr('Growth series started')}</B>{' '}{tr('{cadence} with', { cadence: humanize(String(n.cadence ?? '')) })}{' '}{ctx.personName(n.host_id)}</> });
+        else lines.push({ key, icon: 'edit', node: <><B>{tr('Growth series')}</B> {fieldList(e)}</> });
         break;
       }
       case 'growth_talks': {
-        if (e.operation === 'INSERT') lines.push({ key, icon: 'create', node: <><B>Growth talk scheduled</B> for {fmtValue(n.scheduled_at)}</> });
+        if (e.operation === 'INSERT') lines.push({ key, icon: 'create', node: <><B>{tr('Growth talk scheduled')}</B>{' '}{tr('for {scheduled_at}', { scheduled_at: fmtValue(n.scheduled_at) })}</> });
         else if (e.changed_fields?.includes('status'))
-          lines.push({ key, icon: 'edit', node: <><B>Growth talk {String(n.status)}</B> · {fmtValue(o.scheduled_at)}</> });
-        else lines.push({ key, icon: 'edit', node: <><B>Growth talk</B> {fieldList(e)}</> });
+          lines.push({ key, icon: 'edit', node: <><B>{tr('Growth talk: {status}', { status: humanize(String(n.status)).toLowerCase() })}</B> · {fmtValue(o.scheduled_at)}</> });
+        else lines.push({ key, icon: 'edit', node: <><B>{tr('Growth talk')}</B> {fieldList(e)}</> });
         break;
       }
       case 'growth_talk_action_items': {
         const title = String(d.title ?? '');
-        if (e.operation === 'INSERT') lines.push({ key, icon: 'create', node: <><B>Action item</B> {title}{n.carried_over_from_id ? ' carried over' : ' added'}</> });
-        else if (e.changed_fields?.includes('status')) lines.push({ key, icon: 'edit', node: <><B>Action item</B> {title} <Diff from={humanize(String(o.status))} to={humanize(String(n.status))} /></> });
-        else lines.push({ key, icon: 'edit', node: <><B>Action item</B> {title} {e.operation === 'DELETE' ? 'removed' : fieldList(e)}</> });
+        if (e.operation === 'INSERT') lines.push({ key, icon: 'create', node: <><B>{tr('Action item')}</B> {title}{n.carried_over_from_id ? tr(' carried over') : tr(' added')}</> });
+        else if (e.changed_fields?.includes('status')) lines.push({ key, icon: 'edit', node: <><B>{tr('Action item')}</B> {title} <Diff from={humanize(String(o.status))} to={humanize(String(n.status))} /></> });
+        else lines.push({ key, icon: 'edit', node: <><B>{tr('Action item')}</B> {title} {e.operation === 'DELETE' ? tr('removed') : fieldList(e)}</> });
         break;
       }
       case 'okrs':
       case 'goals': {
         const title = String(d.title ?? '');
-        if (e.operation === 'INSERT') lines.push({ key, icon: 'create', node: <><B>OKR created</B> {title} · {humanize(String(n.visibility ?? ''))}</> });
-        else if (e.operation === 'DELETE') lines.push({ key, icon: 'edit', node: <><B>OKR deleted</B> {title}</> });
+        if (e.operation === 'INSERT') lines.push({ key, icon: 'create', node: <><B>{tr('OKR created')}</B> {title} · {humanize(String(n.visibility ?? ''))}</> });
+        else if (e.operation === 'DELETE') lines.push({ key, icon: 'edit', node: <><B>{tr('OKR deleted')}</B> {title}</> });
         else
           for (const f of e.changed_fields ?? [])
             lines.push({
               key: `${key}${f}`,
               icon: 'edit',
-              node: f === 'parent_id' ? <><B>OKR</B> {title} re-aligned</> : <><B>{FIELD_LABELS[f] ?? humanize(f)}</B> <Diff from={fmtValue(o[f], f)} to={fmtValue(n[f], f)} /></>,
+              node: f === 'parent_id' ? <><B>{tr('OKR')}</B>{' '}{tr('{title} re-aligned', { title })}</> : <><B>{FIELD_LABELS[f] ?? humanize(f)}</B> <Diff from={fmtValue(o[f], f)} to={fmtValue(n[f], f)} /></>,
             });
         break;
       }
@@ -301,40 +304,40 @@ function describeTx(entries: ChangeLogEntry[], ctx: Ctx): Line[] {
       case 'goal_key_results': {
         const title = String(d.title ?? '');
         const unit = d.unit ? ` ${String(d.unit)}` : '';
-        if (e.operation === 'INSERT') lines.push({ key, icon: 'create', node: <><B>Key result added</B> {title} · target {fmtValue(n.target_value)}{unit}</> });
-        else if (e.operation === 'DELETE') lines.push({ key, icon: 'edit', node: <><B>Key result removed</B> {title}</> });
+        if (e.operation === 'INSERT') lines.push({ key, icon: 'create', node: <><B>{tr('Key result added')}</B>{' '}{tr('{title} · target {target_value}{unit}', { title, target_value: fmtValue(n.target_value), unit })}</> });
+        else if (e.operation === 'DELETE') lines.push({ key, icon: 'edit', node: <><B>{tr('Key result removed')}</B> {title}</> });
         else if (e.changed_fields?.length === 1 && e.changed_fields[0] === 'current_value')
           lines.push({ key, icon: 'edit', node: <><B>{title}</B> <Diff from={`${fmtValue(o.current_value)}${unit}`} to={`${fmtValue(n.current_value)}${unit}`} /></> });
-        else lines.push({ key, icon: 'edit', node: <><B>Key result</B> {title} {fieldList(e)}</> });
+        else lines.push({ key, icon: 'edit', node: <><B>{tr('Key result')}</B> {title} {fieldList(e)}</> });
         break;
       }
       case 'okr_shares':
       case 'goal_shares':
-        lines.push({ key, icon: 'manager', node: <><B>{e.operation === 'DELETE' ? 'No longer shared with' : 'Shared with'}</B> {ctx.personName(d.person_id)}</> });
+        lines.push({ key, icon: 'manager', node: <><B>{e.operation === 'DELETE' ? tr('No longer shared with') : tr('Shared with')}</B> {ctx.personName(d.person_id)}</> });
         break;
       case 'bonus_goals': {
         const title = String(d.title ?? '');
-        if (e.operation !== 'UPDATE') lines.push({ key, icon: e.operation === 'INSERT' ? 'create' : 'edit', node: <><B>Goal {e.operation === 'INSERT' ? 'created' : 'deleted'}</B> {title} · weight {fmtValue(d.weight, 'weight')}</> });
+        if (e.operation !== 'UPDATE') lines.push({ key, icon: e.operation === 'INSERT' ? 'create' : 'edit', node: <><B>{e.operation === 'INSERT' ? tr('Goal created') : tr('Goal deleted')}</B>{' '}{tr('{title} · weight {weight}', { title, weight: fmtValue(d.weight, 'weight') })}</> });
         else
           for (const f of e.changed_fields ?? [])
             lines.push({
               key: `${key}${f}`,
               icon: 'edit',
               node:
-                f === 'forked_from' ? <><B>Goal</B> {title} is now a changed version of the shared goal</>
-                : f === 'acknowledged_at' ? <><B>Goal {n.acknowledged_at ? 'acknowledged' : 'to be acknowledged again'}</B> {title}</>
-                : f === 'okr_ids' || f === 'description' ? <><B>Goal</B> {title}: {f === 'okr_ids' ? 'OKRs' : 'description'} updated</>
-                : <><B>{FIELD_LABELS[f] ?? humanize(f)}</B> of {title} <Diff from={fmtValue(o[f], f)} to={fmtValue(n[f], f)} /></>,
+                f === 'forked_from' ? <><B>{tr('Goal')}</B>{' '}{tr('{title} is now a changed version of the shared goal', { title })}</>
+                : f === 'acknowledged_at' ? <><B>{n.acknowledged_at ? tr('Goal acknowledged') : tr('Goal to be acknowledged again')}</B> {title}</>
+                : f === 'okr_ids' || f === 'description' ? <><B>{tr('Goal')}</B>{' '}{tr('{title}: {what} updated', { title, what: f === 'okr_ids' ? tr('OKRs') : tr('description') })}</>
+                : <><B>{FIELD_LABELS[f] ?? humanize(f)}</B>{' '}{tr('of {title}', { title })}{' '}<Diff from={fmtValue(o[f], f)} to={fmtValue(n[f], f)} /></>,
             });
         break;
       }
       case 'bonus_goal_limits':
-        lines.push({ key, icon: 'edit', node: <><B>Achievement range of goals</B> <Diff from={`${o.min_percent ?? 0}–${o.max_percent ?? 100} %`} to={`${n.min_percent ?? 0}–${n.max_percent ?? 100} %`} /></> });
+        lines.push({ key, icon: 'edit', node: <><B>{tr('Achievement range of goals')}</B> <Diff from={`${o.min_percent ?? 0}–${o.max_percent ?? 100} %`} to={`${n.min_percent ?? 0}–${n.max_percent ?? 100} %`} /></> });
         break;
       case 'positions': {
         const title = String(d.title ?? '');
-        if (e.operation === 'INSERT') lines.push({ key, icon: 'create', node: <><B>Position created</B> {title} · {humanize(String(n.status))}</> });
-        else if (e.operation === 'DELETE') lines.push({ key, icon: 'edit', node: <><B>Position deleted</B> {title}</> });
+        if (e.operation === 'INSERT') lines.push({ key, icon: 'create', node: <><B>{tr('Position created')}</B> {title} · {humanize(String(n.status))}</> });
+        else if (e.operation === 'DELETE') lines.push({ key, icon: 'edit', node: <><B>{tr('Position deleted')}</B> {title}</> });
         else
           for (const f of (e.changed_fields ?? []).filter((x) => x !== 'opened_on')) {
             const show = (v: unknown): ReactNode => {
@@ -348,8 +351,8 @@ function describeTx(entries: ChangeLogEntry[], ctx: Ctx): Line[] {
               icon: 'edit',
               node: (
                 <>
-                  <B>{FIELD_LABELS[f] ?? humanize(f)}</B> {ctx.subjectId && <>of {title} </>}
-                  {f === 'description' ? 'updated' : <>{show(o[f])} <span className="k-diff-arrow">→</span> {show(n[f])}</>}
+                  <B>{FIELD_LABELS[f] ?? humanize(f)}</B> {ctx.subjectId && <>{tr('of {title}', { title })}{' '}</>}
+                  {f === 'description' ? tr('updated') : <>{show(o[f])} <span className="k-diff-arrow">→</span> {show(n[f])}</>}
                 </>
               ),
             });
@@ -357,20 +360,20 @@ function describeTx(entries: ChangeLogEntry[], ctx: Ctx): Line[] {
         break;
       }
       case 'trainings':
-        lines.push({ key, icon: e.operation === 'INSERT' ? 'create' : 'edit', node: <><B>Training</B> {String(d.title ?? '')} {e.operation === 'INSERT' ? 'created' : e.operation === 'DELETE' ? 'deleted' : fieldList(e)}</> });
+        lines.push({ key, icon: e.operation === 'INSERT' ? 'create' : 'edit', node: <><B>{tr('Training')}</B> {String(d.title ?? '')} {e.operation === 'INSERT' ? tr('created') : e.operation === 'DELETE' ? tr('deleted') : fieldList(e)}</> });
         break;
       case 'training_assignments':
-        if (e.operation === 'UPDATE') lines.push({ key, icon: 'edit', node: <><B>Training assignment</B> {ctx.trainingName(d.training_id)} · {fieldList(e)}</> });
-        else lines.push({ key, icon: 'unit', node: <><B>Training {e.operation === 'INSERT' ? 'assigned' : 'withdrawn'}</B> {ctx.trainingName(d.training_id)} → {ctx.unitName(d.org_unit_id)}{d.include_subunits ? ' and units below' : ''} · due {fmtValue(d.due_on)}</> });
+        if (e.operation === 'UPDATE') lines.push({ key, icon: 'edit', node: <><B>{tr('Training assignment')}</B> {ctx.trainingName(d.training_id)} · {fieldList(e)}</> });
+        else lines.push({ key, icon: 'unit', node: <><B>{e.operation === 'INSERT' ? tr('Training assigned') : tr('Training withdrawn')}</B> {ctx.trainingName(d.training_id)} → {ctx.unitName(d.org_unit_id)}{tr('{what} · due {due_on}', { what: d.include_subunits ? tr(' and units below') : '', due_on: fmtValue(d.due_on) })}</> });
         break;
       case 'training_attempts':
-        lines.push({ key, icon: 'edit', node: <><B>Course {e.operation === 'INSERT' && n.status === 'in_progress' ? 'started' : String(d.status ?? '')}</B> {ctx.trainingName(d.training_id)}{d.score != null && <> · {fmtValue(d.score)} %</>}</> });
+        lines.push({ key, icon: 'edit', node: <><B>{tr('Course: {status}', { status: e.operation === 'INSERT' && n.status === 'in_progress' ? tr('started') : humanize(String(d.status ?? '')).toLowerCase() })}</B> {ctx.trainingName(d.training_id)}{d.score != null && <> · {fmtValue(d.score)} %</>}</> });
         break;
       case 'impersonations':
-        lines.push({ key, icon: 'edit', node: <B>{e.operation === 'INSERT' ? 'Started to view Schaffe as this person' : 'Stopped viewing Schaffe as this person'}</B> });
+        lines.push({ key, icon: 'edit', node: <B>{e.operation === 'INSERT' ? tr('Started to view Schaffe as this person') : tr('Stopped viewing Schaffe as this person')}</B> });
         break;
       default:
-        lines.push({ key, icon: 'edit', node: <>{humanize(e.table_name)} {e.operation.toLowerCase()}</> });
+        lines.push({ key, icon: 'edit', node: <>{humanize(e.table_name)} {OPERATION[e.operation]}</> });
     }
   }
   return lines;
@@ -386,10 +389,10 @@ const ICONS: Record<Line['icon'], ReactNode> = {
 const COLORS: Record<Line['icon'], string> = { edit: 'blue', unit: 'green', manager: 'purple', attr: 'gray', create: 'gray' };
 
 function actorLabel(e: ChangeLogEntry): ReactNode {
-  if (e.actor_sub === 'system:mock-seed') return 'Initial import';
+  if (e.actor_sub === 'system:mock-seed') return tr('Initial import');
   if (e.actor_email) return e.actor_email;
-  if (e.actor_sub?.startsWith('service:')) return `Service ${e.actor_sub.slice(8)}`;
-  return e.actor_sub ?? 'Unknown';
+  if (e.actor_sub?.startsWith('service:')) return tr('Service {x}', { x: e.actor_sub.slice(8) });
+  return e.actor_sub ?? tr('Unknown');
 }
 
 interface Props {
@@ -419,22 +422,22 @@ export function ChangeHistory({ subjectId, showSubject, pages, isPending, error,
 
   if (isPending) return <CardSkeleton rows={6} />;
   if (error) return <QueryError error={error} onRetry={onRetry} compact />;
-  if (rows.length === 0) return <EmptyState title="No changes recorded yet" />;
+  if (rows.length === 0) return <EmptyState title={tr('No changes recorded yet')} />;
 
   const ctx: Ctx = {
     subjectId,
     unitName: (id) => {
       if (typeof id !== 'string') return '—';
       const u = units.map.get(id);
-      return u ? <OrgUnitLink id={id}>{u.name}</OrgUnitLink> : <span className="k-muted">unknown unit</span>;
+      return u ? <OrgUnitLink id={id}>{u.name}</OrgUnitLink> : <span className="k-muted">{tr('unknown unit')}</span>;
     },
     personName: (id) => {
       if (typeof id !== 'string') return '—';
       const n = names.data?.get(id);
       return <PersonLink id={id}>{n ?? '…'}</PersonLink>;
     },
-    attrLabel: (key) => defs.data?.find((d) => d.key === key)?.label ?? humanize(String(key ?? '')),
-    trainingName: (id) => trainings.data?.find((t) => t.id === id)?.title ?? '(deleted training)',
+    attrLabel: (key) => humanize(defs.data?.find((d) => d.key === key)?.label ?? String(key ?? '')),
+    trainingName: (id) => trainings.data?.find((t) => t.id === id)?.title ?? tr('(deleted training)'),
   };
 
   // group rows of one transaction (per subject in the global log, so a bulk import is not one giant entry)
@@ -484,7 +487,7 @@ export function ChangeHistory({ subjectId, showSubject, pages, isPending, error,
       />
       {hasNextPage && (
         <Button block onClick={fetchNextPage} loading={isFetchingNextPage}>
-          Show older changes ({rows.length} of {total})
+          {tr('Show older changes ({count} of {total})', { count: rows.length, total })}
         </Button>
       )}
     </div>

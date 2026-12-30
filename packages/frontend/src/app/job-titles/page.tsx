@@ -10,6 +10,7 @@ import { CardSkeleton, EmptyState, QueryError } from '@/components/ui/states';
 import { groupByJob, splitTitle } from '@/lib/career-ladder';
 import { validateJobTitlesSearch } from '@/lib/search-params';
 import { jobTitlesRoute } from '@/router';
+import { tr } from '@/lib/i18n';
 
 type Job = ReturnType<typeof groupByJob<JobTitleRow>>[number];
 const jobText = (j: Job) => j.levels.find((l) => l.level === '')?.description ?? null;
@@ -30,16 +31,16 @@ export default function JobTitlesPage() {
   return (
     <div className="k-page">
       <PageHeader
-        title="Job titles"
-        subtitle="What each job entails, and its career levels from the lowest to the highest"
+        title={tr('Job titles')}
+        subtitle={tr('What each job entails, and its career levels from the lowest to the highest')}
         extra={
           isHr && (
             <div className="k-inline-gap">
               <Button disabled={!levels.data} onClick={() => setOrdering(true)}>
-                Career levels
+                {tr('Career levels')}
               </Button>
               <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>
-                New job title
+                {tr('New job title')}
               </Button>
             </div>
           )
@@ -48,8 +49,8 @@ export default function JobTitlesPage() {
       <Input
         allowClear
         prefix={<SearchOutlined className="k-muted" />}
-        placeholder="Search job titles…"
-        aria-label="Search job titles"
+        placeholder={tr('Search job titles…')}
+        aria-label={tr('Search job titles')}
         value={q}
         onChange={(e) => void navigate({ to: '/job-titles', search: validateJobTitlesSearch({ q: e.target.value }), replace: true })}
         style={{ width: 320, maxWidth: '100%' }}
@@ -59,7 +60,7 @@ export default function JobTitlesPage() {
       ) : titles.isPending || levels.isPending ? (
         <CardSkeleton rows={10} />
       ) : rows.length === 0 ? (
-        <EmptyState title="No job titles match" />
+        <EmptyState title={tr('No job titles match')} />
       ) : (
         <ul className="k-jobs">
           {rows.map((j) => (
@@ -83,9 +84,9 @@ function JobCard({ job: j, onEdit }: { job: Job; onEdit?: () => void }) {
     <li className="k-job">
       <div className="k-job-head">
         <h2>{j.job}</h2>
-        {onEdit && <Button type="text" size="small" icon={<EditOutlined />} aria-label={`Edit ${j.job}`} onClick={onEdit} />}
+        {onEdit && <Button type="text" size="small" icon={<EditOutlined />} aria-label={tr('Edit {job}', { job: j.job })} onClick={onEdit} />}
       </div>
-      {text ? <Markdown>{text}</Markdown> : own.length === 0 && <span className="k-muted">Not described yet</span>}
+      {text ? <Markdown>{text}</Markdown> : own.length === 0 && <span className="k-muted">{tr('Not described yet')}</span>}
       {own.map((l) => (
         <div key={l.name} className="k-job-extra">
           <strong>{l.level}</strong>
@@ -96,16 +97,16 @@ function JobCard({ job: j, onEdit }: { job: Job; onEdit?: () => void }) {
         <div className="k-job-foot">
           {people > 0 ? (
             <Link to="/people" search={{ q: only.name }} className="k-link-muted">
-              {people} {people === 1 ? 'person' : 'people'}
+              {people} {people === 1 ? tr('person') : tr('people')}
             </Link>
           ) : (
-            <span className="k-muted">Nobody at the moment</span>
+            <span className="k-muted">{tr('Nobody at the moment')}</span>
           )}
         </div>
       ) : (
-        <ol className="k-job-foot k-job-levels" aria-label="Career levels, lowest first">
+        <ol className="k-job-foot k-job-levels" aria-label={tr('Career levels, lowest first')}>
           {j.levels.map((l, i) => {
-            const label = l.level || 'Regular';
+            const label = l.level || tr('Regular');
             // the higher the level, the stronger the colour
             const style = { '--k-level': `${10 + Math.round((30 * i) / Math.max(1, j.levels.length - 1))}%` } as CSSProperties;
             return (
@@ -115,7 +116,7 @@ function JobCard({ job: j, onEdit }: { job: Job; onEdit?: () => void }) {
                     {label} <b>{l.people}</b>
                   </Link>
                 ) : (
-                  <span className="k-level is-empty" title={`${l.name}: nobody at the moment`}>
+                  <span className="k-level is-empty" title={tr('{name}: nobody at the moment', { name: l.name })}>
                     {label}
                   </span>
                 )}
@@ -133,7 +134,7 @@ function NewTitleDialog({ taken, onClose }: { taken: string[]; onClose: () => vo
   const save = useSaveJobTitle();
   const { message } = App.useApp();
   return (
-    <Modal open title="New job title" okText="Save" onCancel={onClose} onOk={form.submit} okButtonProps={{ loading: save.isPending }}>
+    <Modal open title={tr('New job title')} okText={tr('Save')} onCancel={onClose} onOk={form.submit} okButtonProps={{ loading: save.isPending }}>
       <Form
         form={form}
         layout="vertical"
@@ -141,17 +142,17 @@ function NewTitleDialog({ taken, onClose }: { taken: string[]; onClose: () => vo
       >
         <Form.Item
           name="name"
-          label="Job title"
-          extra="With a career level in front, e.g. Senior, it is listed under its job."
+          label={tr('Job title')}
+          extra={tr('With a career level in front, e.g. Senior, it is listed under its job.')}
           rules={[
-            { required: true, whitespace: true, message: 'Enter the job title' },
-            { validator: (_, v?: string) => (v && taken.includes(v.trim()) ? Promise.reject(new Error('This job title is already in the list')) : Promise.resolve()) },
+            { required: true, whitespace: true, message: tr('Enter the job title') },
+            { validator: (_, v?: string) => (v && taken.includes(v.trim()) ? Promise.reject(new Error(tr('This job title is already in the list'))) : Promise.resolve()) },
           ]}
         >
           <Input maxLength={200} />
         </Form.Item>
-        <Form.Item name="description" label="What it entails" rules={[{ required: true, whitespace: true, message: 'Describe the job' }]}>
-          <Input.TextArea autoSize={{ minRows: 4, maxRows: 16 }} placeholder="Tasks, responsibilities, what the job needs (Markdown)" />
+        <Form.Item name="description" label={tr('What it entails')} rules={[{ required: true, whitespace: true, message: tr('Describe the job') }]}>
+          <Input.TextArea autoSize={{ minRows: 4, maxRows: 16 }} placeholder={tr('Tasks, responsibilities, what the job needs (Markdown)')} />
         </Form.Item>
       </Form>
     </Modal>
@@ -166,7 +167,7 @@ function JobDialog({ job, onClose }: { job: Job; onClose: () => void }) {
   const plain = job.levels.find((l) => l.level === '') ?? { name: job.job, description: null, people: 0, level: '' };
   const fields = [plain, ...job.levels.filter((l) => l.level)];
   return (
-    <Modal open title={job.job} okText="Save" onCancel={onClose} onOk={form.submit} okButtonProps={{ loading: save.isPending }}>
+    <Modal open title={job.job} okText={tr('Save')} onCancel={onClose} onOk={form.submit} okButtonProps={{ loading: save.isPending }}>
       <Form
         form={form}
         layout="vertical"
@@ -179,8 +180,8 @@ function JobDialog({ job, onClose }: { job: Job; onClose: () => void }) {
         }
       >
         {fields.map((f, i) => (
-          <Form.Item key={f.name} name={['texts', i]} label={i === 0 ? 'What it entails, on every level' : `What is different: ${f.name} (optional)`}>
-            <Input.TextArea autoSize={{ minRows: i === 0 ? 4 : 2, maxRows: 16 }} placeholder={i === 0 ? 'Tasks, responsibilities, what the job needs (Markdown)' : undefined} />
+          <Form.Item key={f.name} name={['texts', i]} label={i === 0 ? tr('What it entails, on every level') : tr('What is different: {name} (optional)', { name: f.name })}>
+            <Input.TextArea autoSize={{ minRows: i === 0 ? 4 : 2, maxRows: 16 }} placeholder={i === 0 ? tr('Tasks, responsibilities, what the job needs (Markdown)') : undefined} />
           </Form.Item>
         ))}
       </Form>
@@ -205,31 +206,31 @@ function LevelsDialog({ saved, titles, onClose }: { saved: string[]; titles: Job
   return (
     <Modal
       open
-      title="Career levels"
-      okText="Save"
+      title={tr('Career levels')}
+      okText={tr('Save')}
       onCancel={onClose}
       onOk={() => save.mutate(levels, { onSuccess: onClose, onError: (e) => void message.error(e.message) })}
       okButtonProps={{ loading: save.isPending }}
     >
-      <p className="k-muted">From the lowest to the highest, for all jobs. A level is the word in front of a job title. Removing one does not change anybody’s title; it is then listed as a job of its own.</p>
+      <p className="k-muted">{tr('From the lowest to the highest, for all jobs. A level is the word in front of a job title. Removing one does not change anybody’s title; it is then listed as a job of its own.')}</p>
       <ol className="k-ladder-edit">
         {levels.map((l, i) => {
-          const label = l || 'Regular (the plain job title)';
+          const label = l || tr('Regular (the plain job title)');
           return (
             <li key={l}>
               <span>{label}</span>
-              {l && inUse(l) && <span className="k-muted">in use</span>}
-              <Button type="text" size="small" icon={<ArrowUpOutlined />} aria-label={`Move ${label} down the ladder`} disabled={i === 0} onClick={() => swap(i, i - 1)} />
-              <Button type="text" size="small" icon={<ArrowDownOutlined />} aria-label={`Move ${label} up the ladder`} disabled={i === levels.length - 1} onClick={() => swap(i, i + 1)} />
-              <Button type="text" size="small" danger icon={<DeleteOutlined />} aria-label={`Remove ${label}`} disabled={!l} onClick={() => setLevels(levels.filter((x) => x !== l))} />
+              {l && inUse(l) && <span className="k-muted">{tr('in use')}</span>}
+              <Button type="text" size="small" icon={<ArrowUpOutlined />} aria-label={tr('Move {label} down the ladder', { label })} disabled={i === 0} onClick={() => swap(i, i - 1)} />
+              <Button type="text" size="small" icon={<ArrowDownOutlined />} aria-label={tr('Move {label} up the ladder', { label })} disabled={i === levels.length - 1} onClick={() => swap(i, i + 1)} />
+              <Button type="text" size="small" danger icon={<DeleteOutlined />} aria-label={tr('Remove {label}', { label })} disabled={!l} onClick={() => setLevels(levels.filter((x) => x !== l))} />
             </li>
           );
         })}
       </ol>
       <div className="k-inline-gap">
-        <Input value={name} onChange={(e) => setName(e.target.value)} onPressEnter={add} maxLength={50} placeholder="New level, e.g. Distinguished" aria-label="New career level" />
+        <Input value={name} onChange={(e) => setName(e.target.value)} onPressEnter={add} maxLength={50} placeholder={tr('New level, e.g. Distinguished')} aria-label={tr('New career level')} />
         <Button onClick={add} disabled={!name.trim()}>
-          Add
+          {tr('Add')}
         </Button>
       </div>
     </Modal>

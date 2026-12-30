@@ -1,6 +1,7 @@
 /** OKRs (`okrs` in the API) and bonus okrs: period keys, labels and the alignment tree (docs/00_implementation_plan.md §11.6). */
 import type { Okr, OkrAccess, GoalPeriod, OkrStatus, OkrVisibility, OkrConfidence } from '@schaffe/shared';
 import { isoDate } from './format';
+import { tr } from './i18n.ts';
 
 /** A period as it appears in the URL: `2026` (year), `2026-Q4` (quarter), `2026-12` (month). */
 export interface PeriodRef {
@@ -48,7 +49,7 @@ export function shiftPeriod(p: PeriodRef, by: number): PeriodRef {
   return periodFrom(p.period, d.toISOString().slice(0, 10));
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS = [tr('Jan'), tr('Feb'), tr('Mar'), tr('Apr'), tr('May'), tr('Jun'), tr('Jul'), tr('Aug'), tr('Sep'), tr('Oct'), tr('Nov'), tr('Dec')];
 /** `2026`, `Q4 2026`, `Dec 2026` */
 export function periodLabel(period: GoalPeriod, start: string): string {
   const p = periodFrom(period, start);
@@ -61,31 +62,31 @@ export const containsPeriod = (outer: Pick<Okr, 'period_start' | 'period_end'>, 
   outer.period_start <= inner.start && outer.period_end >= inner.end;
 
 export const OKR_STATUS_META: Record<OkrStatus, { label: string; color: string }> = {
-  active: { label: 'Active', color: 'blue' },
-  achieved: { label: 'Achieved', color: 'green' },
-  missed: { label: 'Missed', color: 'orange' },
-  cancelled: { label: 'Cancelled', color: 'default' },
+  active: { label: tr('Active'), color: 'blue' },
+  achieved: { label: tr('Achieved'), color: 'green' },
+  missed: { label: tr('Missed'), color: 'orange' },
+  cancelled: { label: tr('Cancelled'), color: 'default' },
 };
 
 export const VISIBILITY_META: Record<OkrVisibility, { label: string; hint: string }> = {
-  public: { label: 'Public', hint: 'Everyone in the company' },
-  shared: { label: 'Shared', hint: 'Owner, their manager, HR and the people you share it with' },
-  private: { label: 'Private', hint: 'Only the owner and the creator — not the manager, not HR' },
+  public: { label: tr('Public'), hint: tr('Everyone in the company') },
+  shared: { label: tr('Shared'), hint: tr('Owner, their manager, HR and the people you share it with') },
+  private: { label: tr('Private'), hint: tr('Only the owner and the creator — not the manager, not HR') },
 };
 
 export const ACCESS_LABEL: Record<OkrAccess, string> = {
-  owner: 'You own this OKR',
-  manager: 'You manage the owner',
-  creator: 'You created this OKR',
-  shared: 'Shared with you',
-  hr: 'Visible to HR',
-  public: 'Public OKR',
+  owner: tr('You own this OKR'),
+  manager: tr('You manage the owner'),
+  creator: tr('You created this OKR'),
+  shared: tr('Shared with you'),
+  hr: tr('Visible to HR'),
+  public: tr('Public OKR'),
 };
 
 export const CONFIDENCE_META: Record<OkrConfidence, { label: string; color: string }> = {
-  on_track: { label: 'On track', color: 'green' },
-  at_risk: { label: 'At risk', color: 'gold' },
-  off_track: { label: 'Off track', color: 'red' },
+  on_track: { label: tr('On track'), color: 'green' },
+  at_risk: { label: tr('At risk'), color: 'gold' },
+  off_track: { label: tr('Off track'), color: 'red' },
 };
 
 /** The OKRs that match, plus everything aligned to one of them at any depth. */

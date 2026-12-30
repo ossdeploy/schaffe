@@ -2,6 +2,7 @@
 import type { CompanyDeadline, CompanyDeadlineWrite, DeadlineStep } from '@schaffe/shared';
 import { DEADLINE_PROCESSES, DEADLINE_STEPS } from '@schaffe/shared';
 import { addDays, daysBetween } from './timeline.ts';
+import { tr } from './i18n.ts';
 
 export const STEPS = Object.keys(DEADLINE_STEPS) as DeadlineStep[];
 
@@ -9,7 +10,7 @@ type Dates = Pick<CompanyDeadline, 'starts_on' | 'due_on'>;
 export type Draft = Partial<Record<DeadlineStep, Dates>>;
 export type DraftLevels = Record<number, Draft>;
 
-const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
+const days = (n: number) => n === 1 ? tr('1 day') : tr('{n} days', { n });
 const start = (d: Dates) => d.starts_on ?? d.due_on;
 const processOf = (step: DeadlineStep) => STEPS.filter((s) => DEADLINE_STEPS[s].process === DEADLINE_STEPS[step].process);
 
@@ -22,14 +23,14 @@ export function stepWarnings(levels: DraftLevels, level: number, step: DeadlineS
   const before = steps.slice(0, steps.indexOf(step)).findLast((s) => levels[level]![s]);
   if (before) {
     const early = daysBetween(start(own), levels[level]![before]!.due_on);
-    if (early > 0) out.push(`Starts ${days(early)} before “${DEADLINE_STEPS[before].label}” is due`);
+    if (early > 0) out.push(tr('Starts {early} before “{label}” is due', { early: days(early), label: tr(DEADLINE_STEPS[before].label) }));
   }
   // only the first step of a level waits for the level above
   if (DEADLINE_PROCESSES[DEADLINE_STEPS[step].process].topDown && !before) {
     const above = steps.flatMap((s) => levels[level - 1]?.[s]?.due_on ?? []).sort().at(-1);
     const gap = above && daysBetween(above, start(own));
-    if (gap !== undefined && gap !== '' && gap < 0) out.push(`Starts ${days(-gap)} before level ${level - 1} is done`);
-    else if (gap !== undefined && gap !== '' && gap < buffer) out.push(`Only ${days(gap)} after level ${level - 1}, ${buffer} wanted`);
+    if (gap !== undefined && gap !== '' && gap < 0) out.push(tr('Starts {x} before level {level} is done', { x: days(-gap), level: level - 1 }));
+    else if (gap !== undefined && gap !== '' && gap < buffer) out.push(tr('Only {gap} after level {level}, {buffer} wanted', { gap: days(gap), level: level - 1, buffer }));
   }
   return out;
 }

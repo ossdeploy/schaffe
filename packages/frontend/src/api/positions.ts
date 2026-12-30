@@ -5,6 +5,7 @@ import { ApiError, rest, restAll } from './client';
 import { useMe } from './auth';
 import { qk } from './keys';
 import { usePersonMemberships } from './memberships';
+import { tr } from '@/lib/i18n';
 
 /** All positions the caller may see; the pages filter client-side (a few hundred rows at most). */
 export function usePositions() {
@@ -49,7 +50,7 @@ export function useSavePosition() {
         prefer: 'return=representation',
       });
       // RLS filters rows the caller may not change: PostgREST then answers 200 with no row
-      if (!data[0]) throw new ApiError(403, 'You can no longer change this position');
+      if (!data[0]) throw new ApiError(403, tr('You can no longer change this position'));
       return data[0];
     },
     onSettled: () => qc.invalidateQueries({ queryKey: qk.positions.all }),

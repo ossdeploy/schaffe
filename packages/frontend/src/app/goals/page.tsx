@@ -20,6 +20,7 @@ import { goalTalk, TALK_CADENCE, type GoalTalk } from '@/lib/goal-talk';
 import { parsePeriodKey, periodFrom, periodLabel, type PeriodRef } from '@/lib/okrs';
 import { validateGoalsSearch, type GoalsSearch } from '@/lib/search-params';
 import { goalsRoute } from '@/router';
+import { tr } from '@/lib/i18n';
 
 type Scope = 'mine' | NonNullable<GoalsSearch['scope']>;
 
@@ -94,7 +95,7 @@ export default function GoalsPage() {
   const run = (action: Promise<unknown>, done: string) =>
     action.then(
       () => void message.success(done),
-      (e: unknown) => void message.error(e instanceof Error ? e.message : 'Could not save'),
+      (e: unknown) => void message.error(e instanceof Error ? e.message : tr('Could not save')),
     );
 
   const createPeriod = async (p: PeriodRef) => {
@@ -103,7 +104,7 @@ export default function GoalsPage() {
       setPeriodOpen(false);
       update({ period: p.key });
     } catch (e) {
-      message.error(e instanceof Error ? e.message : 'Could not save');
+      message.error(e instanceof Error ? e.message : tr('Could not save'));
     }
   };
 
@@ -126,7 +127,7 @@ export default function GoalsPage() {
 
   const newPeriodButton = (
     <Button type="primary" icon={<PlusOutlined />} onClick={() => setPeriodOpen(true)}>
-      New reporting period
+      {tr('New reporting period')}
     </Button>
   );
   const error = withGoals.error ?? opened.error ?? goals.error;
@@ -135,22 +136,22 @@ export default function GoalsPage() {
   return (
     <div className="k-page">
       <PageHeader
-        title={meeting ? `Goals of ${(reports.data ?? []).find((r) => r.person_id === meeting)?.person_name ?? '…'}` : 'Goals'}
-        subtitle="Goals tied to the bonus: set by the line manager, acknowledged by the employee"
+        title={meeting ? tr('Goals of {person_name}', { person_name: (reports.data ?? []).find((r) => r.person_id === meeting)?.person_name ?? '…' }) : tr('Goals')}
+        subtitle={tr('Goals tied to the bonus: set by the line manager, acknowledged by the employee')}
         extra={
           <Space>
             {meeting && (
               <Popconfirm
-                title="End the meeting?"
-                description="The goals of all your reports appear. Stop sharing your screen first."
-                okText="End"
+                title={tr('End the meeting?')}
+                description={tr('The goals of all your reports appear. Stop sharing your screen first.')}
+                okText={tr('End')}
                 onConfirm={() => update({ meeting: undefined, scope: 'team' })}
               >
-                <Button>End meeting</Button>
+                <Button>{tr('End meeting')}</Button>
               </Popconfirm>
             )}
             {scope === 'team' && !meeting && newPeriodButton}
-            {isHr && !meeting && <Button onClick={() => setLimitOpen(true)}>Achievement range</Button>}
+            {isHr && !meeting && <Button onClick={() => setLimitOpen(true)}>{tr('Achievement range')}</Button>}
           </Space>
         }
       />
@@ -160,15 +161,15 @@ export default function GoalsPage() {
             value={scope}
             onChange={(v) => update({ scope: v === 'mine' ? undefined : v, period: undefined })}
             options={[
-              { value: 'mine', label: 'My goals' },
-              ...(isManager ? [{ value: 'team' as const, label: 'My reports' }] : []),
-              ...(isHr ? [{ value: 'all' as const, label: 'Everyone' }] : []),
+              { value: 'mine', label: tr('My goals') },
+              ...(isManager ? [{ value: 'team' as const, label: tr('My reports') }] : []),
+              ...(isHr ? [{ value: 'all' as const, label: tr('Everyone') }] : []),
             ]}
           />
         )}
         {period && (
           <Select
-            aria-label="Reporting period"
+            aria-label={tr('Reporting period')}
             value={period.key}
             onChange={(key) => update({ period: key })}
             options={(periods.some((p) => p.key === period.key) ? periods : [period, ...periods]).map((p) => ({ value: p.key, label: periodLabel(p.period, p.start) }))}
@@ -176,31 +177,31 @@ export default function GoalsPage() {
           />
         )}
         {scope === 'team' && !meeting && period && goals.data && groups.every((g) => !g.first) && opened.data?.some((p) => periodFrom(p.period, p.period_start).key === period.key) && (
-          <Button onClick={() => void run(removePeriod.mutateAsync(period).then(() => update({ period: undefined })), 'Period removed')}>Remove {periodLabel(period.period, period.start)}</Button>
+          <Button onClick={() => void run(removePeriod.mutateAsync(period).then(() => update({ period: undefined })), tr('Period removed'))}>{tr('Remove {period}', { period: periodLabel(period.period, period.start) })}</Button>
         )}
         {scope !== 'mine' && !meeting && groups.some((g) => g.first) && (
-          <Button onClick={() => setExpanded((e) => ({ ...e, [scope]: allOpen ? [] : groups.map((g) => g.id) }))}>{allOpen ? 'Collapse all' : 'Expand all'}</Button>
+          <Button onClick={() => setExpanded((e) => ({ ...e, [scope]: allOpen ? [] : groups.map((g) => g.id) }))}>{allOpen ? tr('Collapse all') : tr('Expand all')}</Button>
         )}
       </div>
       <Card className="k-card" styles={{ body: { padding: 0 } }}>
         {error ? (
           <QueryError error={error} onRetry={() => void Promise.all([withGoals.refetch(), opened.refetch(), ...(period ? [goals.refetch()] : [])])} />
         ) : !loading && !period && scope === 'team' ? (
-          <EmptyState title="No reporting period yet" description="Create one, for example 2026 or Q1 2026, and set the goals of your reports in it." action={newPeriodButton} />
+          <EmptyState title={tr('No reporting period yet')} description={tr('Create one, for example 2026 or Q1 2026, and set the goals of your reports in it.')} action={newPeriodButton} />
         ) : !loading && (!period || groups.length === 0) ? (
           scope === 'mine' ? (
             <EmptyState
-              title="No goals yet"
+              title={tr('No goals yet')}
               description={
                 <>
-                  Your line manager has not set your goals yet. They will appear here once that is done.
+                  {tr('Your line manager has not set your goals yet. They will appear here once that is done.')}
                   {setBy ? (
                     <div>
-                      The goals for {setBy.period} are due by {fmtDate(setBy.due_on)}.
+                      {tr('The goals for {period} are due by {due_on}.', { period: setBy.period, due_on: fmtDate(setBy.due_on) })}
                     </div>
                   ) : nextTalk.data && (
                     <div>
-                      Your {CADENCE_META[nextTalk.data.cadence!].label.toLowerCase()} talk is planned for{' '}
+                      {tr('Your {cadence} talk is planned for', { cadence: CADENCE_META[nextTalk.data.cadence!].label.toLowerCase() })}{' '}
                       <Link to="/growth-talks/$talkId" params={{ talkId: nextTalk.data.id }} className="k-link">
                         {fmtDate(nextTalk.data.scheduled_at)}
                       </Link>
@@ -211,7 +212,7 @@ export default function GoalsPage() {
               }
             />
           ) : (
-            <EmptyState title="No goals in this period" />
+            <EmptyState title={tr('No goals in this period')} />
           )
         ) : (
           <UrlTable<TableRow>
@@ -225,16 +226,16 @@ export default function GoalsPage() {
             scroll={{ x: 1000 }}
             columns={[
               {
-                title: 'Goal',
+                title: tr('Goal'),
                 key: 'goal',
                 render: (_, r) =>
                   isGroup(r) ? (
                     <span className="k-goal-title">
                       {meeting ? <b>{r.personName}</b> : <PersonLink id={r.personId}>{r.personName}</PersonLink>}
-                      {!r.first && <span className="k-muted">No goals yet</span>}
+                      {!r.first && <span className="k-muted">{tr('No goals yet')}</span>}
                       {r.first && totalWeight(r.children) !== 100 && (
-                        <Tooltip title="The weights must add up to 100 % before the goals can be acknowledged and rated">
-                          <Tag color="red">Weights: {pct(totalWeight(r.children))} of 100 %</Tag>
+                        <Tooltip title={tr('The weights must add up to 100 % before the goals can be acknowledged and rated')}>
+                          <Tag color="red">{tr('Weights: {children} of 100 %', { children: pct(totalWeight(r.children)) })}</Tag>
                         </Tooltip>
                       )}
                     </span>
@@ -243,14 +244,14 @@ export default function GoalsPage() {
                   ),
               },
               {
-                title: 'Achievement',
+                title: tr('Achievement'),
                 key: 'achievement',
                 width: 320,
                 render: (_, r) =>
                   isGroup(r) ? r.first && <AchievementRange value={totalAchievement(r.children)} goal={r.first} strong /> : <AchievementRange value={r.achievement} goal={r} />,
               },
               {
-                title: 'Status',
+                title: tr('Status'),
                 key: 'status',
                 width: 210,
                 render: (_, r) => {
@@ -267,12 +268,12 @@ export default function GoalsPage() {
                           size="small"
                           type="primary"
                           disabled={!complete}
-                          title={complete ? undefined : 'The weights do not add up to 100 % yet'}
+                          title={complete ? undefined : tr('The weights do not add up to 100 % yet')}
                           icon={<CheckOutlined />}
                           loading={acknowledge.isPending}
-                          onClick={() => void run(acknowledge.mutateAsync(r.children), 'Goals acknowledged')}
+                          onClick={() => void run(acknowledge.mutateAsync(r.children), tr('Goals acknowledged'))}
                         >
-                          Acknowledge all
+                          {tr('Acknowledge all')}
                         </Button>
                       )}
                     </Space>
@@ -292,18 +293,18 @@ export default function GoalsPage() {
                             <Button
                               size="small"
                               icon={<DesktopOutlined />}
-                              title="Shows only this person's goals, so you can share your screen"
-                              aria-label={`Start meeting with ${r.personName}`}
+                              title={tr('Shows only this person\'s goals, so you can share your screen')}
+                              aria-label={tr('Start meeting with {personName}', { personName: r.personName })}
                               onClick={() => void navigate({ to: '/goals', search: { period: period?.key, meeting: r.personId } })}
                             >
-                              Start meeting
+                              {tr('Start meeting')}
                             </Button>
                           )}
                           <Button
                             type="text"
                             size="small"
                             icon={<PlusOutlined />}
-                            aria-label={`New goal for ${r.personName}`}
+                            aria-label={tr('New goal for {personName}', { personName: r.personName })}
                             onClick={() => period && setDialog({ period, personId: r.personId })}
                           />
                         </span>
@@ -312,16 +313,16 @@ export default function GoalsPage() {
                   return (
                     r.can_edit && (
                       <span className="k-row-actions">
-                        {!meeting && <Button type="text" size="small" icon={<CopyOutlined />} title="Give this goal to others" aria-label={`Give ${r.title} to others`} onClick={() => setAssign({ goal: r, copies: editableCopiesOf(r) })} />}
-                        <Button type="text" size="small" icon={<EditOutlined />} aria-label={`Edit ${r.title}`} onClick={() => setDialog({ goal: r, copies: editableCopiesOf(r) })} />
+                        {!meeting && <Button type="text" size="small" icon={<CopyOutlined />} title={tr('Give this goal to others')} aria-label={tr('Give {title} to others', { title: r.title })} onClick={() => setAssign({ goal: r, copies: editableCopiesOf(r) })} />}
+                        <Button type="text" size="small" icon={<EditOutlined />} aria-label={tr('Edit {title}', { title: r.title })} onClick={() => setDialog({ goal: r, copies: editableCopiesOf(r) })} />
                         <Popconfirm
-                          title="Delete this goal?"
-                          description={r.acknowledged_at ? `${r.person_name} has already acknowledged it.` : undefined}
-                          okText="Delete"
+                          title={tr('Delete this goal?')}
+                          description={r.acknowledged_at ? tr('{person_name} has already acknowledged it.', { person_name: r.person_name }) : undefined}
+                          okText={tr('Delete')}
                           okButtonProps={{ danger: true }}
-                          onConfirm={() => run(del.mutateAsync(r.id), 'Goal deleted')}
+                          onConfirm={() => run(del.mutateAsync(r.id), tr('Goal deleted'))}
                         >
-                          <Button type="text" size="small" danger icon={<DeleteOutlined />} aria-label={`Delete ${r.title}`} />
+                          <Button type="text" size="small" danger icon={<DeleteOutlined />} aria-label={tr('Delete {title}', { title: r.title })} />
                         </Popconfirm>
                       </span>
                     )
@@ -364,15 +365,15 @@ function AchievementRange({ value, goal: { min_percent: min, max_percent: max },
 function GoalsStatus({ goals, talkHeld }: { goals: BonusGoal[]; talkHeld: boolean }) {
   if (goals.every((g) => g.acknowledged_at)) {
     const last = goals.map((g) => g.acknowledged_at!).sort().at(-1);
-    return <Tag color="green">Acknowledged {fmtDate(last)}</Tag>;
+    return <Tag color="green">{tr('Acknowledged {last}', { last: fmtDate(last) })}</Tag>;
   }
-  return talkHeld ? <Tag color="orange">Not acknowledged yet</Tag> : <Tag>To be discussed</Tag>;
+  return talkHeld ? <Tag color="orange">{tr('Not acknowledged yet')}</Tag> : <Tag>{tr('To be discussed')}</Tag>;
 }
 
 function TalkLine({ talk, name, link }: { talk?: GoalTalk; name: string; link: boolean }) {
-  if (!talk) return <span className="k-muted">No {name.toLowerCase()} talk planned</span>;
+  if (!talk) return <span className="k-muted">{tr('No {cadence} talk planned', { cadence: name.toLowerCase() })}</span>;
   const text =
-    talk.status === 'completed' ? `${name} talk held ${fmtDate(talk.completed_at)}` : `${name} talk ${talk.status === 'missed' ? 'missed' : 'planned for'} ${fmtDate(talk.scheduled_at)}`;
+    talk.status === 'completed' ? tr('{name} talk held {day}', { name, day: fmtDate(talk.completed_at) }) : talk.status === 'missed' ? tr('{name} talk missed {day}', { name, day: fmtDate(talk.scheduled_at) }) : tr('{name} talk planned for {day}', { name, day: fmtDate(talk.scheduled_at) });
   return link ? (
     <Link to="/growth-talks/$talkId" params={{ talkId: talk.id }} className="k-link">
       {text}
@@ -388,15 +389,15 @@ function GoalText({ goal, copies, original, meeting }: { goal: BonusGoal; copies
   return (
     <div style={{ display: 'inline-block', verticalAlign: 'top', maxWidth: 'calc(100% - 48px)' }}>
       <div>
-        <span style={{ fontWeight: 550 }}>{goal.title}</span> <span className="k-muted k-tabular">· Weight {pct(goal.weight)}</span>
+        <span style={{ fontWeight: 550 }}>{goal.title}</span> <span className="k-muted k-tabular">{tr('· Weight {weight}', { weight: pct(goal.weight) })}</span>
       </div>
       {goal.description && (
         <div className="k-muted" style={{ whiteSpace: 'pre-wrap' }}>
           {goal.description}
         </div>
       )}
-      {copies.length > 0 && <div className="k-muted">{meeting ? 'Shared goal' : `Shared with ${copies.map((c) => c.person_name).join(', ')}`}</div>}
-      {goal.forked_from && <div className="k-muted">Changed version of {original && !meeting ? `the shared goal “${original.title}”` : 'a shared goal'}</div>}
+      {copies.length > 0 && <div className="k-muted">{meeting ? tr('Shared goal') : tr('Shared with {x}', { x: copies.map((c) => c.person_name).join(', ') })}</div>}
+      {goal.forked_from && <div className="k-muted">{original && !meeting ? tr('Changed version of the shared goal “{title}”', { title: original.title }) : tr('Changed version of a shared goal')}</div>}
       {isOn('okrs') && goal.okrs.length > 0 && (
         <Space size={8} wrap>
           {goal.okrs.map((o) => meeting ? <span key={o.id} className="k-muted k-mono">{o.key}</span> : (

@@ -17,6 +17,7 @@ import { fmtDate } from '@/lib/format';
 import { ANNOUNCED } from '@/lib/positions';
 import { validatePositionsSearch, type PositionsSearch } from '@/lib/search-params';
 import { positionsRoute } from '@/router';
+import { tr } from '@/lib/i18n';
 
 export default function PositionsPage() {
   const search = positionsRoute.useSearch();
@@ -45,12 +46,12 @@ export default function PositionsPage() {
   return (
     <div className="k-page">
       <PageHeader
-        title="Open positions"
-        subtitle="Jobs we want to fill, and where they are published"
+        title={tr('Open positions')}
+        subtitle={tr('Jobs we want to fill, and where they are published')}
         extra={
           canCreate && (
             <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>
-              New position
+              {tr('New position')}
             </Button>
           )
         }
@@ -60,8 +61,8 @@ export default function PositionsPage() {
           <Input
             allowClear
             prefix={<SearchOutlined className="k-muted" />}
-            placeholder="Title, unit, location…"
-            aria-label="Filter positions"
+            placeholder={tr('Title, unit, location…')}
+            aria-label={tr('Filter positions')}
             value={search.q ?? ''}
             onChange={(e) => update({ q: e.target.value || undefined })}
             style={{ width: 240 }}
@@ -73,8 +74,8 @@ export default function PositionsPage() {
                 value={search.status ?? 'open'}
                 onChange={(v) => update({ status: v === 'all' ? 'all' : undefined })}
                 options={[
-                  { value: 'open', label: 'Open' },
-                  { value: 'all', label: 'All, incl. drafts and closed' },
+                  { value: 'open', label: tr('Open') },
+                  { value: 'all', label: tr('All, incl. drafts and closed') },
                 ]}
               />
             </div>
@@ -90,10 +91,10 @@ export default function PositionsPage() {
             loading={loading}
             pagination={{ pageSize: 25, hideOnSinglePage: true }}
             scroll={{ x: 1120 }}
-            locale={{ emptyText: loading ? ' ' : <EmptyState title="No positions found" /> }}
+            locale={{ emptyText: loading ? ' ' : <EmptyState title={tr('No positions found')} /> }}
             columns={[
               {
-                title: 'Title',
+                title: tr('Title'),
                 key: 'title',
                 render: (_, p) => (
                   <Link to="/positions/$positionId" params={{ positionId: p.id }} className="k-link" style={{ fontWeight: 550 }}>
@@ -101,19 +102,19 @@ export default function PositionsPage() {
                   </Link>
                 ),
               },
-              { title: 'Unit', key: 'unit', width: 160, render: (_, p) => <OrgUnitLink id={p.org_unit_id}>{p.org_unit_name}</OrgUnitLink> },
+              { title: tr('Unit'), key: 'unit', width: 160, render: (_, p) => <OrgUnitLink id={p.org_unit_id}>{p.org_unit_name}</OrgUnitLink> },
               {
-                title: 'Hiring manager',
+                title: tr('Hiring manager'),
                 key: 'manager',
                 width: 140,
                 render: (_, p) => (p.hiring_manager_id ? <PersonLink id={p.hiring_manager_id}>{p.hiring_manager_name}</PersonLink> : <span className="k-muted">—</span>),
               },
-              { title: 'Type', key: 'type', width: 110, render: (_, p) => <WorkerTypeTag type={p.worker_type} /> },
-              { title: 'Location', key: 'location', width: 110, render: (_, p) => p.location ?? <span className="k-muted">—</span> },
-              { title: 'Opened', key: 'opened', width: 110, render: (_, p) => <span className="k-tabular">{fmtDate(p.opened_on)}</span> },
-              { title: 'Announced', key: 'external', width: 160, render: (_, p) => ANNOUNCED[p.external ? 'external' : 'internal'] },
-              { title: 'Published on', key: 'ads', width: 150, render: (_, p) => <AdLinks ads={p.ads} short /> },
-              { title: 'Status', key: 'status', width: 90, render: (_, p) => <PositionStatusTag status={p.status} /> },
+              { title: tr('Type'), key: 'type', width: 110, render: (_, p) => <WorkerTypeTag type={p.worker_type} /> },
+              { title: tr('Location'), key: 'location', width: 110, render: (_, p) => p.location ?? <span className="k-muted">—</span> },
+              { title: tr('Opened'), key: 'opened', width: 110, render: (_, p) => <span className="k-tabular">{fmtDate(p.opened_on)}</span> },
+              { title: tr('Announced'), key: 'external', width: 160, render: (_, p) => ANNOUNCED[p.external ? 'external' : 'internal'] },
+              { title: tr('Published on'), key: 'ads', width: 150, render: (_, p) => <AdLinks ads={p.ads} short /> },
+              { title: tr('Status'), key: 'status', width: 90, render: (_, p) => <PositionStatusTag status={p.status} /> },
             ]}
           />
         )}

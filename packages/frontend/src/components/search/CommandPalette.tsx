@@ -14,6 +14,7 @@ import { PersonAvatar } from '@/components/ui/PersonAvatar';
 import { KIND_META } from '@/lib/colors';
 import { fmtDate, isoDate } from '@/lib/format';
 import { useDebounced } from '@/lib/useDebounced';
+import { tr } from '@/lib/i18n';
 
 interface Item {
   id: string;
@@ -53,21 +54,21 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       close();
     };
     const actions: Item[] = [
-      { id: 'a:people', group: 'Quick actions', title: 'Go to People', subtitle: 'Global directory', icon: <TeamOutlined />, run: go(() => void navigate({ to: '/people' })) },
-      { id: 'a:org', group: 'Quick actions', title: 'Go to Org units', subtitle: 'Graph and list', icon: <ApartmentOutlined />, run: go(() => void navigate({ to: '/org-units' })) },
-      { id: 'a:locations', group: 'Quick actions', title: 'Go to locations', subtitle: 'Map, addresses, legal entities', icon: <EnvironmentOutlined />, run: go(() => void navigate({ to: '/locations' })) },
-      { id: 'a:titles', feature: 'job_titles', group: 'Quick actions', title: 'Go to job titles', subtitle: 'What each job entails', icon: <IdcardOutlined />, run: go(() => void navigate({ to: '/job-titles' })) },
-      { id: 'a:deadlines', group: 'Quick actions', title: 'Go to deadlines', subtitle: 'By when things have to be done', icon: <CalendarOutlined />, run: go(() => void navigate({ to: '/deadlines' })) },
-      { id: 'a:growth', feature: 'growth_talks', group: 'Quick actions', title: 'Go to growth talks', subtitle: 'My talks, team coverage', icon: <MessageOutlined />, run: go(() => void navigate({ to: '/growth-talks' })) },
-      { id: 'a:okrs', feature: 'okrs', group: 'Quick actions', title: 'Go to OKRs', subtitle: 'Company, units and people', icon: <AimOutlined />, run: go(() => void navigate({ to: '/okrs' })) },
-      { id: 'a:goals', feature: 'goals', group: 'Quick actions', title: 'Go to goals', subtitle: 'Goals tied to the bonus', icon: <TrophyOutlined />, run: go(() => void navigate({ to: '/goals' })) },
-      { id: 'a:positions', feature: 'positions', group: 'Quick actions', title: 'Go to open positions', subtitle: 'Jobs we want to fill', icon: <SolutionOutlined />, run: go(() => void navigate({ to: '/positions' })) },
-      { id: 'a:trainings', feature: 'trainings', group: 'Quick actions', title: 'Go to trainings', subtitle: 'My trainings, compliance', icon: <ReadOutlined />, run: go(() => void navigate({ to: '/trainings' })) },
-      { id: 'a:changes', group: 'Quick actions', title: 'Go to change log', subtitle: 'Recent changes', icon: <HistoryOutlined />, run: go(() => void navigate({ to: '/admin/changes' })) },
+      { id: 'a:people', group: 'Quick actions', title: tr('Go to People'), subtitle: tr('Global directory'), icon: <TeamOutlined />, run: go(() => void navigate({ to: '/people' })) },
+      { id: 'a:org', group: 'Quick actions', title: tr('Go to Org units'), subtitle: tr('Graph and list'), icon: <ApartmentOutlined />, run: go(() => void navigate({ to: '/org-units' })) },
+      { id: 'a:locations', group: 'Quick actions', title: tr('Go to locations'), subtitle: tr('Map, addresses, legal entities'), icon: <EnvironmentOutlined />, run: go(() => void navigate({ to: '/locations' })) },
+      { id: 'a:titles', feature: 'job_titles', group: 'Quick actions', title: tr('Go to job titles'), subtitle: tr('What each job entails'), icon: <IdcardOutlined />, run: go(() => void navigate({ to: '/job-titles' })) },
+      { id: 'a:deadlines', group: 'Quick actions', title: tr('Go to deadlines'), subtitle: tr('By when things have to be done'), icon: <CalendarOutlined />, run: go(() => void navigate({ to: '/deadlines' })) },
+      { id: 'a:growth', feature: 'growth_talks', group: 'Quick actions', title: tr('Go to growth talks'), subtitle: tr('My talks, team coverage'), icon: <MessageOutlined />, run: go(() => void navigate({ to: '/growth-talks' })) },
+      { id: 'a:okrs', feature: 'okrs', group: 'Quick actions', title: tr('Go to OKRs'), subtitle: tr('Company, units and people'), icon: <AimOutlined />, run: go(() => void navigate({ to: '/okrs' })) },
+      { id: 'a:goals', feature: 'goals', group: 'Quick actions', title: tr('Go to goals'), subtitle: tr('Goals tied to the bonus'), icon: <TrophyOutlined />, run: go(() => void navigate({ to: '/goals' })) },
+      { id: 'a:positions', feature: 'positions', group: 'Quick actions', title: tr('Go to open positions'), subtitle: tr('Jobs we want to fill'), icon: <SolutionOutlined />, run: go(() => void navigate({ to: '/positions' })) },
+      { id: 'a:trainings', feature: 'trainings', group: 'Quick actions', title: tr('Go to trainings'), subtitle: tr('My trainings, compliance'), icon: <ReadOutlined />, run: go(() => void navigate({ to: '/trainings' })) },
+      { id: 'a:changes', group: 'Quick actions', title: tr('Go to change log'), subtitle: tr('Recent changes'), icon: <HistoryOutlined />, run: go(() => void navigate({ to: '/admin/changes' })) },
       ...(me?.personId
-        ? [{ id: 'a:me', group: 'Quick actions' as const, title: 'Go to my profile', subtitle: me.name, icon: <UserOutlined />, run: go(() => void navigate({ to: '/people/$personId', params: { personId: me.personId! } })) }]
+        ? [{ id: 'a:me', group: 'Quick actions' as const, title: tr('Go to my profile'), subtitle: me.name, icon: <UserOutlined />, run: go(() => void navigate({ to: '/people/$personId', params: { personId: me.personId! } })) }]
         : []),
-      { id: 'a:theme', group: 'Quick actions', title: `Switch to ${mode === 'dark' ? 'light' : 'dark'} theme`, icon: <BgColorsOutlined />, run: go(toggle) },
+      { id: 'a:theme', group: 'Quick actions', title: mode === 'dark' ? tr('Switch to light theme') : tr('Switch to dark theme'), icon: <BgColorsOutlined />, run: go(toggle) },
     ];
     const term = q.trim().toLowerCase();
     // HR: a date shows the org structure of that day
@@ -76,8 +77,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       actions.unshift({
         id: 'a:as-of',
         group: 'Quick actions',
-        title: day ? `Org units on ${fmtDate(day)}` : 'Org units at a point in time',
-        subtitle: day ? 'The structure as recorded then' : 'Pick a past day, or type it here: 2025-12-31',
+        title: day ? tr('Org units on {day}', { day: fmtDate(day) }) : tr('Org units at a point in time'),
+        subtitle: day ? tr('The structure as recorded then') : tr('Pick a past day, or type it here: 2025-12-31'),
         icon: <FieldTimeOutlined />,
         run: go(() => void navigate({ to: '/org-units', search: { on: day ?? isoDate() } })),
       });
@@ -93,13 +94,13 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         icon: <PersonAvatar name={r.title} seed={r.id} size={26} />,
         run: go(() => void navigate({ to: '/people/$personId', params: { personId: r.id } })),
         secondary: talksOn ? {
-          label: 'Growth talks',
+          label: tr('Growth talks'),
           run: go(() => {
             void findPersonTalk(r.id)
               .then((talkId) => {
                 if (talkId) void navigate({ to: '/growth-talks/$talkId', params: { talkId } });
                 else {
-                  void message.info(`No growth talks of ${r.title} are visible to you`);
+                  void message.info(tr('No growth talks of {title} are visible to you', { title: r.title }));
                   void navigate({ to: '/people/$personId', params: { personId: r.id } });
                 }
               })
@@ -176,18 +177,18 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       styles={{ container: { padding: 0, overflow: 'hidden' }, body: { padding: 0 } }}
       destroyOnHidden
       keyboard={false}
-      aria-label="Command palette"
+      aria-label={tr('Command palette')}
     >
       <div className="k-palette-input-row">
         {loading ? <LoadingOutlined className="k-palette-icon" /> : <SearchOutlined className="k-palette-icon" />}
         <input
           autoFocus
           className="k-palette-input"
-          placeholder="Search people, org units, actions…"
+          placeholder={tr('Search people, org units, actions…')}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={onKeyDown}
-          aria-label="Search"
+          aria-label={tr('Search')}
           role="combobox"
           aria-expanded
           aria-controls="k-palette-list"
@@ -196,10 +197,10 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         <kbd className="k-kbd">Esc</kbd>
       </div>
       <div className="k-palette-list" ref={listRef} id="k-palette-list" role="listbox">
-        {term && !loading && items.length === 0 && <div className="k-palette-empty">No results for “{term}”</div>}
+        {term && !loading && items.length === 0 && <div className="k-palette-empty">{tr('No results for “{term}”', { term })}</div>}
         {groups.map((g) => (
           <div key={g.name} className="k-palette-group">
-            <div className="k-palette-group-title">{g.name}</div>
+            <div className="k-palette-group-title">{tr(g.name)}</div>
             {g.items.map((it) => (
               <div
                 key={it.id}
@@ -237,18 +238,18 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       <div className="k-palette-foot">
         <span>
           <kbd className="k-kbd">↑</kbd>
-          <kbd className="k-kbd">↓</kbd> navigate
+          <kbd className="k-kbd">↓</kbd>{' '}{tr('navigate')}
         </span>
         <span>
-          <kbd className="k-kbd">↵</kbd> open
+          <kbd className="k-kbd">↵</kbd>{' '}{tr('open')}
         </span>
         {talksOn && (
           <span>
-            <kbd className="k-kbd">⇧↵</kbd> person’s growth talks
+            <kbd className="k-kbd">⇧↵</kbd>{' '}{tr('person’s growth talks')}
           </span>
         )}
         <span>
-          <kbd className="k-kbd">Esc</kbd> close
+          <kbd className="k-kbd">Esc</kbd>{' '}{tr('close')}
         </span>
       </div>
     </Modal>

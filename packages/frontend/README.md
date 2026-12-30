@@ -71,6 +71,7 @@ src/
   assets/world.json         country outlines: Natural Earth 10m (public domain), simplified to 0.04°; `name` = ISO code,
                             `box` = [west, south, east, north] without remote territories
     ui/                     avatar, tags, links, page header, KPI tile, empty/error/skeleton states, ErrorBoundary
+  lib/i18n.ts, i18n.de.ts    tr() and trParts(): English text = key, German texts
   lib/
     dag-layout.ts           Sugiyama-style layered layout (see below)
     format.ts colors.ts csv.ts org-tree.ts search-params.ts useDebounced.ts

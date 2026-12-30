@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { useSearch } from '@/api/search';
 import { PersonAvatar } from '@/components/ui/PersonAvatar';
 import { useDebounced } from '@/lib/useDebounced';
+import { tr } from '@/lib/i18n';
 
 interface Props {
   value?: string;
@@ -15,7 +16,7 @@ interface Props {
 }
 
 /** Person picker backed by the `api.search` RPC. */
-export function PersonSelect({ value, onChange, initial, placeholder = 'Search people…', disabled, id }: Props) {
+export function PersonSelect({ value, onChange, initial, placeholder = tr('Search people…'), disabled, id }: Props) {
   const [q, setQ] = useState('');
   const debounced = useDebounced(q, 200);
   const search = useSearch(debounced, 12);
@@ -44,7 +45,7 @@ export function PersonSelect({ value, onChange, initial, placeholder = 'Search p
       placeholder={placeholder}
       disabled={disabled}
       loading={search.isFetching}
-      notFoundContent={debounced ? 'No people found' : 'Type to search'}
+      notFoundContent={debounced ? tr('No people found') : tr('Type to search')}
       style={{ width: '100%' }}
     />
   );

@@ -10,6 +10,7 @@ import { trainingsRoute } from '@/router';
 import { ComplianceTab } from './ComplianceTab';
 import { CoursesTab } from './CoursesTab';
 import { MyTrainingsTab } from './MyTrainingsTab';
+import { tr } from '@/lib/i18n';
 
 export default function TrainingsPage() {
   const search = trainingsRoute.useSearch();
@@ -20,21 +21,21 @@ export default function TrainingsPage() {
     void navigate({ to: '/trainings', search: (prev) => validateTrainingsSearch({ ...prev, ...patch }), replace: true });
 
   const items = [
-    { key: 'my', label: 'My trainings' },
-    ...(hasDashboard ? [{ key: 'compliance', label: isHr ? 'Compliance' : 'My team' }] : []),
-    ...(isHr ? [{ key: 'courses', label: 'Courses and assignments' }] : []),
+    { key: 'my', label: tr('My trainings') },
+    ...(hasDashboard ? [{ key: 'compliance', label: isHr ? tr('Compliance') : tr('My team') }] : []),
+    ...(isHr ? [{ key: 'courses', label: tr('Courses and assignments') }] : []),
   ];
   const tab = items.some((i) => i.key === search.tab) ? search.tab : 'my';
 
   return (
     <div className="k-page">
       <PageHeader
-        title="Trainings"
-        subtitle="What you have to complete, and until when"
+        title={tr('Trainings')}
+        subtitle={tr('What you have to complete, and until when')}
         extra={
           isHr && (
             <Button type="primary" icon={<UploadOutlined />} onClick={() => setUploading(true)}>
-              Upload SCORM course
+              {tr('Upload SCORM course')}
             </Button>
           )
         }

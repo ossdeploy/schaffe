@@ -10,6 +10,7 @@ import { useCreateOkr, useOkrsInRange, usePatchOkr, type KeyResultInput } from '
 import { PersonSelect } from '@/components/growth/PersonSelect';
 import { OrgUnitTreeSelect } from '@/components/org/OrgUnitTreeSelect';
 import { containsPeriod, OKR_STATUS_META, periodFrom, periodLabel, VISIBILITY_META, type PeriodRef } from '@/lib/okrs';
+import { tr } from '@/lib/i18n';
 
 export interface OkrDialogTarget {
   /** edit this okr; omit to create */
@@ -39,7 +40,7 @@ const FORMAT: Record<GoalPeriod, string> = { year: 'YYYY', quarter: 'YYYY-[Q]Q',
 
 export function OkrDialog({ target, onClose }: { target: OkrDialogTarget | null; onClose: () => void }) {
   return (
-    <Modal open={Boolean(target)} onCancel={onClose} footer={null} destroyOnHidden width={620} title={target?.okr ? 'Edit OKR' : 'New OKR'}>
+    <Modal open={Boolean(target)} onCancel={onClose} footer={null} destroyOnHidden width={620} title={target?.okr ? tr('Edit OKR') : tr('New OKR')}>
       {target && <OkrForm target={target} onClose={onClose} />}
     </Modal>
   );
@@ -95,19 +96,19 @@ function OkrForm({ target, onClose }: { target: OkrDialogTarget; onClose: () => 
     try {
       if (g) {
         await patch.mutateAsync({ id: g.id, patch: body });
-        message.success('OKR saved');
+        message.success(tr('OKR saved'));
         onClose();
       } else {
         const keyResults = (v.keyResults ?? [])
           .filter((k) => k.title?.trim() && k.target_value != null)
           .map((k) => ({ title: k.title!.trim(), start_value: k.start_value ?? 0, target_value: k.target_value!, current_value: k.start_value ?? 0, unit: k.unit?.trim() || null }));
         const created = await create.mutateAsync({ okr: body, keyResults });
-        message.success('OKR created');
+        message.success(tr('OKR created'));
         onClose();
         void navigate({ to: '/okrs/$okrId', params: { okrId: created.id } });
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save');
+      setError(e instanceof Error ? e.message : tr('Could not save'));
     }
   };
 
@@ -131,50 +132,50 @@ function OkrForm({ target, onClose }: { target: OkrDialogTarget; onClose: () => 
         keyResults: g ? undefined : [{ start_value: 0 }],
       }}
     >
-      <Form.Item name="title" label="Objective" rules={[{ required: true, whitespace: true, message: 'What do you want to achieve?' }]}>
-        <Input placeholder="e.g. Make onboarding self-service" maxLength={200} autoFocus />
+      <Form.Item name="title" label={tr('Objective')} rules={[{ required: true, whitespace: true, message: tr('What do you want to achieve?') }]}>
+        <Input placeholder={tr('e.g. Make onboarding self-service')} maxLength={200} autoFocus />
       </Form.Item>
-      <Form.Item name="description" label="Why it matters">
-        <Input.TextArea autoSize={{ minRows: 2, maxRows: 6 }} placeholder="Context, scope, how it connects to the bigger picture" />
+      <Form.Item name="description" label={tr('Why it matters')}>
+        <Input.TextArea autoSize={{ minRows: 2, maxRows: 6 }} placeholder={tr('Context, scope, how it connects to the bigger picture')} />
       </Form.Item>
 
       <Space.Compact block style={{ marginBottom: 0 }}>
-        <Form.Item name="period" label="Period" style={{ marginRight: 8 }}>
-          <Segmented options={[{ value: 'year', label: 'Year' }, { value: 'quarter', label: 'Quarter' }, { value: 'month', label: 'Month' }]} />
+        <Form.Item name="period" label={tr('Period')} style={{ marginRight: 8 }}>
+          <Segmented options={[{ value: 'year', label: tr('Year') }, { value: 'quarter', label: tr('Quarter') }, { value: 'month', label: tr('Month') }]} />
         </Form.Item>
         <Form.Item name="periodDate" label=" " rules={[{ required: true }]}>
           <DatePicker picker={PICKER[period]} format={FORMAT[period]} allowClear={false} />
         </Form.Item>
       </Space.Compact>
 
-      <Form.Item label="Owner" required>
+      <Form.Item label={tr('Owner')} required>
         <Space.Compact block>
           <Form.Item name="ownerKind" noStyle>
-            <Select style={{ width: 130 }} options={[{ value: 'person', label: 'Person' }, { value: 'org_unit', label: 'Org unit' }]} />
+            <Select style={{ width: 130 }} options={[{ value: 'person', label: tr('Person') }, { value: 'org_unit', label: tr('Org unit') }]} />
           </Form.Item>
           {ownerKind === 'person' ? (
-            <Form.Item name="owner_person_id" noStyle rules={[{ required: true, message: 'Pick the owner' }]}>
+            <Form.Item name="owner_person_id" noStyle rules={[{ required: true, message: tr('Pick the owner') }]}>
               <PersonSelect initial={ownerDefault?.kind === 'person' ? ownerDefault : null} />
             </Form.Item>
           ) : (
-            <Form.Item name="owner_org_unit_id" noStyle rules={[{ required: true, message: 'Pick the unit' }]}>
+            <Form.Item name="owner_org_unit_id" noStyle rules={[{ required: true, message: tr('Pick the unit') }]}>
               <OrgUnitTreeSelect onChange={(id) => form.setFieldValue('owner_org_unit_id', id)} style={{ flex: 1 }} />
             </Form.Item>
           )}
         </Space.Compact>
       </Form.Item>
 
-      <Form.Item name="parent_id" label="Aligned to" extra="The OKR this one contributes to — its period must contain this one.">
+      <Form.Item name="parent_id" label={tr('Aligned to')} extra={tr('The OKR this one contributes to — its period must contain this one.')}>
         <Select
           allowClear
           showSearch={{ optionFilterProp: 'label' }}
-          placeholder="No parent OKR"
+          placeholder={tr('No parent OKR')}
           options={parentOptions}
           loading={candidates.isPending}
         />
       </Form.Item>
 
-      <Form.Item name="visibility" label="Visibility">
+      <Form.Item name="visibility" label={tr('Visibility')}>
         <Radio.Group>
           <Space orientation="vertical" size={2}>
             {OKR_VISIBILITIES.map((v) => (
@@ -187,7 +188,7 @@ function OkrForm({ target, onClose }: { target: OkrDialogTarget; onClose: () => 
       </Form.Item>
 
       {g && (
-        <Form.Item name="status" label="Status">
+        <Form.Item name="status" label={tr('Status')}>
           <Segmented options={OKR_STATUSES.map((s) => ({ value: s, label: OKR_STATUS_META[s].label }))} />
         </Form.Item>
       )}
@@ -195,26 +196,26 @@ function OkrForm({ target, onClose }: { target: OkrDialogTarget; onClose: () => 
       {!g && (
         <Form.List name="keyResults">
           {(fields, { add, remove }) => (
-            <Form.Item label="Key results" extra="Measurable outcomes: from a start value to a target (decreasing targets work too).">
+            <Form.Item label={tr('Key results')} extra={tr('Measurable outcomes: from a start value to a target (decreasing targets work too).')}>
               {fields.map((f) => (
                 <Space.Compact key={f.key} block style={{ marginBottom: 8 }}>
                   <Form.Item name={[f.name, 'title']} noStyle>
-                    <Input placeholder="Key result" style={{ flex: 1 }} />
+                    <Input placeholder={tr('Key result')} style={{ flex: 1 }} />
                   </Form.Item>
                   <Form.Item name={[f.name, 'start_value']} noStyle>
-                    <InputNumber placeholder="Start" style={{ width: 90 }} />
+                    <InputNumber placeholder={tr('Start')} style={{ width: 90 }} />
                   </Form.Item>
                   <Form.Item name={[f.name, 'target_value']} noStyle>
-                    <InputNumber placeholder="Target" style={{ width: 90 }} />
+                    <InputNumber placeholder={tr('Target')} style={{ width: 90 }} />
                   </Form.Item>
                   <Form.Item name={[f.name, 'unit']} noStyle>
-                    <Input placeholder="Unit" style={{ width: 90 }} />
+                    <Input placeholder={tr('Unit')} style={{ width: 90 }} />
                   </Form.Item>
-                  <Button icon={<DeleteOutlined />} onClick={() => remove(f.name)} aria-label="Remove key result" />
+                  <Button icon={<DeleteOutlined />} onClick={() => remove(f.name)} aria-label={tr('Remove key result')} />
                 </Space.Compact>
               ))}
               <Button type="dashed" icon={<PlusOutlined />} onClick={() => add({ start_value: 0 })} block>
-                Add key result
+                {tr('Add key result')}
               </Button>
             </Form.Item>
           )}
@@ -224,9 +225,9 @@ function OkrForm({ target, onClose }: { target: OkrDialogTarget; onClose: () => 
       {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
       <div className="k-modal-foot">
         <span style={{ flex: 1 }} />
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose}>{tr('Cancel')}</Button>
         <Button type="primary" htmlType="submit" loading={create.isPending || patch.isPending}>
-          {g ? 'Save' : 'Create OKR'}
+          {g ? tr('Save') : tr('Create OKR')}
         </Button>
       </div>
     </Form>

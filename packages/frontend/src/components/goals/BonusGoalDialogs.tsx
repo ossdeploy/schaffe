@@ -9,6 +9,7 @@ import { useOkrsInRange } from '@/api/okrs';
 import { useReports } from '@/api/reporting';
 import { PersonSelect } from '@/components/growth/PersonSelect';
 import { periodFrom, periodLabel, type PeriodRef } from '@/lib/okrs';
+import { tr } from '@/lib/i18n';
 
 /** Edit `goal` (`copies`: the same goal of other employees), or create one with these defaults. */
 export type BonusGoalTarget = { goal: BonusGoal; copies: BonusGoal[] } | { goal?: undefined; period: PeriodRef; personId?: string };
@@ -28,7 +29,7 @@ const periodOf = (t: BonusGoalTarget) => (t.goal ? ([t.goal.period, t.goal.perio
 /** `meeting`: the employee is watching, so nothing about others may appear. */
 export function BonusGoalDialog({ target, meeting = false, onClose }: { target: BonusGoalTarget | null; meeting?: boolean; onClose: () => void }) {
   return (
-    <Modal open={Boolean(target)} onCancel={onClose} footer={null} destroyOnHidden width={560} title={target && `${target.goal ? 'Edit goal' : 'New goal'} · ${periodLabel(...periodOf(target))}`}>
+    <Modal open={Boolean(target)} onCancel={onClose} footer={null} destroyOnHidden width={560} title={target && `${target.goal ? tr('Edit goal') : tr('New goal')} · ${periodLabel(...periodOf(target))}`}>
       {target && <BonusGoalForm target={target} meeting={meeting} onClose={onClose} />}
     </Modal>
   );
@@ -49,7 +50,7 @@ function BonusGoalForm({ target, meeting, onClose }: { target: BonusGoalTarget; 
     const shown = (okrs.data ?? []).filter((o) => !meeting || o.owner_person_id === personId || (o.owner_person_id == null && o.visibility === 'public'));
     const options = new Map(shown.map((o) => [o.id, `${o.key} ${o.title} · ${o.owner_name}`]));
     for (const o of g?.okrs ?? []) options.set(o.id, options.get(o.id) ?? (meeting ? o.key : `${o.key} ${o.title}`));
-    for (const id of g?.okr_ids ?? []) options.set(id, options.get(id) ?? 'Deleted or hidden OKR');
+    for (const id of g?.okr_ids ?? []) options.set(id, options.get(id) ?? tr('Deleted or hidden OKR'));
     return [...options].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
   }, [okrs.data, g, meeting, personId]);
 
@@ -82,10 +83,10 @@ function BonusGoalForm({ target, meeting, onClose }: { target: BonusGoalTarget; 
         const shared_id = crypto.randomUUID();
         await save.mutateAsync({ create: (meeting ? [personId!] : v.person_ids).map((person_id) => ({ ...bodyOf(v), period: period.period, period_start: period.start, person_id, shared_id, forked_from: null })) });
       }
-      message.success(g ? 'Goal saved' : 'Goal created');
+      message.success(g ? tr('Goal saved') : tr('Goal created'));
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save');
+      setError(e instanceof Error ? e.message : tr('Could not save'));
     }
   };
 
@@ -105,41 +106,41 @@ function BonusGoalForm({ target, meeting, onClose }: { target: BonusGoalTarget; 
       }}
     >
       {g?.acknowledged_at && (
-        <Alert type="info" showIcon message={`${g.person_name} has acknowledged this goal. Any change except the achievement must be acknowledged again.`} style={{ marginBottom: 16 }} />
+        <Alert type="info" showIcon message={tr('{person_name} has acknowledged this goal. Any change except the achievement must be acknowledged again.', { person_name: g.person_name })} style={{ marginBottom: 16 }} />
       )}
       {!g && !meeting && (
-        <Form.Item name="person_ids" label="Employees" rules={[{ required: true, message: 'Pick at least one employee' }]}>
+        <Form.Item name="person_ids" label={tr('Employees')} rules={[{ required: true, message: tr('Pick at least one employee') }]}>
           <ReportsSelect />
         </Form.Item>
       )}
-      <Form.Item name="title" label="Title" rules={[{ required: true, whitespace: true, message: 'What should be achieved?' }]}>
+      <Form.Item name="title" label={tr('Title')} rules={[{ required: true, whitespace: true, message: tr('What should be achieved?') }]}>
         <Input maxLength={200} />
       </Form.Item>
-      <Form.Item name="description" label="Description">
-        <Input.TextArea autoSize={{ minRows: 3, maxRows: 10 }} placeholder="What counts as 100 %?" />
+      <Form.Item name="description" label={tr('Description')}>
+        <Input.TextArea autoSize={{ minRows: 3, maxRows: 10 }} placeholder={tr('What counts as 100 %?')} />
       </Form.Item>
-      <Form.Item name="weight" label="Weight" rules={[{ required: true, message: 'Required' }]}>
+      <Form.Item name="weight" label={tr('Weight')} rules={[{ required: true, message: tr('Required') }]}>
         <InputNumber min={1} max={100} suffix="%" style={{ width: 110 }} />
       </Form.Item>
-      <Form.Item name="okr_ids" label="OKRs" hidden={!isOn('okrs')} extra="OKRs this goal refers to (optional).">
-        <Select mode="multiple" showSearch={{ optionFilterProp: 'label' }} options={okrOptions} loading={okrs.isPending} placeholder="Search by key or title" />
+      <Form.Item name="okr_ids" label={tr('OKRs')} hidden={!isOn('okrs')} extra={tr('OKRs this goal refers to (optional).')}>
+        <Select mode="multiple" showSearch={{ optionFilterProp: 'label' }} options={okrOptions} loading={okrs.isPending} placeholder={tr('Search by key or title')} />
       </Form.Item>
       {g && (
-        <Form.Item name="achievement" label="Achievement" extra={`${g.min_percent} to ${g.max_percent} %, the range of this employee. Possible once the weights of all goals in the period add up to 100 %.`}>
+        <Form.Item name="achievement" label={tr('Achievement')} extra={tr('{min_percent} to {max_percent} %, the range of this employee. Possible once the weights of all goals in the period add up to 100 %.', { min_percent: g.min_percent, max_percent: g.max_percent })}>
           <InputNumber min={g.min_percent} max={g.max_percent} suffix="%" style={{ width: 130 }} />
         </Form.Item>
       )}
       {g && askFor && (
         <Form.Item
           name="scope"
-          label="This goal is shared. Change it for"
-          rules={[{ required: true, message: 'Decide who the change is for' }]}
-          extra="Whoever gets the change must acknowledge the goal again."
+          label={tr('This goal is shared. Change it for')}
+          rules={[{ required: true, message: tr('Decide who the change is for') }]}
+          extra={tr('Whoever gets the change must acknowledge the goal again.')}
         >
           <Radio.Group>
             <Space direction="vertical">
-              <Radio value="all">{meeting ? 'Everybody who has it' : `Everybody: ${[g, ...copies].map((c) => c.person_name).join(', ')}`}</Radio>
-              <Radio value="one">Only {g.person_name}, as a changed version of the shared goal</Radio>
+              <Radio value="all">{meeting ? tr('Everybody who has it') : tr('Everybody: {x}', { x: [g, ...copies].map((c) => c.person_name).join(', ') })}</Radio>
+              <Radio value="one">{tr('Only {person_name}, as a changed version of the shared goal', { person_name: g.person_name })}</Radio>
             </Space>
           </Radio.Group>
         </Form.Item>
@@ -147,9 +148,9 @@ function BonusGoalForm({ target, meeting, onClose }: { target: BonusGoalTarget; 
       {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
       <div className="k-modal-foot">
         <span style={{ flex: 1 }} />
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose}>{tr('Cancel')}</Button>
         <Button type="primary" htmlType="submit" loading={save.isPending}>
-          {g ? 'Save' : 'Create goal'}
+          {g ? tr('Save') : tr('Create goal')}
         </Button>
       </div>
     </Form>
@@ -170,14 +171,14 @@ function ReportsSelect({ id, value = [], onChange, exclude = [] }: { id?: string
         mode="multiple"
         showSearch={{ optionFilterProp: 'label' }}
         loading={reports.isPending}
-        placeholder="Your direct reports"
+        placeholder={tr('Your direct reports')}
         options={options}
         value={value}
         onChange={onChange}
         style={{ flex: 1, minWidth: 0 }}
       />
       <Button disabled={options.length === 0} onClick={() => onChange?.(options.map((o) => o.value))}>
-        All
+        {tr('All')}
       </Button>
     </Space.Compact>
   );
@@ -191,7 +192,7 @@ export interface AssignGoalTarget {
 /** Give an existing goal to more employees. */
 export function AssignGoalDialog({ target, onClose }: { target: AssignGoalTarget | null; onClose: () => void }) {
   return (
-    <Modal open={Boolean(target)} onCancel={onClose} footer={null} destroyOnHidden width={480} title="Give this goal to others">
+    <Modal open={Boolean(target)} onCancel={onClose} footer={null} destroyOnHidden width={480} title={tr('Give this goal to others')}>
       {target && <AssignGoalForm target={target} onClose={onClose} />}
     </Modal>
   );
@@ -205,25 +206,25 @@ function AssignGoalForm({ target: { goal, copies }, onClose }: { target: AssignG
     const { title, description, period, period_start, weight, okr_ids, shared_id, forked_from } = goal;
     try {
       await save.mutateAsync({ create: personIds.map((person_id) => ({ person_id, title, description, period, period_start, weight, okr_ids, shared_id, forked_from })) });
-      message.success(`Goal given to ${personIds.length} more`);
+      message.success(tr('Goal given to {count} more', { count: personIds.length }));
       onClose();
     } catch (e) {
-      message.error(e instanceof Error ? e.message : 'Could not save');
+      message.error(e instanceof Error ? e.message : tr('Could not save'));
     }
   };
   return (
     <Form layout="vertical" onFinish={submit}>
       <p>
-        <b>{goal.title}</b> <span className="k-muted">· Weight {goal.weight} %</span>
+        <b>{goal.title}</b> <span className="k-muted">{tr('· Weight {weight} %', { weight: goal.weight })}</span>
       </p>
-      <Form.Item label="Employees" htmlFor="assign-goal" extra="They get the same goal with the same weight. When you edit it later, you can change it for everybody.">
+      <Form.Item label={tr('Employees')} htmlFor="assign-goal" extra={tr('They get the same goal with the same weight. When you edit it later, you can change it for everybody.')}>
         <ReportsSelect id="assign-goal" value={personIds} onChange={setPersonIds} exclude={[goal, ...copies].map((c) => c.person_id)} />
       </Form.Item>
       <div className="k-modal-foot">
         <span style={{ flex: 1 }} />
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose}>{tr('Cancel')}</Button>
         <Button type="primary" htmlType="submit" disabled={personIds.length === 0} loading={save.isPending}>
-          Give goal
+          {tr('Give goal')}
         </Button>
       </div>
     </Form>
@@ -232,7 +233,7 @@ function AssignGoalForm({ target: { goal, copies }, onClose }: { target: AssignG
 
 export function BonusLimitDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Modal open={open} onCancel={onClose} footer={null} destroyOnHidden width={420} title="Achievement range">
+    <Modal open={open} onCancel={onClose} footer={null} destroyOnHidden width={420} title={tr('Achievement range')}>
       <BonusLimitForm onClose={onClose} />
     </Modal>
   );
@@ -249,15 +250,15 @@ function BonusLimitForm({ onClose }: { onClose: () => void }) {
   const submit = async () => {
     try {
       await save.mutateAsync({ person_id: personId!, min_percent: min!, max_percent: max! });
-      message.success('Range saved');
+      message.success(tr('Range saved'));
       onClose();
     } catch (e) {
-      message.error(e instanceof Error ? e.message : 'Could not save');
+      message.error(e instanceof Error ? e.message : tr('Could not save'));
     }
   };
   return (
     <Form layout="vertical" onFinish={submit}>
-      <Form.Item label="Employee" htmlFor="limit-person">
+      <Form.Item label={tr('Employee')} htmlFor="limit-person">
         <PersonSelect
           id="limit-person"
           value={personId}
@@ -268,22 +269,22 @@ function BonusLimitForm({ onClose }: { onClose: () => void }) {
         />
       </Form.Item>
       <Form.Item
-        label="Achievement of a goal"
+        label={tr('Achievement of a goal')}
         htmlFor="limit-min"
         validateStatus={min != null && max != null && min >= max ? 'error' : undefined}
-        help={min != null && max != null && min >= max ? 'The minimum must be below the maximum.' : undefined}
-        extra="0 to 100 % unless set. Achievements already recorded stay as they are."
+        help={min != null && max != null && min >= max ? tr('The minimum must be below the maximum.') : undefined}
+        extra={tr('0 to 100 % unless set. Achievements already recorded stay as they are.')}
       >
         <Space>
-          <InputNumber id="limit-min" aria-label="Minimum" prefix="from" min={0} max={999} suffix="%" value={min} onChange={(v) => setEdited((e) => ({ ...e, min_percent: v }))} disabled={!personId || limit.isPending} style={{ width: 150 }} />
-          <InputNumber aria-label="Maximum" prefix="to" min={1} max={1000} suffix="%" value={max} onChange={(v) => setEdited((e) => ({ ...e, max_percent: v }))} disabled={!personId || limit.isPending} style={{ width: 150 }} />
+          <InputNumber id="limit-min" aria-label={tr('Minimum')} prefix={tr('from')} min={0} max={999} suffix="%" value={min} onChange={(v) => setEdited((e) => ({ ...e, min_percent: v }))} disabled={!personId || limit.isPending} style={{ width: 150 }} />
+          <InputNumber aria-label={tr('Maximum')} prefix={tr('to')} min={1} max={1000} suffix="%" value={max} onChange={(v) => setEdited((e) => ({ ...e, max_percent: v }))} disabled={!personId || limit.isPending} style={{ width: 150 }} />
         </Space>
       </Form.Item>
       <div className="k-modal-foot">
         <span style={{ flex: 1 }} />
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose}>{tr('Cancel')}</Button>
         <Button type="primary" htmlType="submit" disabled={!personId || !valid} loading={save.isPending}>
-          Save
+          {tr('Save')}
         </Button>
       </div>
     </Form>

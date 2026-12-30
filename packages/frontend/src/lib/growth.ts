@@ -10,27 +10,28 @@ import type {
   OrgUnit,
 } from '@schaffe/shared';
 import { isoDate } from './format';
+import { lang, tr } from './i18n.ts';
 
 export const CADENCE_META: Record<GrowthCadence, { label: string; short: string; months: number }> = {
-  monthly: { label: 'Monthly', short: 'Monthly', months: 1 },
-  bimonthly: { label: 'Every 2 months', short: 'Bi-monthly', months: 2 },
-  quarterly: { label: 'Quarterly', short: 'Quarterly', months: 3 },
-  semiannual: { label: 'Every 6 months', short: 'Semi-annual', months: 6 },
-  annual: { label: 'Annual', short: 'Annual', months: 12 },
+  monthly: { label: tr('Monthly'), short: tr('Monthly'), months: 1 },
+  bimonthly: { label: tr('Every 2 months'), short: tr('Bi-monthly'), months: 2 },
+  quarterly: { label: tr('Quarterly'), short: tr('Quarterly'), months: 3 },
+  semiannual: { label: tr('Every 6 months'), short: tr('Semi-annual'), months: 6 },
+  annual: { label: tr('Annual'), short: tr('Annual'), months: 12 },
 };
 export const CADENCE_OPTIONS = (Object.keys(CADENCE_META) as GrowthCadence[]).map((c) => ({ value: c, label: CADENCE_META[c].label }));
 
 export const TALK_STATUS_META: Record<GrowthTalkStatus, { label: string; color: string }> = {
-  scheduled: { label: 'Scheduled', color: 'blue' },
-  completed: { label: 'Completed', color: 'green' },
-  cancelled: { label: 'Cancelled', color: 'default' },
-  missed: { label: 'Missed', color: 'orange' },
+  scheduled: { label: tr('Scheduled'), color: 'blue' },
+  completed: { label: tr('Completed'), color: 'green' },
+  cancelled: { label: tr('Cancelled'), color: 'default' },
+  missed: { label: tr('Missed'), color: 'orange' },
 };
 
 export const ITEM_STATUS_META: Record<GrowthActionItemStatus, { label: string; color: string }> = {
-  open: { label: 'Open', color: 'blue' },
-  done: { label: 'Done', color: 'green' },
-  dropped: { label: 'Dropped', color: 'default' },
+  open: { label: tr('Open'), color: 'blue' },
+  done: { label: tr('Done'), color: 'green' },
+  dropped: { label: tr('Dropped'), color: 'default' },
 };
 
 /** Chart colours for talk outcomes per theme (validated for CVD separation; cancelled is deliberately neutral). */
@@ -40,9 +41,9 @@ export const GROWTH_CHART = {
 };
 
 export const FIELD_LABEL: Record<GrowthTalkTextField, string> = {
-  person_prep: 'prep',
-  host_prep: 'prep',
-  shared_notes: 'Shared notes',
+  person_prep: tr('prep'),
+  host_prep: tr('prep'),
+  shared_notes: tr('Shared notes'),
 };
 
 export const SECTION_OWNER_FIELD: Record<GrowthSectionOwner, GrowthTalkTextField> = {
@@ -68,7 +69,7 @@ export const canEditItem = (relation: GrowthTalkRelation, ownerId: string, me: s
   relation === 'host' || (relation === 'person' && ownerId === me);
 
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
-export const possessive = (name: string) => (/s$/i.test(name) ? `${name}’` : `${name}’s`);
+export const possessive = (name: string) => (/s$/i.test(name) ? `${name}’` : lang === 'de' ? `${name}s` : `${name}’s`);
 
 /** Days from today (local) to a timestamp's local date; negative = past. */
 export function dayDiff(ts: string): number {
@@ -86,16 +87,16 @@ export const fmtTime = (ts: string) => {
 /** "today 15:00", "tomorrow 10:00", "in 5 days", "12 days ago" */
 export function relativeTalk(ts: string): string {
   const n = dayDiff(ts);
-  if (n === 0) return `today ${fmtTime(ts)}`;
-  if (n === 1) return `tomorrow ${fmtTime(ts)}`;
-  if (n === -1) return 'yesterday';
-  return n > 0 ? `in ${n} days` : `${-n} days ago`;
+  if (n === 0) return tr('today {ts}', { ts: fmtTime(ts) });
+  if (n === 1) return tr('tomorrow {ts}', { ts: fmtTime(ts) });
+  if (n === -1) return tr('yesterday');
+  return n > 0 ? tr('in {n} days', { n }) : tr('{x} days ago', { x: -n });
 }
 
 /** Viewer's time zone abbreviation, e.g. "CET". */
 export function tzLabel(): string {
   try {
-    const part = new Intl.DateTimeFormat('en-GB', { timeZoneName: 'short' }).formatToParts(new Date()).find((p) => p.type === 'timeZoneName');
+    const part = new Intl.DateTimeFormat(lang === 'de' ? 'de' : 'en-GB', { timeZoneName: 'short' }).formatToParts(new Date()).find((p) => p.type === 'timeZoneName');
     return part?.value ?? '';
   } catch {
     return '';

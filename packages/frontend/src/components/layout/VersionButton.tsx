@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Markdown } from '@/components/ui/Markdown';
 import { CardSkeleton, QueryError } from '@/components/ui/states';
 import { version } from '../../../package.json';
+import { tr } from '@/lib/i18n';
 
 /** The version of the app; a click shows what changed. */
 export function VersionButton() {
@@ -17,10 +18,10 @@ export function VersionButton() {
   });
   return (
     <>
-      <button type="button" className="k-version" onClick={() => setOpen(true)} aria-label={`Version ${version}, show what changed`}>
+      <button type="button" className="k-version" onClick={() => setOpen(true)} aria-label={tr('Version {version}, show what changed', { version })}>
         v{version}
       </button>
-      <Modal title="What changed" open={open} onCancel={() => setOpen(false)} footer={null} styles={{ body: { maxHeight: '65vh', overflowY: 'auto' } }}>
+      <Modal title={tr('What changed')} open={open} onCancel={() => setOpen(false)} footer={null} styles={{ body: { maxHeight: '65vh', overflowY: 'auto' } }}>
         {log.isError ? <QueryError error={log.error} onRetry={() => void log.refetch()} compact /> : log.data ? <Markdown>{log.data}</Markdown> : <CardSkeleton rows={6} />}
       </Modal>
     </>

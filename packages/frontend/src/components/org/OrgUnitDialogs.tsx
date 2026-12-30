@@ -8,6 +8,7 @@ import { useAddOrgUnit, useRemoveOrgUnit } from '@/api/orgUnits';
 import { KIND_META } from '@/lib/colors';
 import { fmtDate, isoDate } from '@/lib/format';
 import { OrgUnitTreeSelect } from './OrgUnitTreeSelect';
+import { tr } from '@/lib/i18n';
 
 interface AddValues {
   name: string;
@@ -28,39 +29,39 @@ export function AddOrgUnitDialog({ open, onClose }: { open: boolean; onClose: ()
       { ...v, valid_from: v.valid_from.format('YYYY-MM-DD') },
       {
         onSuccess: () => {
-          void message.success(v.valid_from.isAfter(dayjs(), 'day') ? `${v.name} is planned from ${fmtDate(v.valid_from.format('YYYY-MM-DD'))}` : `${v.name} added`);
+          void message.success(v.valid_from.isAfter(dayjs(), 'day') ? tr('{name} is planned from {x}', { name: v.name, x: fmtDate(v.valid_from.format('YYYY-MM-DD')) }) : tr('{name} added', { name: v.name }));
           onClose();
         },
-        onError: (e) => void message.error(e instanceof ApiError && e.status === 409 ? `The code ${v.code} is already in use` : e.message),
+        onError: (e) => void message.error(e instanceof ApiError && e.status === 409 ? tr('The code {code} is already in use', { code: v.code }) : e.message),
       },
     );
   return (
-    <Modal open={open} title="New org unit" okText="Add" onCancel={onClose} onOk={form.submit} okButtonProps={{ loading: add.isPending }} destroyOnHidden>
+    <Modal open={open} title={tr('New org unit')} okText={tr('Add')} onCancel={onClose} onOk={form.submit} okButtonProps={{ loading: add.isPending }} destroyOnHidden>
       <Form form={form} layout="vertical" requiredMark="optional" preserve={false} onFinish={save} initialValues={{ kind: 'team', valid_from: dayjs() }}>
-        <Form.Item name="name" label="Name" rules={[{ required: true, whitespace: true, message: 'Enter a name' }]}>
+        <Form.Item name="name" label={tr('Name')} rules={[{ required: true, whitespace: true, message: tr('Enter a name') }]}>
           <Input maxLength={200} />
         </Form.Item>
-        <Form.Item name="kind" label="Kind" rules={[{ required: true }]}>
+        <Form.Item name="kind" label={tr('Kind')} rules={[{ required: true }]}>
           <Select options={ORG_UNIT_KINDS.map((k) => ({ value: k, label: KIND_META[k].label }))} />
         </Form.Item>
-        <Form.Item name="parent_id" label="Belongs to" extra="Leave empty for a top-level unit.">
+        <Form.Item name="parent_id" label={tr('Belongs to')} extra={tr('Leave empty for a top-level unit.')}>
           <OrgUnitTreeSelect />
         </Form.Item>
         <Form.Item
           name="code"
-          label="Code"
+          label={tr('Code')}
           normalize={(v: string) => v.toUpperCase()}
-          rules={[{ required: true, pattern: /^[A-Z0-9][A-Z0-9-]*$/, message: 'Letters, digits and hyphens, e.g. ENG-WEB' }]}
+          rules={[{ required: true, pattern: /^[A-Z0-9][A-Z0-9-]*$/, message: tr('Letters, digits and hyphens, e.g. ENG-WEB') }]}
         >
           <Input maxLength={50} />
         </Form.Item>
-        <Form.Item name="valid_from" label="Exists from" rules={[{ required: true, message: 'Pick a day' }]} extra="Until then, only HR sees the unit.">
+        <Form.Item name="valid_from" label={tr('Exists from')} rules={[{ required: true, message: tr('Pick a day') }]} extra={tr('Until then, only HR sees the unit.')}>
           <DatePicker allowClear={false} minDate={dayjs()} />
         </Form.Item>
-        <Form.Item name="purpose" label="Purpose">
-          <Input.TextArea autoSize={{ minRows: 2, maxRows: 8 }} placeholder="Why does the unit exist? What is it responsible for?" />
+        <Form.Item name="purpose" label={tr('Purpose')}>
+          <Input.TextArea autoSize={{ minRows: 2, maxRows: 8 }} placeholder={tr('Why does the unit exist? What is it responsible for?')} />
         </Form.Item>
-        <Form.Item name="cost_center" label="Cost center">
+        <Form.Item name="cost_center" label={tr('Cost center')}>
           <Input />
         </Form.Item>
       </Form>
@@ -79,20 +80,20 @@ export function RemoveOrgUnitDialog({ unit, onClose, onRemoved }: { unit: OrgUni
       {
         onSuccess: (lastDay) => {
           const planned = lastDay !== null && lastDay >= isoDate();
-          void message.success(planned ? `${unit.name} ends after ${fmtDate(lastDay)}` : `${unit.name} removed`);
+          void message.success(planned ? tr('{name} ends after {lastDay}', { name: unit.name, lastDay: fmtDate(lastDay) }) : tr('{name} removed', { name: unit.name }));
           onClose();
           if (!planned) onRemoved?.();
         },
       },
     );
   return (
-    <Modal open title={`Remove ${unit.name}?`} okText="Remove" okButtonProps={{ danger: true, loading: remove.isPending }} onOk={save} onCancel={onClose}>
+    <Modal open title={tr('Remove {name}?', { name: unit.name })} okText={tr('Remove')} okButtonProps={{ danger: true, loading: remove.isPending }} onOk={save} onCancel={onClose}>
       <Form layout="vertical">
-        <Form.Item label="Gone from" htmlFor="remove-unit-on">
+        <Form.Item label={tr('Gone from')} htmlFor="remove-unit-on">
           <DatePicker id="remove-unit-on" allowClear={false} minDate={dayjs()} value={on} onChange={(d) => d && setOn(d)} />
         </Form.Item>
       </Form>
-      <p className="k-muted">Past members, OKRs and trainings of the unit are kept. Its sub-units, members and positions to fill must be moved first.</p>
+      <p className="k-muted">{tr('Past members, OKRs and trainings of the unit are kept. Its sub-units, members and positions to fill must be moved first.')}</p>
       {remove.error && <Alert type="error" showIcon title={remove.error.message} />}
     </Modal>
   );

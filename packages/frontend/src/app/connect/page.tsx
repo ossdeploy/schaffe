@@ -4,6 +4,7 @@ import { useAuthRequest, useDecideAuthRequest } from '@/api/tokens';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { CardSkeleton } from '@/components/ui/states';
 import { useUrlParams } from '@/lib/url-state';
+import { tr } from '@/lib/i18n';
 
 /** Allows the command line or an AI assistant to use Schaffe in the name of the person who is signed in. */
 export default function ConnectPage() {
@@ -17,16 +18,16 @@ export default function ConnectPage() {
 
   return (
     <div className="k-page">
-      <PageHeader title="Connect a program" />
+      <PageHeader title={tr('Connect a program')} />
       {!code || request.isError ? (
         <Card className="k-card">
           {request.isError && <Alert type="warning" showIcon title={request.error.message} style={{ marginBottom: 16 }} />}
           <Form layout="inline" onFinish={({ code: typed }: { code: string }) => setParams({ code: typed.trim().toUpperCase() })}>
-            <Form.Item name="code" label="Code" rules={[{ required: true }]}>
-              <Input placeholder="BCDF-GHJK" autoFocus />
+            <Form.Item name="code" label={tr('Code')} rules={[{ required: true }]}>
+              <Input placeholder={tr('BCDF-GHJK')} autoFocus />
             </Form.Item>
             <Button type="primary" htmlType="submit">
-              Continue
+              {tr('Continue')}
             </Button>
           </Form>
         </Card>
@@ -36,33 +37,32 @@ export default function ConnectPage() {
         <Alert
           type={decide.variables ? 'success' : 'info'}
           showIcon
-          title={decide.variables ? 'Connected' : 'Denied'}
-          description={r.kind === 'cli' ? 'Go back to the command line. You can close this page.' : 'You are taken back to the program.'}
+          title={decide.variables ? tr('Connected') : tr('Denied')}
+          description={r.kind === 'cli' ? tr('Go back to the command line. You can close this page.') : tr('You are taken back to the program.')}
         />
       ) : (
         <Card className="k-card">
-          <h3 style={{ marginTop: 0 }}>Allow “{r.name}” to use Schaffe as {me?.name ?? me?.email}?</h3>
+          <h3 style={{ marginTop: 0 }}>{tr('Allow “{name}” to use Schaffe as', { name: r.name })}{' '}{me?.name ?? me?.email}?</h3>
           <p>
-            {r.kind === 'mcp' ? 'It may read everything you may see in Schaffe, for 90 days.' : 'It may see and change everything you may see and change in Schaffe, for 90 days.'} You can revoke
-            this at any time under “Access tokens”.
+            {tr('{what} You can revoke this at any time under “Access tokens”.', { what: r.kind === 'mcp' ? tr('It may read everything you may see in Schaffe, for 90 days.') : tr('It may see and change everything you may see and change in Schaffe, for 90 days.') })}
           </p>
           {r.kind === 'cli' && (
             <p>
-              Only continue if you have just started this sign-in yourself, and your command line shows the code <b className="k-tabular">{code}</b>.
+              {tr('Only continue if you have just started this sign-in yourself, and your command line shows the code')}{' '}<b className="k-tabular">{code}</b>.
             </p>
           )}
           {r.goesTo && (
             <p>
-              Only continue if you have just started this in the program yourself. The access goes to <b>{r.goesTo}</b>.
+              {tr('Only continue if you have just started this in the program yourself. The access goes to')}{' '}<b>{r.goesTo}</b>.
             </p>
           )}
           {decide.isError && <Alert type="error" showIcon title={decide.error.message} style={{ marginBottom: 16 }} />}
           <Space>
             <Button type="primary" loading={decide.isPending} onClick={() => answer(true)}>
-              Allow
+              {tr('Allow')}
             </Button>
             <Button disabled={decide.isPending} onClick={() => answer(false)}>
-              Deny
+              {tr('Deny')}
             </Button>
           </Space>
         </Card>

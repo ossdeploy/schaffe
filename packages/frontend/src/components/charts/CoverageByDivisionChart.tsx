@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { usePalette, useThemeMode } from '@/components/providers/theme-context';
 import { GROWTH_CHART } from '@/lib/growth';
 import { EChart, type EChartClickParams, type EChartsCoreOption } from './EChart';
+import { tr } from '@/lib/i18n';
 
 export interface DivisionCoverage {
   id: string | null;
@@ -59,7 +60,7 @@ export function CoverageByDivisionChart({ data, onSelect }: { data: DivisionCove
           const lines = params
             .map((s) => `<div style="display:flex;justify-content:space-between;gap:24px">${s.marker}<span style="flex:1">${s.seriesName}</span><b>${s.value}</b></div>`)
             .join('');
-          return `<div style="font-weight:600;margin-bottom:4px">${d.name} · ${pct(d)} % covered</div>${lines}`;
+          return `<div style="font-weight:600;margin-bottom:4px">${d.name} · ${tr('{x} % covered', { x: pct(d) })}</div>${lines}`;
         },
       },
       xAxis: { type: 'value', axisLabel: { color: p.chartAxis, fontSize: 11 }, splitLine: { lineStyle: { color: p.chartGrid } } },
@@ -70,14 +71,14 @@ export function CoverageByDivisionChart({ data, onSelect }: { data: DivisionCove
         axisTick: { show: false },
         axisLabel: { color: p.textSecondary, fontSize: 12, width: 150, overflow: 'truncate' },
       },
-      series: [bar('On track', 'onTrack', c.completed, false), bar('Overdue', 'overdue', c.overdue, false), bar('No series', 'noSeries', c.none, true)],
+      series: [bar(tr('On track'), 'onTrack', c.completed, false), bar(tr('Overdue'), 'overdue', c.overdue, false), bar(tr('No series'), 'noSeries', c.none, true)],
     };
   }, [rows, p, c, mode]);
   return (
     <EChart
       option={option}
       height={Math.max(180, rows.length * 30 + 50)}
-      ariaLabel="Growth talk coverage by division"
+      ariaLabel={tr('Growth talk coverage by division')}
       onClick={(e: EChartClickParams) => e.dataIndex != null && onSelect?.(rows[e.dataIndex]?.id ?? null)}
     />
   );

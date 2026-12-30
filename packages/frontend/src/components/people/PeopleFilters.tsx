@@ -9,6 +9,7 @@ import { KIND_META, WORKER_TYPE_META } from '@/lib/colors';
 import { buildPrimaryTree, hasEnded, type OrgTreeNode } from '@/lib/org-tree';
 import { splitList, type PeopleSearch } from '@/lib/search-params';
 import { useDebounced } from '@/lib/useDebounced';
+import { tr } from '@/lib/i18n';
 
 interface Props {
   search: PeopleSearch;
@@ -20,12 +21,12 @@ interface Props {
 }
 
 const STATUS_OPTIONS = [
-  { value: 'current', label: 'Current (excl. alumni)' },
-  { value: 'active', label: 'Active' },
-  { value: 'preboarding', label: 'Preboarding' },
-  { value: 'leaving', label: 'Leaving' },
-  { value: 'left', label: 'Alumni (left)' },
-  { value: 'all', label: 'Everyone' },
+  { value: 'current', label: tr('Current (excl. alumni)') },
+  { value: 'active', label: tr('Active') },
+  { value: 'preboarding', label: tr('Preboarding') },
+  { value: 'leaving', label: tr('Leaving') },
+  { value: 'left', label: tr('Alumni (left)') },
+  { value: 'all', label: tr('Everyone') },
 ];
 
 interface TreeOption {
@@ -73,11 +74,11 @@ export function PeopleFilters({ search, onChange, onReset, onExport, exporting, 
       <Input
         allowClear
         prefix={<SearchOutlined className="k-muted" />}
-        placeholder="Name, e-mail, title, employee no.…"
+        placeholder={tr('Name, e-mail, title, employee no.…')}
         value={q}
         onChange={(e) => setQ(e.target.value)}
         className="k-filter-q"
-        aria-label="Search people"
+        aria-label={tr('Search people')}
       />
       <Select
         value={search.status ?? 'current'}
@@ -85,23 +86,23 @@ export function PeopleFilters({ search, onChange, onReset, onExport, exporting, 
         options={STATUS_OPTIONS}
         className="k-filter-status"
         popupMatchSelectWidth={false}
-        aria-label="Status"
+        aria-label={tr('Status')}
       />
       <Select
         mode="multiple"
         allowClear
-        placeholder="Worker type"
+        placeholder={tr('Worker type')}
         value={splitList(search.type)}
         onChange={(v: string[]) => onChange({ type: v.length ? v.join(',') : undefined })}
         options={WORKER_TYPES.map((t) => ({ value: t, label: WORKER_TYPE_META[t].label }))}
         maxTagCount="responsive"
         className="k-filter-type"
-        aria-label="Worker type"
+        aria-label={tr('Worker type')}
       />
       <TreeSelect
         allowClear
         showSearch={{ filterTreeNode: (input, node) => String((node as unknown as TreeOption).search).includes(input.toLowerCase()) }}
-        placeholder="Org unit"
+        placeholder={tr('Org unit')}
         value={search.unit}
         onChange={(v?: string) => onChange({ unit: v || undefined, sub: undefined })}
         treeData={treeData}
@@ -110,19 +111,19 @@ export function PeopleFilters({ search, onChange, onReset, onExport, exporting, 
         loading={units.isPending}
         className="k-filter-unit"
         popupMatchSelectWidth={360}
-        aria-label="Org unit"
+        aria-label={tr('Org unit')}
       />
       {search.unit && (
-        <Tooltip title="Include people of all sub-units (via org_unit_descendants)">
+        <Tooltip title={tr('Include people of all sub-units (via org_unit_descendants)')}>
           <Checkbox checked={search.sub !== 0} onChange={(e) => onChange({ sub: e.target.checked ? undefined : 0 })}>
-            incl. sub-units
+            {tr('incl. sub-units')}
           </Checkbox>
         </Tooltip>
       )}
       <Select
         mode="multiple"
         allowClear
-        placeholder="Location"
+        placeholder={tr('Location')}
         value={splitList(search.loc)}
         onChange={(v: string[]) => onChange({ loc: v.length ? v.join(',') : undefined })}
         options={(locations.data ?? []).map((l) => ({ value: l.location, label: `${l.location}`, count: l.count }))}
@@ -134,18 +135,18 @@ export function PeopleFilters({ search, onChange, onReset, onExport, exporting, 
         )}
         maxTagCount="responsive"
         className="k-filter-loc"
-        aria-label="Location"
+        aria-label={tr('Location')}
       />
       {active && (
         <Button type="text" icon={<ClearOutlined />} onClick={onReset}>
-          Reset
+          {tr('Reset')}
         </Button>
       )}
       <div className="k-filterbar-right">
         <span className="k-muted">{summary}</span>
-        <Tooltip title="Export the current filter as CSV">
+        <Tooltip title={tr('Export the current filter as CSV')}>
           <Button icon={<DownloadOutlined />} onClick={onExport} loading={exporting}>
-            CSV
+            {tr('CSV')}
           </Button>
         </Tooltip>
       </div>

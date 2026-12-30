@@ -16,21 +16,22 @@ import { EmptyState, NotFound, QueryError } from '@/components/ui/states';
 import { downloadText, toCsv } from '@/lib/csv';
 import { validatePointInTimeSearch, type PointInTimeSearch } from '@/lib/search-params';
 import { pointInTimeRoute } from '@/router';
+import { tr } from '@/lib/i18n';
 
 dayjs.extend(utc);
 const ISO = 'YYYY-MM-DDTHH:mm:ss[Z]';
 const COLUMNS: Array<{ key: keyof DirectoryAsOfRow; title: string }> = [
-  { key: 'employee_number', title: 'Employee number' },
-  { key: 'display_name', title: 'Name' },
-  { key: 'job_title', title: 'Job title' },
-  { key: 'worker_type', title: 'Worker type' },
-  { key: 'org_unit_name', title: 'Unit' },
-  { key: 'department_name', title: 'Department' },
-  { key: 'division_name', title: 'Division' },
-  { key: 'membership_role', title: 'Role' },
-  { key: 'is_primary', title: 'Primary' },
-  { key: 'allocation_percent', title: 'Allocation %' },
-  { key: 'manager_name', title: 'Manager' },
+  { key: 'employee_number', title: tr('Employee number') },
+  { key: 'display_name', title: tr('Name') },
+  { key: 'job_title', title: tr('Job title') },
+  { key: 'worker_type', title: tr('Worker type') },
+  { key: 'org_unit_name', title: tr('Unit') },
+  { key: 'department_name', title: tr('Department') },
+  { key: 'division_name', title: tr('Division') },
+  { key: 'membership_role', title: tr('Role') },
+  { key: 'is_primary', title: tr('Primary') },
+  { key: 'allocation_percent', title: tr('Allocation %') },
+  { key: 'manager_name', title: tr('Manager') },
 ];
 
 /** HR: who worked where at an exact instant, rebuilt from the change log (`api.directory_as_of`). */
@@ -61,15 +62,15 @@ export default function PointInTimePage() {
   return (
     <div className="k-page">
       <PageHeader
-        title="Point in time"
-        subtitle="Who worked where at an exact moment, as recorded then. Corrections made later are not included."
+        title={tr('Point in time')}
+        subtitle={tr('Who worked where at an exact moment, as recorded then. Corrections made later are not included.')}
         extra={
           <Button
             icon={<DownloadOutlined />}
             disabled={!rows.length || state.isPlaceholderData}
             onClick={() => downloadText(`schaffe-directory-${at.replace(/:/g, '')}.csv`, toCsv(rows as unknown as Record<string, unknown>[], COLUMNS))}
           >
-            Export CSV
+            {tr('Export CSV')}
           </Button>
         }
       />
@@ -82,19 +83,19 @@ export default function PointInTimePage() {
             format={ISO}
             maxDate={dayjs.utc()}
             onChange={(d) => d && update({ at: d.format(ISO) })}
-            aria-label="Point in time (UTC)"
+            aria-label={tr('Point in time (UTC)')}
             style={{ width: 230 }}
           />
           <Input
             allowClear
             prefix={<SearchOutlined className="k-muted" />}
-            placeholder="Name, unit, department, manager…"
-            aria-label="Filter"
+            placeholder={tr('Name, unit, department, manager…')}
+            aria-label={tr('Filter')}
             value={search.q ?? ''}
             onChange={(e) => update({ q: e.target.value || undefined })}
             style={{ width: 280 }}
           />
-          <div className="k-filterbar-right k-muted">{state.data && `${new Set(rows.map((r) => r.person_id)).size} people`}</div>
+          <div className="k-filterbar-right k-muted">{state.data && tr('{size} people', { size: new Set(rows.map((r) => r.person_id)).size })}</div>
         </div>
         {state.error ? (
           <QueryError error={state.error} onRetry={() => void state.refetch()} />
@@ -106,27 +107,27 @@ export default function PointInTimePage() {
             loading={state.isFetching}
             pagination={{ pageSize: 25 }}
             scroll={{ x: 1000 }}
-            locale={{ emptyText: state.isPending ? ' ' : <EmptyState title="Nobody was recorded at this moment" /> }}
+            locale={{ emptyText: state.isPending ? ' ' : <EmptyState title={tr('Nobody was recorded at this moment')} /> }}
             columns={[
-              { title: 'Name', key: 'name', render: (_, r) => <PersonLink id={r.person_id} style={{ fontWeight: 550 }}>{r.display_name}</PersonLink> },
-              { title: 'Job title', key: 'title', render: (_, r) => r.job_title ?? '—' },
+              { title: tr('Name'), key: 'name', render: (_, r) => <PersonLink id={r.person_id} style={{ fontWeight: 550 }}>{r.display_name}</PersonLink> },
+              { title: tr('Job title'), key: 'title', render: (_, r) => r.job_title ?? '—' },
               {
-                title: 'Unit',
+                title: tr('Unit'),
                 key: 'unit',
                 render: (_, r) =>
                   r.org_unit_id ? (
                     <span className="k-inline-gap">
                       <OrgUnitLink id={r.org_unit_id}>{r.org_unit_name}</OrgUnitLink>
                       {r.membership_role !== 'member' && <Tag variant="filled">{r.membership_role}</Tag>}
-                      {!r.is_primary && <Tag variant="filled">Secondary</Tag>}
+                      {!r.is_primary && <Tag variant="filled">{tr('Secondary')}</Tag>}
                     </span>
                   ) : (
                     '—'
                   ),
               },
-              { title: 'Department', key: 'department', render: (_, r) => r.department_name ?? '—' },
-              { title: 'Division', key: 'division', render: (_, r) => r.division_name ?? '—' },
-              { title: 'Manager', key: 'manager', render: (_, r) => (r.manager_id ? <PersonLink id={r.manager_id}>{r.manager_name}</PersonLink> : '—') },
+              { title: tr('Department'), key: 'department', render: (_, r) => r.department_name ?? '—' },
+              { title: tr('Division'), key: 'division', render: (_, r) => r.division_name ?? '—' },
+              { title: tr('Manager'), key: 'manager', render: (_, r) => (r.manager_id ? <PersonLink id={r.manager_id}>{r.manager_name}</PersonLink> : '—') },
             ]}
           />
         )}

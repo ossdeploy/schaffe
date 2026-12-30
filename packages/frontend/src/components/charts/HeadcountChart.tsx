@@ -4,6 +4,7 @@ import { usePalette } from '@/components/providers/theme-context';
 import { CHART } from '@/lib/colors';
 import { fmtMonth, fmtNumber } from '@/lib/format';
 import { EChart, type EChartsCoreOption } from './EChart';
+import { tr } from '@/lib/i18n';
 
 interface TooltipParam {
   seriesName: string;
@@ -67,7 +68,7 @@ export function HeadcountChart({ data, height = 260 }: { data: HeadcountPoint[];
           const rows = params
             .map((s) => `<div style="display:flex;justify-content:space-between;gap:24px">${s.marker}<span style="flex:1">${s.seriesName}</span><b>${fmtNumber(Math.abs(s.value))}</b></div>`)
             .join('');
-          return `<div style="font-weight:600;margin-bottom:4px">${d?.month.slice(0, 7) ?? first.axisValue} · ${fmtNumber(d?.headcount)} people</div>${rows}`;
+          return `<div style="font-weight:600;margin-bottom:4px">${d?.month.slice(0, 7) ?? first.axisValue} · ${tr('{count} people', { count: fmtNumber(d?.headcount) })}</div>${rows}`;
         },
       },
       xAxis: [
@@ -87,10 +88,10 @@ export function HeadcountChart({ data, height = 260 }: { data: HeadcountPoint[];
         },
       ],
       series: [
-        area('Employees', 'employees', CHART.employees),
-        area('Contractors', 'contractors', CHART.contractors),
+        area(tr('Employees'), 'employees', CHART.employees),
+        area(tr('Contractors'), 'contractors', CHART.contractors),
         {
-          name: 'Joiners',
+          name: tr('Joiners'),
           type: 'bar',
           xAxisIndex: 1,
           yAxisIndex: 1,
@@ -101,7 +102,7 @@ export function HeadcountChart({ data, height = 260 }: { data: HeadcountPoint[];
           z: 3,
         },
         {
-          name: 'Leavers',
+          name: tr('Leavers'),
           type: 'bar',
           xAxisIndex: 1,
           yAxisIndex: 1,
@@ -114,5 +115,5 @@ export function HeadcountChart({ data, height = 260 }: { data: HeadcountPoint[];
       ],
     };
   }, [data, p]);
-  return <EChart option={option} height={height} ariaLabel="Headcount timeline" />;
+  return <EChart option={option} height={height} ariaLabel={tr('Headcount timeline')} />;
 }

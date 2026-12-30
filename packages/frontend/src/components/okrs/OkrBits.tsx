@@ -4,6 +4,7 @@ import type { Okr, OkrStatus, OkrVisibility, OkrConfidence } from '@schaffe/shar
 import { OrgUnitLink, PersonLink } from '@/components/ui/links';
 import { PersonAvatar } from '@/components/ui/PersonAvatar';
 import { CONFIDENCE_META, OKR_STATUS_META, VISIBILITY_META } from '@/lib/okrs';
+import { tr } from '@/lib/i18n';
 
 const tagStyle = { marginInlineEnd: 0 };
 
@@ -17,7 +18,7 @@ export function OkrStatusTag({ status }: { status: OkrStatus }) {
 }
 
 export function ConfidenceTag({ confidence }: { confidence: OkrConfidence | null }) {
-  if (!confidence) return <span className="k-muted">Not rated</span>;
+  if (!confidence) return <span className="k-muted">{tr('Not rated')}</span>;
   const meta = CONFIDENCE_META[confidence];
   return (
     <Tag color={meta.color} style={tagStyle}>
@@ -56,7 +57,7 @@ export function VisibilityTag({ visibility }: { visibility: OkrVisibility }) {
 
 /** progress 0..1 (null = no key results) */
 export function OkrProgress({ progress, status, width = 140 }: { progress: number | null; status?: OkrStatus; width?: number }) {
-  if (progress == null) return <span className="k-muted">No key results</span>;
+  if (progress == null) return <span className="k-muted">{tr('No key results')}</span>;
   const pct = Math.round(progress * 100);
   const color = status === 'achieved' ? 'var(--k-success, #16a34a)' : status === 'missed' ? '#ea580c' : status === 'cancelled' ? '#a3a3a3' : undefined;
   return (

@@ -9,6 +9,7 @@ import { growthTalksRoute } from '@/router';
 import { MyTalksTab } from './MyTalksTab';
 import { OrgTab } from './OrgTab';
 import { TeamTab } from './TeamTab';
+import { tr } from '@/lib/i18n';
 
 export default function GrowthTalksPage() {
   const search = growthTalksRoute.useSearch();
@@ -32,16 +33,16 @@ export default function GrowthTalksPage() {
   const tab: GrowthTab = hidden ? fallback : requested;
 
   const items = [
-    ...(hideMy ? [] : [{ key: 'my', label: 'My talks' }]),
-    ...(hasTeam || (requested === 'team' && coverage.isPending) ? [{ key: 'team', label: `My team${hasTeam ? ` · ${teamRows.filter((r) => r.depth === 1).length}` : ''}` }] : []),
-    ...(isHr ? [{ key: 'org', label: 'Organisation' }] : []),
+    ...(hideMy ? [] : [{ key: 'my', label: tr('My talks') }]),
+    ...(hasTeam || (requested === 'team' && coverage.isPending) ? [{ key: 'team', label: tr('My team{what}', { what: hasTeam ? ` · ${teamRows.filter((r) => r.depth === 1).length}` : '' }) }] : []),
+    ...(isHr ? [{ key: 'org', label: tr('Organisation') }] : []),
   ];
 
   return (
     <div className="k-page">
       <PageHeader
-        title="Growth talks"
-        subtitle="Recurring development conversations — prepared by both sides, documented together, private where it matters."
+        title={tr('Growth talks')}
+        subtitle={tr('Recurring development conversations — prepared by both sides, documented together, private where it matters.')}
       />
       <Tabs
         activeKey={tab}

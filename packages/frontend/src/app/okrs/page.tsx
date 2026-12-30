@@ -15,6 +15,7 @@ import { EmptyState, QueryError } from '@/components/ui/states';
 import { currentPeriod, parsePeriodKey, periodLabel, withAligned, type PeriodRef } from '@/lib/okrs';
 import { validateOkrsSearch, type OkrsSearch } from '@/lib/search-params';
 import { okrsRoute } from '@/router';
+import { tr } from '@/lib/i18n';
 
 type Owner = 'all' | NonNullable<OkrsSearch['owner']>;
 
@@ -61,31 +62,31 @@ export default function OkrsPage() {
   const error = okrs.error ?? units.error;
   const newButton = (
     <Button type="primary" icon={<PlusOutlined />} onClick={() => setDialog({ period })}>
-      New OKR
+      {tr('New OKR')}
     </Button>
   );
 
   return (
     <div className="k-page">
-      <PageHeader title="OKRs" subtitle="Objectives with measurable key results — aligned from the company down to each person" extra={newButton} />
+      <PageHeader title={tr('OKRs')} subtitle={tr('Objectives with measurable key results — aligned from the company down to each person')} extra={newButton} />
       <div className="k-filterbar k-goal-bar">
-        <OrgUnitTreeSelect value={unitId} onChange={(unit) => update({ unit })} placeholder="All org units" style={{ width: 240 }} />
+        <OrgUnitTreeSelect value={unitId} onChange={(unit) => update({ unit })} placeholder={tr('All org units')} style={{ width: 240 }} />
         <Segmented<Owner>
           value={owner}
           onChange={(v) => update({ owner: v === 'all' ? undefined : v })}
           options={[
-            { value: 'all', label: 'All owners' },
-            { value: 'me', label: 'Owned by me' },
-            { value: 'below', label: 'Owned by me or below me' },
+            { value: 'all', label: tr('All owners') },
+            { value: 'me', label: tr('Owned by me') },
+            { value: 'below', label: tr('Owned by me or below me') },
           ]}
         />
         <PeriodPicker period={period} onChange={setPeriod} />
       </div>
 
       <div className="k-kpis">
-        <KpiTile label="OKRs" value={rows.length} icon={<AimOutlined />} accent="#4f46e5" loading={loading} hint={periodLabel(period.period, period.start)} />
-        <KpiTile label="Average progress" value={kpi.progress} suffix="%" icon={<RiseOutlined />} accent="#16a34a" loading={loading} hint="of OKRs with key results" />
-        <KpiTile label="On track" value={kpi.onTrack} suffix="%" icon={<CheckCircleOutlined />} accent="#0891b2" loading={loading} hint={`of ${kpi.rated} rated OKRs`} />
+        <KpiTile label={tr('OKRs')} value={rows.length} icon={<AimOutlined />} accent="#4f46e5" loading={loading} hint={periodLabel(period.period, period.start)} />
+        <KpiTile label={tr('Average progress')} value={kpi.progress} suffix="%" icon={<RiseOutlined />} accent="#16a34a" loading={loading} hint={tr('of OKRs with key results')} />
+        <KpiTile label={tr('On track')} value={kpi.onTrack} suffix="%" icon={<CheckCircleOutlined />} accent="#0891b2" loading={loading} hint={tr('of {rated} rated OKRs', { rated: kpi.rated })} />
       </div>
 
       <Card className="k-card" styles={{ body: { padding: 0 } }}>
@@ -93,8 +94,8 @@ export default function OkrsPage() {
           <QueryError error={error} onRetry={() => void (okrs.error ? okrs : units).refetch()} />
         ) : !loading && rows.length === 0 ? (
           <EmptyState
-            title={owner === 'all' ? 'No OKRs here in this period' : 'You own no OKRs here in this period'}
-            description="Set an objective and a few measurable key results — and align it to an OKR above."
+            title={owner === 'all' ? tr('No OKRs here in this period') : tr('You own no OKRs here in this period')}
+            description={tr('Set an objective and a few measurable key results — and align it to an OKR above.')}
             action={newButton}
           />
         ) : (

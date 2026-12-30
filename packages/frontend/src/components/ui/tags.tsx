@@ -3,19 +3,20 @@ import type { MembershipRole, OrgUnitKind, PersonStatus, WorkerType } from '@sch
 import { KIND_META, STATUS_META, WORKER_TYPE_META } from '@/lib/colors';
 import { fmtDate, relativeDays } from '@/lib/format';
 import { KindIcon } from './KindIcon';
+import { tr } from '@/lib/i18n';
 
 export function StatusTag({ status, startDate, endDate }: { status: PersonStatus; startDate?: string; endDate?: string | null }) {
   const meta = STATUS_META[status];
   let label = meta.label;
   let tip: string | undefined;
   if (status === 'preboarding' && startDate) {
-    label = `Starts ${fmtDate(startDate)}`;
+    label = tr('Starts {startDate}', { startDate: fmtDate(startDate) });
     tip = relativeDays(startDate);
   } else if (status === 'leaving' && endDate) {
-    label = `Leaves ${fmtDate(endDate)}`;
+    label = tr('Leaves {endDate}', { endDate: fmtDate(endDate) });
     tip = relativeDays(endDate);
   } else if (status === 'left' && endDate) {
-    label = `Left ${fmtDate(endDate)}`;
+    label = tr('Left {endDate}', { endDate: fmtDate(endDate) });
   }
   const tag = (
     <Tag color={meta.color} variant="filled" style={{ marginInlineEnd: 0 }}>
@@ -27,7 +28,7 @@ export function StatusTag({ status, startDate, endDate }: { status: PersonStatus
 
 export const OutOfOfficeTag = () => (
   <Tag variant="filled" style={{ marginInlineEnd: 0 }}>
-    Out of office
+    {tr('Out of office')}
   </Tag>
 );
 
@@ -54,7 +55,7 @@ const ROLE_COLOR: Record<MembershipRole, string> = { lead: 'gold', deputy: 'lime
 export function MembershipRoleTag({ role }: { role: MembershipRole }) {
   return (
     <Tag color={ROLE_COLOR[role]} variant="filled" style={{ marginInlineEnd: 0, textTransform: 'capitalize' }}>
-      {role}
+      {tr(role)}
     </Tag>
   );
 }

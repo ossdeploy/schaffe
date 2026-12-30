@@ -11,6 +11,7 @@ import { usePalette } from '@/components/providers/theme-context';
 import { layoutDag, type DagLayoutOptions } from '@/lib/dag-layout';
 import { fmtNumber } from '@/lib/format';
 import { EChart, type EChartsCoreOption, type EChartsInstance } from './EChart';
+import { tr } from '@/lib/i18n';
 
 export interface GraphNode {
   id: string;
@@ -228,18 +229,18 @@ export function LayeredGraph({
         </div>
       </div>
       <div className="k-graph-controls">
-        <Tooltip title="Zoom in" placement="left">
-          <button type="button" className="k-icon-btn" onClick={() => zoom(1.25)} aria-label="Zoom in">
+        <Tooltip title={tr('Zoom in')} placement="left">
+          <button type="button" className="k-icon-btn" onClick={() => zoom(1.25)} aria-label={tr('Zoom in')}>
             <PlusOutlined />
           </button>
         </Tooltip>
-        <Tooltip title="Zoom out" placement="left">
-          <button type="button" className="k-icon-btn" onClick={() => zoom(0.8)} aria-label="Zoom out">
+        <Tooltip title={tr('Zoom out')} placement="left">
+          <button type="button" className="k-icon-btn" onClick={() => zoom(0.8)} aria-label={tr('Zoom out')}>
             <MinusOutlined />
           </button>
         </Tooltip>
-        <Tooltip title="Reset view" placement="left">
-          <button type="button" className="k-icon-btn" onClick={reset} aria-label="Reset view">
+        <Tooltip title={tr('Reset view')} placement="left">
+          <button type="button" className="k-icon-btn" onClick={reset} aria-label={tr('Reset view')}>
             <AimOutlined />
           </button>
         </Tooltip>

@@ -12,8 +12,9 @@ import { useWorkplaces } from '@/api/workplaces';
 import { isRemote } from '@/lib/coordinates';
 import { labelSides } from '@/lib/label-sides';
 import { mapExtent, type GeoBox } from '@/lib/map-extent';
+import { lang, tr } from '@/lib/i18n';
 
-const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
+const countryNames = new Intl.DisplayNames([lang], { type: 'region' });
 
 const HEIGHT = 420;
 /** How much echarts narrows a degree of longitude, its default for maps. */
@@ -24,7 +25,7 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt
 /** Registers the outlines with echarts and returns each country's bounding box. */
 async function loadWorld(): Promise<Map<string, GeoBox>> {
   const res = await fetch(worldUrl);
-  if (!res.ok) throw new Error('Could not load the map');
+  if (!res.ok) throw new Error(tr('Could not load the map'));
   const world = (await res.json()) as { features: Array<{ properties: { name: string; box: GeoBox } }> };
   registerMap('world', world as unknown as Parameters<typeof registerMap>[1]);
   return new Map(world.features.map((f) => [f.properties.name, f.properties.box]));
@@ -124,10 +125,10 @@ export function PeopleMap({ filters }: { filters: PeopleFilters }) {
   const summary = shown.map((c) => `${countryNames.of(c.country) ?? c.country} ${c.count}`).join(', ');
   return (
     <>
-      <EChart option={option} height={HEIGHT} ariaLabel={`People per country: ${summary || 'none'}`} />
+      <EChart option={option} height={HEIGHT} ariaLabel={tr('People per country: {summary}', { summary: summary || tr('none') })} />
       <span className="k-muted">
-        Dots are workplaces, a stronger colour means more people in that country. Scroll to zoom.{remote > 0 && ` Remote: ${fmtNumber(remote)}.`}
-        {missing > 0 && ` Not on the map: ${fmtNumber(missing)} without a known country.`}
+        {tr('Dots are workplaces, a stronger colour means more people in that country. Scroll to zoom.')}{remote > 0 && tr(' Remote: {remote}.', { remote: fmtNumber(remote) })}
+        {missing > 0 && tr(' Not on the map: {missing} without a known country.', { missing: fmtNumber(missing) })}
       </span>
     </>
   );

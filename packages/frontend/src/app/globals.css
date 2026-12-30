@@ -1228,6 +1228,7 @@ a.k-contact:hover {
   padding: 40px 20px;
 }
 .k-login-theme {
+  display: flex;
   position: absolute;
   top: 16px;
   right: 16px;
@@ -2416,6 +2417,15 @@ a.k-level:hover {
   font-size: 20px;
   font-weight: 650;
   background: radial-gradient(800px 400px at 0 0, rgba(99, 102, 241, 0.55), transparent 60%), #14123a;
+}
+.k-careers > header {
+  position: relative;
+}
+.k-careers > header > .k-icon-btn {
+  position: absolute;
+  top: 28px;
+  right: 20px;
+  color: #fff;
 }
 .k-careers > header > span,
 .k-careers > main {

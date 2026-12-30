@@ -1,5 +1,6 @@
 /** Timeline of a person: periods (spans) and changes (events) from the dated records of the directory. */
 import type { Membership, Person, PersonAttribute, ReportingLine } from '@schaffe/shared';
+import { tr } from './i18n.ts';
 
 export type SpanLane = 'leave' | 'absence' | 'capacity' | 'unit' | 'manager';
 export type TimelineKind = 'start' | 'end' | 'retirement' | SpanLane;
@@ -58,8 +59,8 @@ export function buildTimeline(
   const { start_date: start, end_date: end } = person;
   const period = (r: { valid_from: string; valid_to: string | null }) => ({ from: r.valid_from, to: r.valid_to });
   const lanes: Record<SpanLane, TimelineSpan[]> = {
-    leave: join(attributes.filter((a) => a.attribute_key === 'parental_leave' && a.value === true).map((a) => ({ lane: 'leave', label: 'Parental leave', ...period(a) }))),
-    absence: join(attributes.filter((a) => a.attribute_key === 'out_of_office' && a.value === true).map((a) => ({ lane: 'absence', label: 'Out of office', ...period(a) }))),
+    leave: join(attributes.filter((a) => a.attribute_key === 'parental_leave' && a.value === true).map((a) => ({ lane: 'leave', label: tr('Parental leave'), ...period(a) }))),
+    absence: join(attributes.filter((a) => a.attribute_key === 'out_of_office' && a.value === true).map((a) => ({ lane: 'absence', label: tr('Out of office'), ...period(a) }))),
     capacity: join(
       attributes
         .filter((a) => a.attribute_key === 'employment_level')
@@ -73,8 +74,8 @@ export function buildTimeline(
   const events: TimelineEvent[] = [];
   const add = (kind: TimelineKind, date: string, detail: string) => events.push({ key: `${kind}-${date}`, date, kind, detail });
   const atStart = (lane: SpanLane) => lanes[lane].find((s) => s.from <= start)?.label;
-  add('start', start, [atStart('unit'), atStart('manager') && `reports to ${atStart('manager')}`, atStart('capacity')].filter(Boolean).join(' · '));
-  for (const s of [...lanes.leave, ...lanes.absence]) add(s.lane, s.from, s.to ? `until ${s.to}` : 'end open');
+  add('start', start, [atStart('unit'), atStart('manager') && tr('reports to {x}', { x: atStart('manager') }), atStart('capacity')].filter(Boolean).join(' · '));
+  for (const s of [...lanes.leave, ...lanes.absence]) add(s.lane, s.from, s.to ? tr('until {to}', { to: s.to }) : tr('end open'));
   for (const lane of ['capacity', 'unit', 'manager'] as const) {
     lanes[lane].forEach((s, i) => {
       const before = lanes[lane][i - 1];

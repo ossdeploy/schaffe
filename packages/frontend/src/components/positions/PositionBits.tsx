@@ -1,6 +1,7 @@
 import { Tag } from 'antd';
 import type { JobAd, PositionStatus } from '@schaffe/shared';
 import { POSITION_STATUS_META } from '@/lib/positions';
+import { tr } from '@/lib/i18n';
 
 export function PositionStatusTag({ status }: { status: PositionStatus }) {
   const meta = POSITION_STATUS_META[status];
@@ -19,7 +20,7 @@ export function AdLinks({ ads, short }: { ads: JobAd[]; short?: boolean }) {
       {ads.map(({ board, url }) =>
         url ? (
           <a key={board} href={url} target="_blank" rel="noreferrer">
-            {short ? board : `View on ${board}`}
+            {short ? board : tr('View on {board}', { board })}
           </a>
         ) : (
           <span key={board}>{board}</span>

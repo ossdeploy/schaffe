@@ -2,6 +2,7 @@ import { Button, Empty, Result, Skeleton } from 'antd';
 import { ReloadOutlined } from '@ant-design/icons';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { ApiError } from '@/api/client';
+import { tr } from '@/lib/i18n';
 
 export function EmptyState({ title, description, action }: { title: string; description?: ReactNode; action?: ReactNode }) {
   return (
@@ -27,12 +28,12 @@ export function QueryError({ error, onRetry, compact }: { error: unknown; onRetr
     <Result
       status={status === 404 ? '404' : 'warning'}
       style={compact ? { padding: 16 } : undefined}
-      title={status === 404 ? 'Not found' : 'Could not load data'}
+      title={status === 404 ? tr('Not found') : tr('Could not load data')}
       subTitle={msg}
       extra={
         onRetry && (
           <Button icon={<ReloadOutlined />} onClick={onRetry}>
-            Retry
+            {tr('Retry')}
           </Button>
         )
       }
@@ -41,7 +42,7 @@ export function QueryError({ error, onRetry, compact }: { error: unknown; onRetr
 }
 
 export function NotFound({ what }: { what: string }) {
-  return <Result status="404" title={`${what} not found`} subTitle="It may have been removed, or the link is wrong." />;
+  return <Result status="404" title={tr(`${what} not found`)} subTitle={tr('It may have been removed, or the link is wrong.')} />;
 }
 
 export function CardSkeleton({ rows = 4 }: { rows?: number }) {
@@ -69,11 +70,11 @@ export class ErrorBoundary extends Component<EBProps, { error: Error | null }> {
     return (
       <Result
         status="error"
-        title="Something went wrong"
+        title={tr('Something went wrong')}
         subTitle={error.message}
         extra={
           <Button type="primary" onClick={this.reset}>
-            Try again
+            {tr('Try again')}
           </Button>
         }
       />

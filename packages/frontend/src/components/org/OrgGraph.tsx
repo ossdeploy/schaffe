@@ -5,6 +5,7 @@ import { LayeredGraph, type GraphEdge, type GraphNode } from '@/components/chart
 import { KIND_META } from '@/lib/colors';
 import { fmtNumber } from '@/lib/format';
 import { plannedChange } from '@/lib/org-tree';
+import { tr } from '@/lib/i18n';
 
 const KIND_RANK = new Map<OrgUnitKind, number>(ORG_UNIT_KINDS.map((k, i) => [k, i]));
 
@@ -68,10 +69,10 @@ export function OrgGraph({ units, edges, hiddenKinds, highlight, focusId, minHei
           ring: u.id === focusId,
           tooltip: `<div style="min-width:180px"><div style="font-weight:600">${esc(u.name)}</div>
             <div style="opacity:.7;font-size:11px;margin-bottom:6px">${esc(u.code)} · ${meta.label}</div>
-            <div style="display:flex;justify-content:space-between;gap:16px"><span>Headcount (incl. sub-units)</span><b>${fmtNumber(u.total_headcount)}</b></div>
-            <div style="display:flex;justify-content:space-between;gap:16px"><span>Direct members</span><b>${fmtNumber(u.member_count)}</b></div>
-            ${u.lead_name ? `<div style="display:flex;justify-content:space-between;gap:16px"><span>Lead</span><b>${esc(u.lead_name)}</b></div>` : ''}
-            ${u.parent_ids.length > 1 ? `<div style="opacity:.7;margin-top:4px">${u.parent_ids.length} parents (matrix)</div>` : ''}</div>`,
+            <div style="display:flex;justify-content:space-between;gap:16px"><span>${tr('Headcount (incl. sub-units)')}</span><b>${fmtNumber(u.total_headcount)}</b></div>
+            <div style="display:flex;justify-content:space-between;gap:16px"><span>${tr('Direct members')}</span><b>${fmtNumber(u.member_count)}</b></div>
+            ${u.lead_name ? `<div style="display:flex;justify-content:space-between;gap:16px"><span>${tr('Lead')}</span><b>${esc(u.lead_name)}</b></div>` : ''}
+            ${u.parent_ids.length > 1 ? `<div style="opacity:.7;margin-top:4px">${tr('{count} parents (matrix)', { count: u.parent_ids.length })}</div>` : ''}</div>`,
         };
       });
 
@@ -103,7 +104,7 @@ export function OrgGraph({ units, edges, hiddenKinds, highlight, focusId, minHei
       nodes={nodes}
       edges={links}
       minHeight={minHeight}
-      ariaLabel="Org unit graph"
+      ariaLabel={tr('Org unit graph')}
       onNodeClick={(id) => void navigate({ to: '/org-units/$orgUnitId', params: { orgUnitId: id } })}
     />
   );
@@ -138,12 +139,12 @@ export function GraphLegend({
       })}
       <span className="k-legend-sep" />
       <span className="k-legend-item">
-        <span className="k-legend-line" /> Primary parent
+        <span className="k-legend-line" />{' '}{tr('Primary parent')}
       </span>
       <span className="k-legend-item">
-        <span className="k-legend-line is-dashed" /> Secondary (matrix)
+        <span className="k-legend-line is-dashed" />{' '}{tr('Secondary (matrix)')}
       </span>
-      <span className="k-legend-item k-muted">Number in the dot = people, incl. sub-units</span>
+      <span className="k-legend-item k-muted">{tr('Number in the dot = people, incl. sub-units')}</span>
     </div>
   );
 }

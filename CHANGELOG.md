@@ -2,6 +2,10 @@
 
 Written by `pnpm commit`. A version here is published as an image only once it is tagged.
 
+## 0.12.0 (2026-12-30)
+
+- New, app: Schaffe in German and English
+
 ## 0.11.0 (2026-12-30)
 
 - New, access: HR can view Schaffe as another person, read-only for 30 minutes

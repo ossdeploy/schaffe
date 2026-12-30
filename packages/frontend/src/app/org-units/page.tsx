@@ -21,6 +21,7 @@ import { buildPrimaryTree, hasEnded, plannedChange, type OrgTreeNode } from '@/l
 import { splitList, validateOrgUnitsSearch, type OrgUnitsSearch } from '@/lib/search-params';
 import { useDebounced } from '@/lib/useDebounced';
 import { orgUnitsRoute } from '@/router';
+import { tr } from '@/lib/i18n';
 
 export default function OrgUnitsPage() {
   const search = orgUnitsRoute.useSearch();
@@ -66,17 +67,17 @@ export default function OrgUnitsPage() {
   return (
     <div className="k-page">
       <PageHeader
-        title="Org units"
+        title={tr('Org units')}
         subtitle={
           units.data
-            ? `${fmtNumber(all.length)} units · ${fmtNumber(edges.length)} edges · ${multiParent} with multiple parents (matrix)`
-            : 'Company structure as a directed acyclic graph'
+            ? tr('{count} units · {count2} edges · {multiParent} with multiple parents (matrix)', { count: fmtNumber(all.length), count2: fmtNumber(edges.length), multiParent })
+            : tr('Company structure as a directed acyclic graph')
         }
         extra={
           isHr &&
           !on && (
             <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>
-              New org unit
+              {tr('New org unit')}
             </Button>
           )
         }
@@ -89,34 +90,34 @@ export default function OrgUnitsPage() {
           style={{ marginBottom: 16 }}
           title={
             <Space wrap>
-              Structure at the end of
-              <DatePicker allowClear={false} maxDate={dayjs()} value={dayjs(on)} onChange={(d) => d && update({ on: d.format('YYYY-MM-DD') })} aria-label="Show the structure of this day" />
+              {tr('Structure at the end of')}
+              <DatePicker allowClear={false} maxDate={dayjs()} value={dayjs(on)} onChange={(d) => d && update({ on: d.format('YYYY-MM-DD') })} aria-label={tr('Show the structure of this day')} />
             </Space>
           }
-          description="As recorded then. A unit you open is shown as it is today."
-          action={<Button onClick={() => update({ on: undefined })}>Back to today</Button>}
+          description={tr('As recorded then. A unit you open is shown as it is today.')}
+          action={<Button onClick={() => update({ on: undefined })}>{tr('Back to today')}</Button>}
         />
       )}
       <Tabs
         activeKey={tab}
         onChange={(k) => update({ tab: k === 'list' ? 'list' : undefined })}
         items={[
-          { key: 'graph', label: <span><NodeIndexOutlined /> Graph</span> },
-          { key: 'list', label: <span><TableOutlined /> List</span> },
+          { key: 'graph', label: <span><NodeIndexOutlined />{' '}{tr('Graph')}</span> },
+          { key: 'list', label: <span><TableOutlined />{' '}{tr('List')}</span> },
         ]}
         tabBarExtraContent={
           <Input
             allowClear
             size="middle"
             prefix={<SearchOutlined className="k-muted" />}
-            placeholder={tab === 'graph' ? 'Highlight units…' : 'Filter units…'}
+            placeholder={tab === 'graph' ? tr('Highlight units…') : tr('Filter units…')}
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
               update({ q: e.target.value || undefined });
             }}
             style={{ width: 240 }}
-            aria-label="Filter org units"
+            aria-label={tr('Filter org units')}
           />
         }
       />
@@ -134,7 +135,7 @@ export default function OrgUnitsPage() {
           ) : (
             <OrgGraph units={all} edges={edges} hiddenKinds={hidden} highlight={debouncedQ} minHeight={560} />
           )}
-          <div className="k-graph-hint">Scroll to zoom · drag to pan · hover to focus neighbours · click a unit to open it</div>
+          <div className="k-graph-hint">{tr('Scroll to zoom · drag to pan · hover to focus neighbours · click a unit to open it')}</div>
         </Card>
       ) : (
         <ListTab units={all} canRemove={isHr && !on} loading={loading} q={debouncedQ} view={search.tab === 'tree' ? 'tree' : 'table'} onView={(v) => update({ tab: v === 'tree' ? 'tree' : 'list' })} />
@@ -168,14 +169,14 @@ function ListTab({
 
   const columns: TableProps<OrgUnit>['columns'] = [
     {
-      title: 'Code',
+      title: tr('Code'),
       dataIndex: 'code',
       width: 130,
       sorter: (a, b) => a.code.localeCompare(b.code),
       render: (v: string) => <span className="k-mono">{v}</span>,
     },
     {
-      title: 'Name',
+      title: tr('Name'),
       key: 'name',
       sorter: (a, b) => a.name.localeCompare(b.name),
       defaultSortOrder: 'ascend',
@@ -189,7 +190,7 @@ function ListTab({
       ),
     },
     {
-      title: 'Kind',
+      title: tr('Kind'),
       key: 'kind',
       width: 130,
       filters: ORG_UNIT_KINDS.map((k) => ({ text: KIND_META[k].label, value: k })),
@@ -198,7 +199,7 @@ function ListTab({
       render: (_, u) => <KindTag kind={u.kind} />,
     },
     {
-      title: 'Parents',
+      title: tr('Parents'),
       key: 'parents',
       render: (_, u) =>
         u.parent_ids.length === 0 ? (
@@ -214,14 +215,14 @@ function ListTab({
         ),
     },
     {
-      title: 'Lead',
+      title: tr('Lead'),
       key: 'lead',
       width: 180,
       sorter: (a, b) => (a.lead_name ?? '').localeCompare(b.lead_name ?? ''),
       render: (_, u) => (u.lead_person_id ? <PersonLink id={u.lead_person_id}>{u.lead_name}</PersonLink> : <span className="k-muted">—</span>),
     },
     {
-      title: 'Members',
+      title: tr('Members'),
       dataIndex: 'member_count',
       width: 100,
       align: 'right',
@@ -229,7 +230,7 @@ function ListTab({
       render: (v: number) => <span className="k-tabular">{fmtNumber(v)}</span>,
     },
     {
-      title: 'Headcount',
+      title: tr('Headcount'),
       dataIndex: 'total_headcount',
       width: 140,
       align: 'right',
@@ -247,7 +248,7 @@ function ListTab({
                 size="small"
                 danger
                 icon={<DeleteOutlined />}
-                aria-label={`Remove ${u.name}`}
+                aria-label={tr('Remove {name}', { name: u.name })}
                 onClick={(e) => {
                   e.stopPropagation(); // the row opens the unit
                   setRemoving(u);
@@ -268,11 +269,11 @@ function ListTab({
           value={view}
           onChange={(v) => onView(v as 'table' | 'tree')}
           options={[
-            { value: 'table', label: 'Table', icon: <TableOutlined /> },
-            { value: 'tree', label: 'Tree (primary)', icon: <ApartmentOutlined /> },
+            { value: 'table', label: tr('Table'), icon: <TableOutlined /> },
+            { value: 'tree', label: tr('Tree (primary)'), icon: <ApartmentOutlined /> },
           ]}
         />
-        <span className="k-muted">{fmtNumber(filtered.length)} units</span>
+        <span className="k-muted">{tr('{count} units', { count: fmtNumber(filtered.length) })}</span>
       </div>
       {loading ? (
         <div style={{ padding: 16 }}>
@@ -288,7 +289,7 @@ function ListTab({
           pagination={{ pageSize: 50, hideOnSinglePage: true, style: { padding: '0 16px' } }}
           scroll={{ x: 1000 }}
           onRow={(u) => ({ onClick: () => void navigate({ to: '/org-units/$orgUnitId', params: { orgUnitId: u.id } }), style: { cursor: 'pointer' } })}
-          locale={{ emptyText: <EmptyState title="No org units match" /> }}
+          locale={{ emptyText: <EmptyState title={tr('No org units match')} /> }}
         />
       ) : (
         <OrgTree units={units} term={term} />
@@ -335,7 +336,7 @@ function OrgTree({ units, term }: { units: OrgUnit[]; term: string }) {
             <span className="k-tree-name">{u.name}</span>
             {plannedChange(u) && <Tag color="blue">{plannedChange(u)}</Tag>}
             <span className="k-muted k-mono">{u.code}</span>
-            {u.parent_ids.length > 1 && <span className="k-tree-matrix">+{u.parent_ids.length - 1} secondary</span>}
+            {u.parent_ids.length > 1 && <span className="k-tree-matrix">{tr('+{count} secondary', { count: u.parent_ids.length - 1 })}</span>}
             <span className="k-tree-spacer" />
             {u.lead_name && <span className="k-muted k-tree-lead">{u.lead_name}</span>}
             <span className="k-tree-hc k-tabular">{fmtNumber(u.total_headcount)}</span>
@@ -348,7 +349,7 @@ function OrgTree({ units, term }: { units: OrgUnit[]; term: string }) {
   }, [roots, term]);
   const [userExpanded, setUserExpanded] = useState<string[] | null>(null);
 
-  if (data.length === 0) return <EmptyState title="No org units match" />;
+  if (data.length === 0) return <EmptyState title={tr('No org units match')} />;
   return (
     <div className="k-tree-wrap">
       <Tree

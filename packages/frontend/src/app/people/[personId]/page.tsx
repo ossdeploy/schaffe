@@ -36,6 +36,7 @@ import { fmtDate, fmtTenure, humanize, isoDate } from '@/lib/format';
 import { validatePersonSearch, type PersonSearch } from '@/lib/search-params';
 import { useUrlChoice } from '@/lib/url-state';
 import { personRoute } from '@/router';
+import { tr } from '@/lib/i18n';
 
 const DOTTED = '#8b5cf6';
 
@@ -76,16 +77,16 @@ function RequestErasure({ p }: { p: Person }) {
   const request = useRequestErasure();
   const { message } = App.useApp();
   if (!isHr) return null;
-  if (requests.data?.some((r) => r.person_id === p.id)) return <Link to="/admin/settings" search={{ tab: 'retention' }}>Erasure requested</Link>;
+  if (requests.data?.some((r) => r.person_id === p.id)) return <Link to="/admin/settings" search={{ tab: 'retention' }}>{tr('Erasure requested')}</Link>;
   return (
     <Popconfirm
-      title={`Request the erasure of ${p.display_name}?`}
-      description="Another person from HR must approve it."
-      okText="Request"
-      onConfirm={() => request.mutate(p.id, { onSuccess: () => void message.success('Erasure requested'), onError: (e) => void message.error(e.message) })}
+      title={tr('Request the erasure of {display_name}?', { display_name: p.display_name })}
+      description={tr('Another person from HR must approve it.')}
+      okText={tr('Request')}
+      onConfirm={() => request.mutate(p.id, { onSuccess: () => void message.success(tr('Erasure requested')), onError: (e) => void message.error(e.message) })}
     >
       <Button danger loading={request.isPending}>
-        Request erasure
+        {tr('Request erasure')}
       </Button>
     </Popconfirm>
   );
@@ -99,13 +100,13 @@ function ViewAs({ p }: { p: Person }) {
   if (me?.role !== 'schaffe_hr' || me.personId === p.id) return null;
   return (
     <Popconfirm
-      title={`View Schaffe as ${p.display_name}?`}
-      description="For 30 minutes, and you can change nothing. It is recorded, and the person can see that."
-      okText="View"
+      title={tr('View Schaffe as {display_name}?', { display_name: p.display_name })}
+      description={tr('For 30 minutes, and you can change nothing. It is recorded, and the person can see that.')}
+      okText={tr('View')}
       onConfirm={() => start.mutate(p.id, { onError: (e) => void message.error(e.message) })}
     >
       <Button icon={<EyeOutlined />} loading={start.isPending}>
-        View as
+        {tr('View as')}
       </Button>
     </Popconfirm>
   );
@@ -115,7 +116,7 @@ function Profile({ p }: { p: Person }) {
   // the router merges raw params back in, so an unknown tab still arrives here
   const { tab: requested = 'organisation' } = validatePersonSearch({ ...personRoute.useSearch() });
   const isOn = useFeatures();
-  const growthLabel = [isOn('growth_talks') && 'Growth', isOn('okrs') && 'OKRs'].filter(Boolean).join(' & ');
+  const growthLabel = [isOn('growth_talks') && tr('Growth'), isOn('okrs') && 'OKRs'].filter(Boolean).join(' & ');
   const tab = requested === 'growth' && !growthLabel ? 'organisation' : requested;
   const navigate = useNavigate();
 
@@ -123,7 +124,7 @@ function Profile({ p }: { p: Person }) {
     <div className="k-page">
       <div className="k-breadcrumb">
         <Link to="/people" className="k-link-muted">
-          People
+          {tr('People')}
         </Link>
         <RightOutlined className="k-breadcrumb-sep" />
         <span>{p.display_name}</span>
@@ -140,17 +141,17 @@ function Profile({ p }: { p: Person }) {
               <WorkerTypeTag type={p.worker_type} />
               {p.contractor_company && (
                 <Tag variant="filled" color="purple" style={{ marginInlineEnd: 0 }}>
-                  via {p.contractor_company}
+                  {tr('via {contractor_company}', { contractor_company: p.contractor_company })}
                 </Tag>
               )}
             </div>
             <div className="k-profile-title">
               {p.job_title && isOn('job_titles') ? (
-                <Link to="/job-titles" search={{ q: p.job_title }} className="k-link-muted" title="What the job entails">
+                <Link to="/job-titles" search={{ q: p.job_title }} className="k-link-muted" title={tr('What the job entails')}>
                   {p.job_title}
                 </Link>
               ) : (
-                (p.job_title ?? 'No job title')
+                (p.job_title ?? tr('No job title'))
               )}
               {p.primary_org_unit_id && (
                 <>
@@ -161,7 +162,7 @@ function Profile({ p }: { p: Person }) {
               {p.manager_id && (
                 <>
                   <span className="k-dot-sep">·</span>
-                  <span className="k-muted">Reports to </span>
+                  <span className="k-muted">{tr('Reports to')}{' '}</span>
                   <PersonLink id={p.manager_id}>{p.manager_name}</PersonLink>
                 </>
               )}
@@ -203,12 +204,12 @@ function Profile({ p }: { p: Person }) {
           })
         }
         items={[
-          { key: 'organisation', label: 'Organisation' },
-          { key: 'job', label: 'Job' },
-          { key: 'timeline', label: 'Timeline' },
+          { key: 'organisation', label: tr('Organisation') },
+          { key: 'job', label: tr('Job') },
+          { key: 'timeline', label: tr('Timeline') },
           ...(growthLabel ? [{ key: 'growth', label: growthLabel }] : []),
-          { key: 'employment', label: 'Employment' },
-          { key: 'history', label: 'History' },
+          { key: 'employment', label: tr('Employment') },
+          { key: 'history', label: tr('History') },
         ]}
         className="k-growth-tabs"
       />
@@ -243,7 +244,7 @@ function GrowthTab({ personId }: { personId: string }) {
   if (!(talksOn && (series.data?.length || talks.data?.length)) && !(okrsOn && okrs.data?.length))
     return (
       <Card className="k-card">
-        <EmptyState title={`No ${[talksOn && 'growth talks', okrsOn && 'OKRs'].filter(Boolean).join(' or ')} to show`} />
+        <EmptyState title={tr('No {x} to show', { x: [talksOn && tr('growth talks'), okrsOn && 'OKRs'].filter(Boolean).join(` ${tr('or')} `) })} />
       </Card>
     );
 
@@ -274,9 +275,9 @@ function OrganisationTab({ p }: { p: Person }) {
   return (
     <>
       <Reporting person={p} />
-      <ReportsCard title="Direct reports" lines={(reports.data ?? []).filter((l) => l.line_type === 'solid')} />
-      <ReportsCard title="Dotted-line reports" lines={(reports.data ?? []).filter((l) => l.line_type === 'dotted')} />
-      <Card className="k-card" title="Org memberships" styles={{ body: { padding: 0 } }}>
+      <ReportsCard title={tr('Direct reports')} lines={(reports.data ?? []).filter((l) => l.line_type === 'solid')} />
+      <ReportsCard title={tr('Dotted-line reports')} lines={(reports.data ?? []).filter((l) => l.line_type === 'dotted')} />
+      <Card className="k-card" title={tr('Org memberships')} styles={{ body: { padding: 0 } }}>
         <Memberships rows={memberships.data} loading={memberships.isPending} error={memberships.error} />
       </Card>
     </>
@@ -286,7 +287,7 @@ function OrganisationTab({ p }: { p: Person }) {
 function HistoryTab({ personId }: { personId: string }) {
   const history = usePersonHistory(personId);
   return (
-    <Card className="k-card" title="Change history">
+    <Card className="k-card" title={tr('Change history')}>
       <ChangeHistory
         subjectId={personId}
         pages={history.data?.pages}
@@ -306,7 +307,7 @@ function LocalTime({ tz }: { tz: string }) {
     const t = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: tz }).format(new Date());
     return (
       <span>
-        {t} local time <span className="k-muted">({tz})</span>
+        {tr('{t} local time', { t })}{' '}<span className="k-muted">({tz})</span>
       </span>
     );
   } catch {
@@ -322,28 +323,28 @@ function EmploymentTab({ p }: { p: Person }) {
   const rows = (attrs.data ?? []).filter((a) => a.valid_from <= isoDate() && a.attribute_key !== 'job_description');
   const pastCount = rows.filter((r) => !r.is_current).length;
   return (
-    <Card className="k-card k-profile-employment" title="Employment">
+    <Card className="k-card k-profile-employment" title={tr('Employment')}>
       <div className="k-attr-list">
-        <Fact label="Employee no.">
+        <Fact label={tr('Employee no.')}>
           <span className="k-mono">{p.employee_number}</span>
         </Fact>
-        {p.contractor_company && <Fact label="Contractor company">{p.contractor_company}</Fact>}
-        <Fact label="Start date">
+        {p.contractor_company && <Fact label={tr('Contractor company')}>{p.contractor_company}</Fact>}
+        <Fact label={tr('Start date')}>
           <span className="k-tabular">{fmtDate(p.start_date)}</span>
         </Fact>
         {p.end_date && (
-          <Fact label="End date">
+          <Fact label={tr('End date')}>
             <span className="k-tabular">
               {fmtDate(p.end_date)}
               {p.end_reason && <span className="k-muted"> · {p.end_reason}</span>}
             </span>
           </Fact>
         )}
-        <Fact label="Tenure">{p.status === 'preboarding' ? 'Not started yet' : fmtTenure(p.tenure_days)}</Fact>
+        <Fact label={tr('Tenure')}>{p.status === 'preboarding' ? tr('Not started yet') : fmtTenure(p.tenure_days)}</Fact>
         {rows
           .filter((a) => showPast || a.is_current)
           .map((a) => (
-            <Fact key={a.id} label={a.label} past={!a.is_current}>
+            <Fact key={a.id} label={tr(a.label)} past={!a.is_current}>
               <AttrValue a={a} />
               {!a.is_current && (
                 <span className="k-muted k-attr-range">
@@ -357,7 +358,7 @@ function EmploymentTab({ p }: { p: Person }) {
       {attrs.error && <QueryError error={attrs.error} compact />}
       {pastCount > 0 && (
         <button type="button" className="k-text-btn" onClick={() => setPast(showPast ? 0 : 1)}>
-          {showPast ? 'Hide history' : `Show ${pastCount} past value${pastCount === 1 ? '' : 's'}`}
+          {showPast ? tr('Hide history') : pastCount === 1 ? tr('Show 1 past value') : tr('Show {pastCount} past values', { pastCount })}
         </button>
       )}
     </Card>
@@ -378,7 +379,7 @@ function AttrValue({ a }: { a: PersonAttribute }) {
   if (v === null || v === undefined) return <span className="k-muted">—</span>;
   switch (a.value_type) {
     case 'boolean':
-      return v ? <Tag color="green" variant="filled">Yes</Tag> : <Tag variant="filled">No</Tag>;
+      return v ? <Tag color="green" variant="filled">{tr('Yes')}</Tag> : <Tag variant="filled">{tr('No')}</Tag>;
     case 'enum':
       return <Tag variant="filled">{humanize(String(v))}</Tag>;
     case 'number':
@@ -452,15 +453,15 @@ function Reporting({ person }: { person: Person }) {
   return (
     <Card
       className="k-card"
-      title="Reporting"
+      title={tr('Reporting')}
       extra={
         showGraph && (
           <span className="k-line-legend">
             <span>
-              <span className="k-legend-line" /> Solid line
+              <span className="k-legend-line" />{' '}{tr('Solid line')}
             </span>
             <span>
-              <span className="k-legend-line is-dashed" style={{ borderColor: DOTTED }} /> Dotted line
+              <span className="k-legend-line is-dashed" style={{ borderColor: DOTTED }} />{' '}{tr('Dotted line')}
             </span>
           </span>
         )
@@ -472,9 +473,9 @@ function Reporting({ person }: { person: Person }) {
         <CardSkeleton rows={6} />
       ) : (
         <div className="k-reporting">
-          <div className="k-chain" aria-label="Management chain">
+          <div className="k-chain" aria-label={tr('Management chain')}>
             {chainAbove.length === 0 ? (
-              <span className="k-muted">Top of the reporting tree</span>
+              <span className="k-muted">{tr('Top of the reporting tree')}</span>
             ) : (
               chainAbove.map((c) => (
                 <span key={c.id} className="k-chain-item">
@@ -503,7 +504,7 @@ function Reporting({ person }: { person: Person }) {
               maxHeight={720}
               labelSpace={170}
               secondaryColor={DOTTED}
-              ariaLabel="Reporting neighbourhood"
+              ariaLabel={tr('Reporting neighbourhood')}
               onNodeClick={(id) =>
                 id !== person.id && void navigate({ to: '/people/$personId', params: { personId: id } })
               }
@@ -527,9 +528,9 @@ function LineCard({ line, side }: { line: ReportingLine; side: 'manager' | 'repo
         <span className="k-line-card-name">{name}</span>
         <span className="k-muted k-ellipsis">{title ?? '—'}</span>
       </span>
-      <Tooltip title={`${dotted ? 'Dotted' : 'Solid'} line since ${fmtDate(line.valid_from)}`}>
+      <Tooltip title={dotted ? tr('Dotted line since {day}', { day: fmtDate(line.valid_from) }) : tr('Solid line since {day}', { day: fmtDate(line.valid_from) })}>
         <Tag variant="filled" color={dotted ? 'purple' : 'default'} style={{ marginInlineEnd: 0 }}>
-          {side === 'manager' ? (dotted ? 'Dotted manager' : 'Manager') : dotted ? 'Dotted' : 'Solid'}
+          {side === 'manager' ? (dotted ? tr('Dotted manager') : tr('Manager')) : dotted ? tr('Dotted') : tr('Solid')}
         </Tag>
       </Tooltip>
     </Link>
@@ -552,8 +553,8 @@ function Memberships({ rows, loading, error }: { rows: Membership[] | undefined;
             value={filter}
             onChange={(v) => setFilter(v as 'current' | 'all')}
             options={[
-              { value: 'current', label: `Current (${current.length})` },
-              { value: 'all', label: `All incl. past (${all.length})` },
+              { value: 'current', label: tr('Current ({count})', { count: current.length }) },
+              { value: 'all', label: tr('All incl. past ({count})', { count: all.length }) },
             ]}
           />
         </div>
@@ -564,17 +565,17 @@ function Memberships({ rows, loading, error }: { rows: Membership[] | undefined;
         pagination={false}
         dataSource={data}
         rowClassName={(m) => (m.is_current ? '' : 'k-row-dim')}
-        locale={{ emptyText: <EmptyState title="No memberships" /> }}
+        locale={{ emptyText: <EmptyState title={tr('No memberships')} /> }}
         scroll={{ x: 640 }}
         columns={[
           {
-            title: 'Org unit',
+            title: tr('Org unit'),
             key: 'unit',
             render: (_, m) => (
               <span className="k-unit-cell">
                 <OrgUnitLink id={m.org_unit_id}>{m.org_unit_name}</OrgUnitLink>
                 {m.is_primary && (
-                  <Tooltip title="Primary membership">
+                  <Tooltip title={tr('Primary membership')}>
                     <StarFilled style={{ color: '#f59e0b', fontSize: 11 }} />
                   </Tooltip>
                 )}
@@ -582,16 +583,16 @@ function Memberships({ rows, loading, error }: { rows: Membership[] | undefined;
               </span>
             ),
           },
-          { title: 'Kind', key: 'kind', width: 120, render: (_, m) => <KindTag kind={m.org_unit_kind} /> },
-          { title: 'Role', key: 'role', width: 90, render: (_, m) => <MembershipRoleTag role={m.role} /> },
-          { title: 'Allocation', key: 'alloc', width: 100, align: 'right', render: (_, m) => <span className="k-tabular">{m.allocation_percent} %</span> },
+          { title: tr('Kind'), key: 'kind', width: 120, render: (_, m) => <KindTag kind={m.org_unit_kind} /> },
+          { title: tr('Role'), key: 'role', width: 90, render: (_, m) => <MembershipRoleTag role={m.role} /> },
+          { title: tr('Allocation'), key: 'alloc', width: 100, align: 'right', render: (_, m) => <span className="k-tabular">{m.allocation_percent} %</span> },
           {
-            title: 'Period',
+            title: tr('Period'),
             key: 'period',
             width: 200,
             render: (_, m) => (
               <span className="k-tabular">
-                {fmtDate(m.valid_from)} – {m.valid_to ? fmtDate(m.valid_to) : <span className="k-muted">today</span>}
+                {fmtDate(m.valid_from)} – {m.valid_to ? fmtDate(m.valid_to) : <span className="k-muted">{tr('today')}</span>}
               </span>
             ),
           },

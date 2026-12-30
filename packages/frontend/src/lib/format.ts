@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts';
 /** Date & number formatting. All dates are shown as ISO `YYYY-MM-DD` (European, unambiguous). */
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -26,7 +27,7 @@ export function fmtDateTime(value: string | null | undefined): string {
 /** `2026-11` → `Nov 2026` style short month for chart axes. */
 export function fmtMonth(value: string): string {
   const [y, m] = value.split('-');
-  const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const names = [tr('Jan'), tr('Feb'), tr('Mar'), tr('Apr'), tr('May'), tr('Jun'), tr('Jul'), tr('Aug'), tr('Sep'), tr('Oct'), tr('Nov'), tr('Dec')];
   return `${names[Number(m) - 1] ?? m} ${y?.slice(2)}`;
 }
 
@@ -36,12 +37,12 @@ export const fmtNumber = (n: number | null | undefined) => (n == null ? '—' : 
 /** Days → `4 y 3 mo` / `3 mo` / `12 d`. */
 export function fmtTenure(days: number | null | undefined): string {
   if (days == null) return '—';
-  if (days < 31) return `${days} d`;
+  if (days < 31) return tr('{days} d', { days });
   const months = Math.floor(days / 30.4375);
   const y = Math.floor(months / 12);
   const mo = months % 12;
-  if (y === 0) return `${mo} mo`;
-  return mo ? `${y} y ${mo} mo` : `${y} y`;
+  if (y === 0) return tr('{mo} mo', { mo });
+  return mo ? tr('{y} y {mo} mo', { y, mo }) : tr('{y} y', { y });
 }
 
 /** Whole days between today and an ISO date (positive = future). */
@@ -53,10 +54,10 @@ export function daysFromToday(date: string): number {
 
 export function relativeDays(date: string): string {
   const n = daysFromToday(date);
-  if (n === 0) return 'today';
-  if (n === 1) return 'tomorrow';
-  if (n === -1) return 'yesterday';
-  return n > 0 ? `in ${n} days` : `${-n} days ago`;
+  if (n === 0) return tr('today');
+  if (n === 1) return tr('tomorrow');
+  if (n === -1) return tr('yesterday');
+  return n > 0 ? tr('in {n} days', { n }) : tr('{x} days ago', { x: -n });
 }
 
 export function initials(name: string): string {
@@ -66,12 +67,12 @@ export function initials(name: string): string {
   return (parts[0]![0]! + parts[parts.length - 1]![0]!).toUpperCase();
 }
 
-export const humanize = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+export const humanize = (s: string) => tr(s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()));
 
 const ROLE_LABELS: Record<string, string> = {
-  schaffe_hr: 'HR admin',
-  schaffe_employee: 'Employee',
-  schaffe_admin: 'Admin',
-  schaffe_service: 'Service',
+  schaffe_hr: tr('HR admin'),
+  schaffe_employee: tr('Employee'),
+  schaffe_admin: tr('Admin'),
+  schaffe_service: tr('Service'),
 };
 export const roleLabel = (role: string) => ROLE_LABELS[role] ?? humanize(role.replace(/^schaffe_/, ''));

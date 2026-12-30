@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import type { GrowthTalkTextField } from '@schaffe/shared';
 import { applySectionResult, setTalkSection } from '@/api/growth';
 import { fmtTime } from '@/lib/growth';
+import { tr } from '@/lib/i18n';
 
 // ─── unsaved-changes registry (beforeunload + page-level indicator) ──────
 const pending = new Set<string>();
@@ -115,7 +116,7 @@ export function SectionField({
     } catch (e) {
       saving.current = false;
       setState('error');
-      setError(e instanceof Error ? e.message : 'Could not save');
+      setError(e instanceof Error ? e.message : tr('Could not save'));
       errors.add(id);
       emit();
     }
@@ -152,16 +153,16 @@ export function SectionField({
   const status =
     state === 'saving' || state === 'dirty' ? (
       <span className="k-save is-saving">
-        <LoadingOutlined /> Saving…
+        <LoadingOutlined />{' '}{tr('Saving…')}
       </span>
     ) : state === 'saved' ? (
       <span className="k-save is-saved">
-        <CheckOutlined /> Saved {savedAt}
+        <CheckOutlined />{' '}{tr('Saved')}{' '}{savedAt}
       </span>
     ) : state === 'error' ? (
       <Tooltip title={error}>
         <button type="button" className="k-save is-error" onClick={() => void flush()}>
-          <WarningOutlined /> Not saved · retry
+          <WarningOutlined />{' '}{tr('Not saved · retry')}
         </button>
       </Tooltip>
     ) : null;

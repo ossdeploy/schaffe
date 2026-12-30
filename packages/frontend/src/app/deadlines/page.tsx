@@ -11,6 +11,7 @@ import { isoDate } from '@/lib/format';
 import { useUrlParams } from '@/lib/url-state';
 import { DeadlineChart } from './DeadlineChart';
 import { EditDeadlinesDialog } from './EditDeadlinesDialog';
+import { tr } from '@/lib/i18n';
 
 /** The company deadlines that apply to the person who is signed in, one calendar year at a time. */
 export default function DeadlinesPage() {
@@ -36,18 +37,18 @@ export default function DeadlinesPage() {
   return (
     <div className="k-page">
       <PageHeader
-        title="Deadlines"
-        subtitle="By when things have to be done"
+        title={tr('Deadlines')}
+        subtitle={tr('By when things have to be done')}
         extra={
           isHr && (
             <Button icon={<EditOutlined />} onClick={() => setEditing(true)}>
-              Edit deadlines
+              {tr('Edit deadlines')}
             </Button>
           )
         }
       />
       {!personId ? (
-        <EmptyState title="No person record" description="Your account is not linked to a person, so you have no deadlines." />
+        <EmptyState title={tr('No person record')} description={tr('Your account is not linked to a person, so you have no deadlines.')} />
       ) : company.error ? (
         <QueryError error={company.error} onRetry={() => void company.refetch()} />
       ) : company.isPending ? (
@@ -56,11 +57,11 @@ export default function DeadlinesPage() {
         <div className="k-stack">
           {years.length > 1 && (
             <div>
-              <Segmented aria-label="Year" value={year} options={years} onChange={(y) => setParams({ year: y === thisYear ? undefined : Number(y) })} />
+              <Segmented aria-label={tr('Year')} value={year} options={years} onChange={(y) => setParams({ year: y === thisYear ? undefined : Number(y) })} />
             </div>
           )}
-          <DeadlineChart title="As an employee" company={charts.employee} year={year} today={today} />
-          {charts.manager.length > 0 && <DeadlineChart title="As a manager" company={charts.manager} year={year} today={today} />}
+          <DeadlineChart title={tr('As an employee')} company={charts.employee} year={year} today={today} />
+          {charts.manager.length > 0 && <DeadlineChart title={tr('As a manager')} company={charts.manager} year={year} today={today} />}
         </div>
       )}
       {editing && <EditDeadlinesDialog year={Number(year)} onClose={() => setEditing(false)} />}

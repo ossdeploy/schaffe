@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { QueryError } from '@/components/ui/states';
 import { ATTEMPT_STATUS_META } from '@/lib/trainings';
 import { trainingRoute } from '@/router';
+import { tr } from '@/lib/i18n';
 
 /** Runs a course. It comes from its own host (SCORM_BASE_URL) and cannot reach the app around it. */
 export default function TrainingPage() {
@@ -32,8 +33,8 @@ export default function TrainingPage() {
   return (
     <div className="k-page">
       <PageHeader
-        breadcrumb={<Link to="/trainings">Trainings</Link>}
-        title={training.data?.title ?? 'Training'}
+        breadcrumb={<Link to="/trainings">{tr('Trainings')}</Link>}
+        title={training.data?.title ?? tr('Training')}
         subtitle={training.data?.description}
         extra={record?.attempt_status && <Tag color={ATTEMPT_STATUS_META[record.attempt_status].color}>{ATTEMPT_STATUS_META[record.attempt_status].label}{record.score === null ? '' : ` · ${record.score} %`}</Tag>}
       />
@@ -43,7 +44,7 @@ export default function TrainingPage() {
         <iframe
           key={url}
           src={url}
-          title={training.data?.title ?? 'Training'}
+          title={training.data?.title ?? tr('Training')}
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"
           allow="fullscreen; autoplay"
           className="k-course"

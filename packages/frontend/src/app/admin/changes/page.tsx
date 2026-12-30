@@ -5,16 +5,17 @@ import { ChangeHistory } from '@/components/history/ChangeHistory';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { validateChangesSearch } from '@/lib/search-params';
 import { changesRoute } from '@/router';
+import { tr } from '@/lib/i18n';
 
 const AREAS: Array<{ value: ChangeLogArea; label: string }> = [
-  { value: 'directory', label: 'Directory' },
-  { value: 'people', label: 'People' },
-  { value: 'org', label: 'Org units' },
-  { value: 'growth', label: 'Growth talks' },
-  { value: 'okrs', label: 'OKRs' },
-  { value: 'goals', label: 'Goals' },
-  { value: 'positions', label: 'Positions' },
-  { value: 'trainings', label: 'Trainings' },
+  { value: 'directory', label: tr('Directory') },
+  { value: 'people', label: tr('People') },
+  { value: 'org', label: tr('Org units') },
+  { value: 'growth', label: tr('Growth talks') },
+  { value: 'okrs', label: tr('OKRs') },
+  { value: 'goals', label: tr('Goals') },
+  { value: 'positions', label: tr('Positions') },
+  { value: 'trainings', label: tr('Trainings') },
 ];
 
 /** Global change log — what the database lets the caller see (growth rows: HR and own changes only). */
@@ -26,7 +27,7 @@ export default function ChangesPage() {
 
   return (
     <div className="k-page">
-      <PageHeader title="Change log" subtitle="Every recorded change, newest first" />
+      <PageHeader title={tr('Change log')} subtitle={tr('Every recorded change, newest first')} />
       <Card
         title={
           <Segmented

@@ -5,6 +5,7 @@ import type { MenuProps } from 'antd';
 import { hasDataAccess, useLogout, useMe } from '@/api/auth';
 import { PersonAvatar } from '@/components/ui/PersonAvatar';
 import { roleLabel } from '@/lib/format';
+import { tr } from '@/lib/i18n';
 
 export function UserMenu({ compact }: { compact?: boolean }) {
   const { data: me } = useMe();
@@ -29,15 +30,15 @@ export function UserMenu({ compact }: { compact?: boolean }) {
     },
     { type: 'divider' },
     ...(hasDataAccess(me) && me.personId
-      ? [{ key: 'profile', icon: <UserOutlined />, label: 'My profile', onClick: () => void navigate({ to: '/people/$personId', params: { personId: me.personId! } }) }]
+      ? [{ key: 'profile', icon: <UserOutlined />, label: tr('My profile'), onClick: () => void navigate({ to: '/people/$personId', params: { personId: me.personId! } }) }]
       : []),
-    { key: 'tokens', icon: <KeyOutlined />, label: 'Access tokens', onClick: () => void navigate({ to: '/access-tokens' }) },
-    { key: 'logout', icon: <LogoutOutlined />, danger: true, label: 'Sign out', onClick: () => logout.mutate() },
+    { key: 'tokens', icon: <KeyOutlined />, label: tr('Access tokens'), onClick: () => void navigate({ to: '/access-tokens' }) },
+    { key: 'logout', icon: <LogoutOutlined />, danger: true, label: tr('Sign out'), onClick: () => logout.mutate() },
   ];
 
   return (
     <Dropdown menu={{ items }} trigger={['click']} placement="bottomRight">
-      <button type="button" className="k-user-btn" aria-label="User menu">
+      <button type="button" className="k-user-btn" aria-label={tr('User menu')}>
         <PersonAvatar name={me.name} seed={me.personId ?? me.email} size={28} />
         {!compact && (
           <span className="k-user-btn-text">

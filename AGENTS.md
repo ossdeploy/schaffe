@@ -18,6 +18,11 @@ A reload, a bookmark or a link sent to a colleague shows the same thing again.
 - Params of a route are listed and checked in `lib/search-params.ts`. A page that rebuilds its params with `validate…Search` drops
   every param the function does not know: wanted for `page` when a filter changes, not for `sort`.
 
+## Texts in two languages
+
+- Every text people see goes through `tr('English text')` or, with markup inside, `trParts()` (`packages/frontend/src/lib/i18n.ts`). The German text goes into `lib/i18n.de.ts`; a test finds missing ones.
+- Use whole sentences with placeholders, not parts put together: `tr('{n} days', { n })`. Singular and plural are two texts.
+
 ## Tests
 
 The integration tests write to the database and clean up after themselves. `pnpm --filter @schaffe/backend test` uses the stack of `pnpm mock`, so its change log fills up.

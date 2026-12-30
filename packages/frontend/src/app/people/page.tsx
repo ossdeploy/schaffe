@@ -23,6 +23,7 @@ import { fmtDate, fmtNumber, isoDate } from '@/lib/format';
 import { toPeopleFilters, validatePeopleSearch, type PeopleSearch } from '@/lib/search-params';
 import { useUrlChoice } from '@/lib/url-state';
 import { peopleRoute } from '@/router';
+import { tr } from '@/lib/i18n';
 
 export default function PeoplePage() {
   const search = peopleRoute.useSearch();
@@ -51,25 +52,25 @@ export default function PeoplePage() {
     try {
       const rows = await fetchPeopleExport(qc, filters);
       const csv = toCsv(rows as unknown as Record<string, unknown>[], [
-        { key: 'employee_number', title: 'Employee number' },
-        { key: 'display_name', title: 'Name' },
-        { key: 'email', title: 'E-mail' },
-        { key: 'job_title', title: 'Job title' },
-        { key: 'primary_org_unit_code', title: 'Unit code' },
-        { key: 'primary_org_unit_name', title: 'Unit' },
-        { key: 'manager_name', title: 'Manager' },
-        { key: 'worker_type', title: 'Worker type' },
-        { key: 'contractor_company', title: 'Contractor company' },
-        { key: 'status', title: 'Status' },
-        { key: 'start_date', title: 'Start date' },
-        { key: 'end_date', title: 'End date' },
-        { key: 'location', title: 'Location' },
-        { key: 'country_code', title: 'Country' },
+        { key: 'employee_number', title: tr('Employee number') },
+        { key: 'display_name', title: tr('Name') },
+        { key: 'email', title: tr('E-mail') },
+        { key: 'job_title', title: tr('Job title') },
+        { key: 'primary_org_unit_code', title: tr('Unit code') },
+        { key: 'primary_org_unit_name', title: tr('Unit') },
+        { key: 'manager_name', title: tr('Manager') },
+        { key: 'worker_type', title: tr('Worker type') },
+        { key: 'contractor_company', title: tr('Contractor company') },
+        { key: 'status', title: tr('Status') },
+        { key: 'start_date', title: tr('Start date') },
+        { key: 'end_date', title: tr('End date') },
+        { key: 'location', title: tr('Location') },
+        { key: 'country_code', title: tr('Country') },
       ]);
       downloadText(`schaffe-people-${isoDate()}.csv`, csv);
-      message.success(`Exported ${fmtNumber(rows.length)} people`);
+      message.success(tr('Exported {count} people', { count: fmtNumber(rows.length) }));
     } catch (e) {
-      message.error(e instanceof Error ? e.message : 'Export failed');
+      message.error(e instanceof Error ? e.message : tr('Export failed'));
     } finally {
       setExporting(false);
     }
@@ -80,7 +81,7 @@ export default function PeoplePage() {
 
   const columns: TableProps<PersonListRow>['columns'] = [
     {
-      title: 'Name',
+      title: tr('Name'),
       key: 'display_name',
       sorter: true,
       sortOrder: sortOrder('display_name'),
@@ -99,7 +100,7 @@ export default function PeoplePage() {
       ),
     },
     {
-      title: 'Job title',
+      title: tr('Job title'),
       key: 'job_title',
       dataIndex: 'job_title',
       sorter: true,
@@ -109,7 +110,7 @@ export default function PeoplePage() {
       render: (v: string | null) => v ?? <span className="k-muted">—</span>,
     },
     {
-      title: 'Primary unit',
+      title: tr('Primary unit'),
       key: 'primary_org_unit_name',
       sorter: true,
       sortOrder: sortOrder('primary_org_unit_name'),
@@ -123,7 +124,7 @@ export default function PeoplePage() {
         ),
     },
     {
-      title: 'Manager',
+      title: tr('Manager'),
       key: 'manager_name',
       sorter: true,
       sortOrder: sortOrder('manager_name'),
@@ -132,7 +133,7 @@ export default function PeoplePage() {
       render: (_, p) => (p.manager_id ? <PersonLink id={p.manager_id}>{p.manager_name}</PersonLink> : <span className="k-muted">—</span>),
     },
     {
-      title: 'Type',
+      title: tr('Type'),
       key: 'worker_type',
       sorter: true,
       sortOrder: sortOrder('worker_type'),
@@ -140,7 +141,7 @@ export default function PeoplePage() {
       render: (_, p) => <WorkerTypeTag type={p.worker_type} company={p.contractor_company} />,
     },
     {
-      title: 'Status',
+      title: tr('Status'),
       key: 'status',
       sorter: true,
       sortOrder: sortOrder('status'),
@@ -149,7 +150,7 @@ export default function PeoplePage() {
       render: (_, p) => (p.out_of_office && p.status === 'active' ? <OutOfOfficeTag /> : <StatusTag status={p.status} startDate={p.start_date} endDate={p.end_date} />),
     },
     {
-      title: 'Start',
+      title: tr('Start'),
       key: 'start_date',
       dataIndex: 'start_date',
       sorter: true,
@@ -159,7 +160,7 @@ export default function PeoplePage() {
       render: fmtDate,
     },
     {
-      title: 'End',
+      title: tr('End'),
       key: 'end_date',
       dataIndex: 'end_date',
       sorter: true,
@@ -171,7 +172,7 @@ export default function PeoplePage() {
       render: (v: string | null) => (v ? fmtDate(v) : <span className="k-muted">—</span>),
     },
     {
-      title: 'Location',
+      title: tr('Location'),
       key: 'location',
       sorter: true,
       sortOrder: sortOrder('location'),
@@ -201,12 +202,12 @@ export default function PeoplePage() {
   return (
     <div className="k-page">
       <PageHeader
-        title="People"
-        subtitle="Everyone at Black Forest Sensors — employees, contractors, interns and working students."
+        title={tr('People')}
+        subtitle={tr('Everyone at Black Forest Sensors — employees, contractors, interns and working students.')}
         extra={
           isHr && (
             <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>
-              New person
+              {tr('New person')}
             </Button>
           )
         }
@@ -215,44 +216,44 @@ export default function PeoplePage() {
 
       <div className="k-kpis">
         <KpiTile
-          label="Active headcount"
+          label={tr('Active headcount')}
           value={kpis.data?.active}
           loading={kpis.isPending}
           icon={<TeamOutlined />}
           accent="#6366f1"
-          hint={kpis.data ? `${fmtNumber(kpis.data.alumni)} alumni` : undefined}
+          hint={kpis.data ? tr('{alumni} alumni', { alumni: fmtNumber(kpis.data.alumni) }) : undefined}
           onClick={() => update({ status: 'active', type: undefined })}
           active={status === 'active' && !search.type}
         />
         <KpiTile
-          label="Contractors"
+          label={tr('Contractors')}
           value={kpis.data?.contractors}
           loading={kpis.isPending}
           icon={<SolutionOutlined />}
           accent="#a78bfa"
-          hint={kpis.data && kpis.data.active ? `${Math.round((kpis.data.contractors / kpis.data.active) * 100)} % of headcount` : undefined}
+          hint={kpis.data && kpis.data.active ? tr('{contractors} % of headcount', { contractors: Math.round((kpis.data.contractors / kpis.data.active) * 100) }) : undefined}
           onClick={() => update({ type: 'contractor', status: 'active' })}
           active={search.type === 'contractor'}
         />
         <KpiTile
-          label="Starting soon"
+          label={tr('Starting soon')}
           value={kpis.data?.preboarding}
           loading={kpis.isPending}
           icon={<ClockCircleOutlined />}
           accent="#3b82f6"
-          hint="Preboarding, next 60 days"
+          hint={tr('Preboarding, next 60 days')}
           onClick={() => update({ status: 'preboarding', type: undefined, sort: 'start_date', desc: undefined })}
           active={status === 'preboarding'}
         />
         {/* only HR and line managers get planned last days */}
         {!!kpis.data?.leaving && (
           <KpiTile
-            label="Leaving"
+            label={tr('Leaving')}
             value={kpis.data.leaving}
             loading={false}
             icon={<LogoutOutlined />}
             accent="#f59e0b"
-            hint="Notice given, next 90 days"
+            hint={tr('Notice given, next 90 days')}
             onClick={() => update({ status: 'leaving', type: undefined, sort: 'end_date', desc: undefined })}
             active={status === 'leaving'}
           />
@@ -266,8 +267,8 @@ export default function PeoplePage() {
             value={view}
             onChange={setView}
             options={[
-              { value: 'headcount', label: 'Headcount' },
-              { value: 'map', label: 'Map' },
+              { value: 'headcount', label: tr('Headcount') },
+              { value: 'map', label: tr('Map') },
             ]}
           />
         }
@@ -277,9 +278,9 @@ export default function PeoplePage() {
             value={months}
             onChange={(v) => setMonths(v)}
             options={[
-              { value: 12, label: '12 mo' },
-              { value: 24, label: '24 mo' },
-              { value: 36, label: '36 mo' },
+              { value: 12, label: tr('12 mo') },
+              { value: 24, label: tr('24 mo') },
+              { value: 36, label: tr('36 mo') },
             ]}
           />
         )}
@@ -302,7 +303,7 @@ export default function PeoplePage() {
           onReset={() => void navigate({ to: '/people', search: {}, replace: true })}
           onExport={() => void exportCsv()}
           exporting={exporting}
-          summary={list.data ? `${fmtNumber(total)} ${total === 1 ? 'person' : 'people'}` : ''}
+          summary={list.data ? `${fmtNumber(total)} ${total === 1 ? tr('person') : tr('people')}` : ''}
         />
         {list.isError ? (
           <QueryError error={list.error} onRetry={() => void list.refetch()} />
@@ -325,7 +326,7 @@ export default function PeoplePage() {
               emptyText: list.isPending ? (
                 <CardSkeleton rows={8} />
               ) : (
-                <EmptyState title="No people match these filters" description="Try removing a filter or searching for something else." />
+                <EmptyState title={tr('No people match these filters')} description={tr('Try removing a filter or searching for something else.')} />
               ),
             }}
             pagination={{
@@ -334,7 +335,7 @@ export default function PeoplePage() {
               total,
               showSizeChanger: true,
               pageSizeOptions: [10, 25, 50, 100],
-              showTotal: (t, [a, b]) => `${fmtNumber(a)}–${fmtNumber(b)} of ${fmtNumber(t)}`,
+              showTotal: (t, [a, b]) => tr('{a}–{b} of {t}', { a: fmtNumber(a), b: fmtNumber(b), t: fmtNumber(t) }),
               style: { padding: '0 16px' },
             }}
           />

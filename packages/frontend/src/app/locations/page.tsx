@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState, QueryError } from '@/components/ui/states';
 import { UrlTable } from '@/components/ui/UrlTable';
 import { isRemote, parseCoordinates } from '@/lib/coordinates';
+import { lang, tr } from '@/lib/i18n';
 
 interface Row {
   name: string;
@@ -19,7 +20,7 @@ interface Row {
   workplace: Workplace | undefined;
 }
 
-const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
+const countryNames = new Intl.DisplayNames([lang], { type: 'region' });
 
 /** Where people work: map and list. HR sets the address, the coordinates and the legal entity. */
 export default function LocationsPage() {
@@ -40,7 +41,7 @@ export default function LocationsPage() {
 
   return (
     <div className="k-page">
-      <PageHeader title="Locations" subtitle="Where people work" />
+      <PageHeader title={tr('Locations')} subtitle={tr('Where people work')} />
       <Card className="k-card">
         <PeopleMap filters={{}} />
       </Card>
@@ -55,14 +56,14 @@ export default function LocationsPage() {
             loading={people.isPending || workplaces.isPending}
             pagination={{ pageSize: 25, hideOnSinglePage: true }}
             scroll={{ x: 900 }}
-            locale={{ emptyText: <EmptyState title="Nobody has a location yet" /> }}
+            locale={{ emptyText: <EmptyState title={tr('Nobody has a location yet')} /> }}
             columns={[
-              { title: 'Location', dataIndex: 'name', sorter: (a, b) => a.name.localeCompare(b.name), render: (v: string) => <span style={{ fontWeight: 550 }}>{v}</span> },
-              { title: 'Address', key: 'address', render: (_, r) => (r.workplace?.address ? <span style={{ whiteSpace: 'pre-line' }}>{r.workplace.address}</span> : <span className="k-muted">—</span>) },
-              { title: 'Country', key: 'country', render: (_, r) => r.countries.join(', ') || '—' },
-              { title: 'Legal entity', key: 'entity', render: (_, r) => r.workplace?.legal_entity ?? <span className="k-muted">—</span> },
+              { title: tr('Location'), dataIndex: 'name', sorter: (a, b) => a.name.localeCompare(b.name), render: (v: string) => <span style={{ fontWeight: 550 }}>{v}</span> },
+              { title: tr('Address'), key: 'address', render: (_, r) => (r.workplace?.address ? <span style={{ whiteSpace: 'pre-line' }}>{r.workplace.address}</span> : <span className="k-muted">—</span>) },
+              { title: tr('Country'), key: 'country', render: (_, r) => r.countries.join(', ') || '—' },
+              { title: tr('Legal entity'), key: 'entity', render: (_, r) => r.workplace?.legal_entity ?? <span className="k-muted">—</span> },
               {
-                title: 'People',
+                title: tr('People'),
                 dataIndex: 'people',
                 align: 'right',
                 width: 110,
@@ -85,8 +86,8 @@ export default function LocationsPage() {
                       // people who work remotely have no workplace
                       render: (_: unknown, r: Row) =>
                         !isRemote(r.name) && (
-                          <Button size="small" aria-label={`Edit ${r.name}`} onClick={() => setEditing(r)}>
-                            Edit
+                          <Button size="small" aria-label={tr('Edit {name}', { name: r.name })} onClick={() => setEditing(r)}>
+                            {tr('Edit')}
                           </Button>
                         ),
                     },
@@ -106,7 +107,7 @@ function LocationDialog({ row: { name, workplace: w }, onClose }: { row: Row; on
   const save = useSaveWorkplace();
   const { message } = App.useApp();
   return (
-    <Modal open title={name} okText="Save" onCancel={onClose} onOk={form.submit} okButtonProps={{ loading: save.isPending }}>
+    <Modal open title={name} okText={tr('Save')} onCancel={onClose} onOk={form.submit} okButtonProps={{ loading: save.isPending }}>
       <Form
         form={form}
         layout="vertical"
@@ -118,19 +119,19 @@ function LocationDialog({ row: { name, workplace: w }, onClose }: { row: Row; on
           )
         }
       >
-        <Form.Item name="address" label="Address">
-          <Input.TextArea autoSize={{ minRows: 2, maxRows: 5 }} maxLength={500} placeholder={'Street and number\nPostcode and city'} />
+        <Form.Item name="address" label={tr('Address')}>
+          <Input.TextArea autoSize={{ minRows: 2, maxRows: 5 }} maxLength={500} placeholder={tr('Street and number\nPostcode and city')} />
         </Form.Item>
-        <Form.Item name="entity" label="Legal entity" extra="The company that runs this location, if it has one of its own.">
+        <Form.Item name="entity" label={tr('Legal entity')} extra={tr('The company that runs this location, if it has one of its own.')}>
           <Input maxLength={200} />
         </Form.Item>
         <Form.Item
           name="at"
-          label="Coordinates"
-          extra="Puts the location on the map. Copy them from any map service, e.g. 47.99590, 7.85222."
-          rules={[{ validator: (_, v?: string) => (!v?.trim() || parseCoordinates(v) ? Promise.resolve() : Promise.reject(new Error('Enter latitude and longitude, e.g. 47.99590, 7.85222'))) }]}
+          label={tr('Coordinates')}
+          extra={tr('Puts the location on the map. Copy them from any map service, e.g. 47.99590, 7.85222.')}
+          rules={[{ validator: (_, v?: string) => (!v?.trim() || parseCoordinates(v) ? Promise.resolve() : Promise.reject(new Error(tr('Enter latitude and longitude, e.g. 47.99590, 7.85222')))) }]}
         >
-          <Input placeholder="Latitude, longitude" />
+          <Input placeholder={tr('Latitude, longitude')} />
         </Form.Item>
       </Form>
     </Modal>

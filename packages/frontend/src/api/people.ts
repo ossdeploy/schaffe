@@ -4,6 +4,7 @@ import { inList, pgQuote, rest, restAll, restCount, type RestParam } from './cli
 import { qk } from './keys';
 import { fetchDescendants } from './orgUnits';
 import { isoDate } from '@/lib/format';
+import { tr } from '@/lib/i18n';
 
 export type StatusFilter = 'current' | 'all' | PersonStatus;
 
@@ -185,7 +186,7 @@ export function usePeopleByCountry(f: PeopleFilters) {
       for (const r of rows) {
         if (!r.country_code) continue;
         const locations = byCountry.get(r.country_code) ?? new Map<string, number>();
-        const location = r.location ?? 'No location';
+        const location = r.location ?? tr('No location');
         byCountry.set(r.country_code, locations.set(location, (locations.get(location) ?? 0) + 1));
       }
       const countries: CountryCount[] = [...byCountry].map(([country, locations]) => ({

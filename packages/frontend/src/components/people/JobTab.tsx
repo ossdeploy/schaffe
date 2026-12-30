@@ -10,6 +10,7 @@ import { usePersonPositions } from '@/api/positions';
 import { Markdown } from '@/components/ui/Markdown';
 import { CardSkeleton, QueryError } from '@/components/ui/states';
 import { fmtDate } from '@/lib/format';
+import { tr, trParts } from '@/lib/i18n';
 
 /** What the person does, and the job posting they were hired with. */
 export function JobTab({ p }: { p: Person }) {
@@ -23,14 +24,14 @@ export function JobTab({ p }: { p: Person }) {
         <Card
           key={pos.id}
           className="k-card"
-          title={`Job posting · ${pos.title}`}
+          title={tr('Job posting · {title}', { title: pos.title })}
           extra={
             <Link to="/positions/$positionId" params={{ positionId: pos.id }} className="k-link">
-              Opened {fmtDate(pos.opened_on)}
+              {tr('Opened {opened_on}', { opened_on: fmtDate(pos.opened_on) })}
             </Link>
           }
         >
-          {pos.description ? <Markdown>{pos.description}</Markdown> : <span className="k-muted">The posting has no text.</span>}
+          {pos.description ? <Markdown>{pos.description}</Markdown> : <span className="k-muted">{tr('The posting has no text.')}</span>}
         </Card>
       ))}
     </div>
@@ -52,13 +53,13 @@ function JobDescription({ p }: { p: Person }) {
   return (
     <Card
       className="k-card"
-      title="Job description"
+      title={tr('Job description')}
       extra={
         isHr &&
         attrs.data &&
         draft === null && (
           <Button size="small" onClick={() => setDraft(text ?? '')}>
-            {text ? 'Edit' : 'Add'}
+            {text ? tr('Edit') : tr('Add')}
           </Button>
         )
       }
@@ -72,18 +73,18 @@ function JobDescription({ p }: { p: Person }) {
             onChange={(e) => setDraft(e.target.value)}
             autoSize={{ minRows: 8, maxRows: 24 }}
             autoFocus
-            aria-label="Job description"
-            placeholder={'## Tasks\n- …\n\n## Responsibilities\n- …'}
+            aria-label={tr('Job description')}
+            placeholder={tr('## Tasks\n- …\n\n## Responsibilities\n- …')}
           />
           <div className="k-md-actions">
-            <span className="k-muted">Markdown: ## heading, - list, **bold**</span>
-            <Button onClick={() => setDraft(null)}>Cancel</Button>
+            <span className="k-muted">{tr('Markdown: ## heading, - list, **bold**')}</span>
+            <Button onClick={() => setDraft(null)}>{tr('Cancel')}</Button>
             <Button
               type="primary"
               loading={save.isPending}
               onClick={() => save.mutate({ id: own?.id, text: draft.trim() }, { onSuccess: () => setDraft(null), onError: (e) => void message.error(e.message) })}
             >
-              Save
+              {tr('Save')}
             </Button>
           </div>
         </>
@@ -91,11 +92,11 @@ function JobDescription({ p }: { p: Person }) {
         <Markdown>{text}</Markdown>
       ) : general ? (
         <>
-          <p className="k-muted">What the job title {p.job_title} entails for everyone who has it.</p>
+          <p className="k-muted">{trParts('What the job title {job_title} entails for everyone who has it.', { job_title: p.job_title })}</p>
           <Markdown>{general}</Markdown>
         </>
       ) : (
-        <span className="k-muted">Not described yet</span>
+        <span className="k-muted">{tr('Not described yet')}</span>
       )}
     </Card>
   );

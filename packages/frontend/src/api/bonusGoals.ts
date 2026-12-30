@@ -6,6 +6,7 @@ import { isoDate } from '@/lib/format';
 import type { PeriodRef } from '@/lib/okrs';
 import { ApiError, rest, restAll } from './client';
 import { qk } from './keys';
+import { tr } from '@/lib/i18n';
 
 /** The goals of one period the caller may see (own, reports', HR: everyone's). */
 export function useBonusGoals(period: PeriodRef | undefined) {
@@ -63,7 +64,7 @@ export const useSaveBonusGoals = () =>
     if ('create' in args) return void (await rest('bonus_goals', { method: 'POST', body: args.create }));
     const { data } = await rest<BonusGoal[]>('bonus_goals', { method: 'PATCH', params: { id: `in.(${args.ids.join(',')})` }, body: args.patch, prefer: 'return=representation' });
     // RLS filters rows the caller may not change: PostgREST then answers 200 without them
-    if (data.length < args.ids.length) throw new ApiError(403, data.length ? 'Some of these goals can no longer be changed by you' : 'You can no longer change this goal');
+    if (data.length < args.ids.length) throw new ApiError(403, data.length ? tr('Some of these goals can no longer be changed by you') : tr('You can no longer change this goal'));
   });
 
 export const useDeleteBonusGoal = () => useBonusMutation((id: string) => rest('bonus_goals', { method: 'DELETE', params: { id: `eq.${id}` } }));

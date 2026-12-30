@@ -938,3 +938,12 @@ Migration `20261230000004_impersonation.ts`; backend `routes/impersonation.ts`, 
 - **Kept private:** the JWT claim `act` names the real user. `schaffe.is_impersonated()` reads it, and restrictive policies hide private notes, private OKRs and their entries in the change log.
   `api.growth_talks` leaves out preparation that is not shared yet.
 - **Log:** `schaffe.impersonations` has one row per view, with who, whom, start and end; its changes are in the change log for HR and the person.
+
+## 25. Languages
+
+English and German, frontend only: `lib/i18n.ts` with `tr()` and `trParts()`, the German texts in `lib/i18n.de.ts`.
+
+- **The English text is the key.** A text without a translation appears in English; `scripts/i18n.test.mjs` fails for it, and for a translation that loses a placeholder.
+- **The language is read once** from `localStorage` (`schaffe.lang`), else from the browser. Switching reloads the page, so labels in module constants are translated too.
+- **Not translated:** content from the database, among it the templates of growth talks, messages of the backend and database, the release notes, the MCP server and the command line.
+- Dates stay `YYYY-MM-DD` in both languages. German uses "du".

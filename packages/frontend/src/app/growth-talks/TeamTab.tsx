@@ -19,6 +19,7 @@ import { fmtDate } from '@/lib/format';
 import { dayDiff, fmtTime, relativeTalk } from '@/lib/growth';
 import type { GrowthSearch, GrowthTeamFilter } from '@/lib/search-params';
 import { useDebounced } from '@/lib/useDebounced';
+import { tr } from '@/lib/i18n';
 
 interface Props {
   rows: GrowthCoverageRow[];
@@ -77,7 +78,7 @@ export function TeamTab({ rows, loading, error, search, update }: Props) {
 
   const columns: TableProps<GrowthCoverageRow>['columns'] = [
     {
-      title: 'Person',
+      title: tr('Person'),
       key: 'person',
       width: 240,
       fixed: 'left',
@@ -94,7 +95,7 @@ export function TeamTab({ rows, loading, error, search, update }: Props) {
       ),
     },
     {
-      title: 'Unit',
+      title: tr('Unit'),
       key: 'unit',
       width: 130,
       ellipsis: true,
@@ -104,7 +105,7 @@ export function TeamTab({ rows, loading, error, search, update }: Props) {
     ...(hasIndirect && search.scope === 'all'
       ? [
           {
-            title: 'Manager',
+            title: tr('Manager'),
             key: 'manager',
             width: 150,
             ellipsis: true,
@@ -113,13 +114,13 @@ export function TeamTab({ rows, loading, error, search, update }: Props) {
         ]
       : []),
     {
-      title: 'Cadence',
+      title: tr('Cadence'),
       key: 'cadence',
       width: 115,
-      render: (_, r) => (r.has_series ? <CadenceTag cadence={r.cadence} /> : <span className="k-muted">No series</span>),
+      render: (_, r) => (r.has_series ? <CadenceTag cadence={r.cadence} /> : <span className="k-muted">{tr('No series')}</span>),
     },
     {
-      title: 'Last talk',
+      title: tr('Last talk'),
       key: 'last',
       width: 120,
       sorter: (a, b) => (a.last_completed_at ?? '').localeCompare(b.last_completed_at ?? ''),
@@ -127,14 +128,14 @@ export function TeamTab({ rows, loading, error, search, update }: Props) {
         r.last_completed_at ? (
           <div className="k-two-line">
             <span className="k-tabular">{fmtDate(r.last_completed_at)}</span>
-            <span className={`k-muted${(r.days_since_last ?? 0) > 120 ? ' is-warn' : ''}`}>{r.days_since_last} days ago</span>
+            <span className={`k-muted${(r.days_since_last ?? 0) > 120 ? ' is-warn' : ''}`}>{r.days_since_last}{' '}{tr('days ago')}</span>
           </div>
         ) : (
-          <span className="k-muted">Never</span>
+          <span className="k-muted">{tr('Never')}</span>
         ),
     },
     {
-      title: 'Next talk',
+      title: tr('Next talk'),
       key: 'next',
       width: 150,
       sorter: (a, b) => (a.next_scheduled_at ?? '9').localeCompare(b.next_scheduled_at ?? '9'),
@@ -150,7 +151,7 @@ export function TeamTab({ rows, loading, error, search, update }: Props) {
               </span>
             ) : (
               <span className={`k-muted${dayDiff(r.next_scheduled_at) < 0 ? ' is-warn' : ''}`}>
-                {dayDiff(r.next_scheduled_at) < 0 ? `due ${relativeTalk(r.next_scheduled_at)}` : relativeTalk(r.next_scheduled_at)}
+                {dayDiff(r.next_scheduled_at) < 0 ? tr('due {next_scheduled_at}', { next_scheduled_at: relativeTalk(r.next_scheduled_at) }) : relativeTalk(r.next_scheduled_at)}
               </span>
             )}
           </div>
@@ -159,7 +160,7 @@ export function TeamTab({ rows, loading, error, search, update }: Props) {
         ),
     },
     {
-      title: 'Host',
+      title: tr('Host'),
       key: 'host',
       width: 135,
       ellipsis: true,
@@ -178,7 +179,7 @@ export function TeamTab({ rows, loading, error, search, update }: Props) {
           <Space size={4} onClick={(e) => e.stopPropagation()}>
             {!r.has_series && direct && (
               <Button size="small" type="primary" ghost icon={<PlusOutlined />} onClick={() => void openSeries(r)}>
-                Start series
+                {tr('Start series')}
               </Button>
             )}
             {r.next_talk_id && r.is_overdue && (
@@ -188,22 +189,22 @@ export function TeamTab({ rows, loading, error, search, update }: Props) {
                 icon={<CalendarOutlined />}
                 onClick={() => setReschedule({ talkId: r.next_talk_id!, personName: r.display_name, scheduledAt: r.next_scheduled_at })}
               >
-                Schedule now
+                {tr('Schedule now')}
               </Button>
             )}
             {r.next_talk_id && !r.is_overdue && (
-              <Tooltip title="Reschedule the next talk">
+              <Tooltip title={tr('Reschedule the next talk')}>
                 <Button
                   size="small"
                   icon={<CalendarOutlined />}
-                  aria-label="Reschedule"
+                  aria-label={tr('Reschedule')}
                   onClick={() => setReschedule({ talkId: r.next_talk_id!, personName: r.display_name, scheduledAt: r.next_scheduled_at })}
                 />
               </Tooltip>
             )}
             {r.has_series && direct && (
-              <Tooltip title="Series settings">
-                <Button size="small" icon={<SettingOutlined />} aria-label="Series settings" onClick={() => void openSeries(r)} />
+              <Tooltip title={tr('Series settings')}>
+                <Button size="small" icon={<SettingOutlined />} aria-label={tr('Series settings')} onClick={() => void openSeries(r)} />
               </Tooltip>
             )}
           </Space>
@@ -217,39 +218,39 @@ export function TeamTab({ rows, loading, error, search, update }: Props) {
   return (
     <div className="k-stack">
       <div className="k-kpis">
-        <KpiTile label="Reports" value={kpi.total} icon={<TeamOutlined />} accent="#6366f1" loading={loading} hint={hasIndirect ? (search.scope === 'all' ? 'direct and indirect' : 'direct') : 'direct reports'} onClick={() => update({ f: undefined })} active={filter === 'all'} />
+        <KpiTile label={tr('Reports')} value={kpi.total} icon={<TeamOutlined />} accent="#6366f1" loading={loading} hint={hasIndirect ? (search.scope === 'all' ? tr('direct and indirect') : tr('direct')) : tr('direct reports')} onClick={() => update({ f: undefined })} active={filter === 'all'} />
         <KpiTile
-          label="With a series"
+          label={tr('With a series')}
           value={kpi.covered}
           icon={<CheckCircleOutlined />}
           accent="#10b981"
           loading={loading}
-          hint={kpi.total ? `${Math.round((kpi.covered / kpi.total) * 100)} % coverage · ${kpi.none} without` : undefined}
+          hint={kpi.total ? tr('{covered} % coverage · {none} without', { covered: Math.round((kpi.covered / kpi.total) * 100), none: kpi.none }) : undefined}
           onClick={() => update({ f: filter === 'none' ? undefined : 'none' })}
           active={filter === 'none'}
         />
-        <KpiTile label="Overdue" value={kpi.overdue} icon={<WarningOutlined />} accent="#f43f5e" loading={loading} hint="scheduled > 14 days ago" onClick={() => update({ f: filter === 'overdue' ? undefined : 'overdue' })} active={filter === 'overdue'} />
-        <KpiTile label="Next 7 days" value={kpi.soon} icon={<ClockCircleOutlined />} accent="#0891b2" loading={loading} hint="upcoming talks" onClick={() => update({ f: filter === 'soon' ? undefined : 'soon' })} active={filter === 'soon'} />
+        <KpiTile label={tr('Overdue')} value={kpi.overdue} icon={<WarningOutlined />} accent="#f43f5e" loading={loading} hint={tr('scheduled > 14 days ago')} onClick={() => update({ f: filter === 'overdue' ? undefined : 'overdue' })} active={filter === 'overdue'} />
+        <KpiTile label={tr('Next 7 days')} value={kpi.soon} icon={<ClockCircleOutlined />} accent="#0891b2" loading={loading} hint={tr('upcoming talks')} onClick={() => update({ f: filter === 'soon' ? undefined : 'soon' })} active={filter === 'soon'} />
       </div>
       <Card className="k-card" styles={{ body: { padding: 0 } }}>
         <div className="k-filterbar">
           <Input
             allowClear
             prefix={<SearchOutlined className="k-muted" />}
-            placeholder="Filter by name, title, unit…"
+            placeholder={tr('Filter by name, title, unit…')}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             style={{ width: 280 }}
-            aria-label="Filter team"
+            aria-label={tr('Filter team')}
           />
           <Segmented
             value={filter}
             onChange={(v) => update({ f: v === 'all' ? undefined : (v as GrowthSearch['f']) })}
             options={[
-              { value: 'all', label: 'All' },
-              { value: 'overdue', label: `Overdue${kpi.overdue ? ` · ${kpi.overdue}` : ''}` },
-              { value: 'soon', label: 'Next 7 days' },
-              { value: 'none', label: 'No series' },
+              { value: 'all', label: tr('All') },
+              { value: 'overdue', label: tr('Overdue{what}', { what: kpi.overdue ? ` · ${kpi.overdue}` : '' }) },
+              { value: 'soon', label: tr('Next 7 days') },
+              { value: 'none', label: tr('No series') },
             ]}
           />
           <span style={{ flex: 1 }} />
@@ -258,8 +259,8 @@ export function TeamTab({ rows, loading, error, search, update }: Props) {
               value={search.scope === 'all' ? 'all' : 'direct'}
               onChange={(v) => update({ scope: v === 'all' ? 'all' : undefined })}
               options={[
-                { value: 'direct', label: 'Direct reports' },
-                { value: 'all', label: 'All reports' },
+                { value: 'direct', label: tr('Direct reports') },
+                { value: 'all', label: tr('All reports') },
               ]}
             />
           )}
@@ -280,7 +281,7 @@ export function TeamTab({ rows, loading, error, search, update }: Props) {
               onClick: () => r.next_talk_id && void navigate({ to: '/growth-talks/$talkId', params: { talkId: r.next_talk_id } }),
             })}
             scroll={{ x: 900 }}
-            locale={{ emptyText: <EmptyState title="No one matches" description="Try another filter." /> }}
+            locale={{ emptyText: <EmptyState title={tr('No one matches')} description={tr('Try another filter.')} /> }}
           />
         )}
       </Card>

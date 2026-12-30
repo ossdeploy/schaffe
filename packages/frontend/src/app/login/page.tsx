@@ -4,18 +4,20 @@ import { Alert, Button, Skeleton, Spin, Tag } from 'antd';
 import { useEffect, useState } from 'react';
 import { MOCK_USERS } from '@schaffe/shared';
 import { startOidcLogin, useAuthConfig, useMe, useMockLogin } from '@/api/auth';
+import { LanguageSwitch } from '@/components/layout/LanguageSwitch';
 import { Logo } from '@/components/layout/Logo';
 import { useThemeMode } from '@/components/providers/theme-context';
 import { PersonAvatar } from '@/components/ui/PersonAvatar';
 import { QueryError } from '@/components/ui/states';
 import { roleLabel } from '@/lib/format';
+import { tr } from '@/lib/i18n';
 
 const LOGIN_ERRORS: Record<string, string> = {
-  login_expired: 'The sign-in took too long. Please try again.',
-  idp_error: 'The identity provider reported an error.',
-  login_failed: 'Sign-in failed. Please try again.',
-  not_allowed: 'Your account is not allowed to use Schaffe. Ask an administrator of your organization.',
-  not_enabled: 'This sign-in method is not enabled.',
+  login_expired: tr('The sign-in took too long. Please try again.'),
+  idp_error: tr('The identity provider reported an error.'),
+  login_failed: tr('Sign-in failed. Please try again.'),
+  not_allowed: tr('Your account is not allowed to use Schaffe. Ask an administrator of your organization.'),
+  not_enabled: tr('This sign-in method is not enabled.'),
 };
 
 export default function LoginPage() {
@@ -56,39 +58,42 @@ export default function LoginPage() {
       <aside className="k-login-brand">
         <Logo />
         <div className="k-login-pitch">
-          <h1>The people directory your whole company can rely on.</h1>
-          <p>People, org units, matrix structures and reporting lines — API-first, with a complete change history.</p>
+          <h1>{tr('The people directory your whole company can rely on.')}</h1>
+          <p>{tr('People, org units, matrix structures and reporting lines — API-first, with a complete change history.')}</p>
           <ul>
-            <li>Global directory with live headcount</li>
-            <li>Org structure as a real graph (DAG), not just a tree</li>
-            <li>Solid and dotted reporting lines</li>
+            <li>{tr('Global directory with live headcount')}</li>
+            <li>{tr('Org structure as a real graph (DAG), not just a tree')}</li>
+            <li>{tr('Solid and dotted reporting lines')}</li>
           </ul>
         </div>
-        {config.data?.mode === 'mock' && <div className="k-login-foot">Black Forest Sensors · demo workspace</div>}
+        {config.data?.mode === 'mock' && <div className="k-login-foot">{tr('Black Forest Sensors · demo workspace')}</div>}
       </aside>
       <main className="k-login-main">
-        <button type="button" className="k-icon-btn k-login-theme" onClick={toggle} aria-label="Toggle theme">
-          {mode === 'dark' ? <SunOutlined /> : <MoonOutlined />}
-        </button>
+        <div className="k-login-theme">
+          <LanguageSwitch />
+          <button type="button" className="k-icon-btn" onClick={toggle} aria-label={tr('Toggle theme')}>
+            {mode === 'dark' ? <SunOutlined /> : <MoonOutlined />}
+          </button>
+        </div>
         <div className="k-login-card">
-          <h2>Sign in to Schaffe</h2>
-          {error && <Alert type="warning" showIcon title={LOGIN_ERRORS[error] ?? 'Sign-in failed. Please try again.'} style={{ margin: '12px 0' }} />}
+          <h2>{tr('Sign in to Schaffe')}</h2>
+          {error && <Alert type="warning" showIcon title={LOGIN_ERRORS[error] ?? tr('Sign-in failed. Please try again.')} style={{ margin: '12px 0' }} />}
           {config.isPending && <Skeleton active paragraph={{ rows: 4 }} />}
           {config.isError && <QueryError error={config.error} onRetry={() => void config.refetch()} compact />}
           {config.data?.mode === 'oidc' && (
             <>
-              <p className="k-muted">Use your company account to continue.</p>
+              <p className="k-muted">{tr('Use your company account to continue.')}</p>
               <Button type="primary" size="large" block icon={<LoginOutlined />} onClick={() => startOidcLogin(returnTo)}>
-                Sign in with {config.data.displayName}
+                {tr('Sign in with {displayName}', { displayName: config.data.displayName })}
               </Button>
               <div className="k-login-note">
-                <SafetyCertificateOutlined /> Single sign-on via OpenID Connect
+                <SafetyCertificateOutlined />{' '}{tr('Single sign-on via OpenID Connect')}
               </div>
             </>
           )}
           {config.data?.mode === 'mock' && (
             <>
-              <p className="k-muted">Demo mode — pick a user to explore the app with their permissions.</p>
+              <p className="k-muted">{tr('Demo mode — pick a user to explore the app with their permissions.')}</p>
               {login.isError && <Alert type="error" showIcon title={login.error.message} style={{ marginBottom: 12 }} />}
               <div className="k-demo-users">
                 {(config.data.mockUsers ?? []).map((u) => {

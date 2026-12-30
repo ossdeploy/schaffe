@@ -5,13 +5,14 @@ import { EmptyState } from '@/components/ui/states';
 import { jobPlace } from '@/lib/careers';
 import { WORKER_TYPE_META } from '@/lib/colors';
 import { CareersLayout, CareersState } from './CareersLayout';
+import { tr } from '@/lib/i18n';
 
 /** Public: the open positions that HR announces externally. */
 export default function CareersPage() {
   const careers = useCareers();
   const company = careers.data?.company;
   useEffect(() => {
-    if (company) document.title = `Jobs at ${company}`;
+    if (company) document.title = tr('Jobs at {company}', { company });
     return () => void (document.title = 'Schaffe');
   }, [company]);
   if (!careers.data) return <CareersState query={careers} what="Page" />;
@@ -19,8 +20,8 @@ export default function CareersPage() {
 
   return (
     <CareersLayout company={company}>
-      <h1>Open positions</h1>
-      {jobs.length === 0 && <EmptyState title="No open positions at the moment" />}
+      <h1>{tr('Open positions')}</h1>
+      {jobs.length === 0 && <EmptyState title={tr('No open positions at the moment')} />}
       <ul className="k-careers-list">
         {jobs.map((job) => (
           <li key={job.id}>

@@ -4,6 +4,7 @@ import { usePalette, useThemeMode } from '@/components/providers/theme-context';
 import { fmtMonth } from '@/lib/format';
 import { GROWTH_CHART } from '@/lib/growth';
 import { EChart, type EChartsCoreOption } from './EChart';
+import { tr } from '@/lib/i18n';
 
 interface TooltipParam {
   seriesName: string;
@@ -13,10 +14,10 @@ interface TooltipParam {
 }
 
 const SERIES = [
-  { key: 'completed', name: 'Completed' },
-  { key: 'missed', name: 'Missed' },
-  { key: 'cancelled', name: 'Cancelled' },
-  { key: 'scheduled', name: 'Scheduled' },
+  { key: 'completed', name: tr('Completed') },
+  { key: 'missed', name: tr('Missed') },
+  { key: 'cancelled', name: tr('Cancelled') },
+  { key: 'scheduled', name: tr('Scheduled') },
 ] as const;
 
 /** Monthly talk outcomes as stacked bars. */
@@ -61,7 +62,7 @@ export function GrowthStatsChart({ data, height = 300 }: { data: GrowthTalkStats
                 `<div style="display:flex;justify-content:space-between;gap:24px">${s.marker}<span style="flex:1">${s.seriesName}</span><b>${s.value ?? 0}</b></div>`,
             )
             .join('');
-          return `<div style="font-weight:600;margin-bottom:4px">${d.month.slice(0, 7)} · ${total} talks</div>${rows}`;
+          return `<div style="font-weight:600;margin-bottom:4px">${d.month.slice(0, 7)} · ${tr('{total} talks', { total })}</div>${rows}`;
         },
       },
       xAxis: { type: 'category', data: months, ...axis, splitLine: { show: false }, axisLabel: { ...axis.axisLabel, hideOverlap: true } },
@@ -84,5 +85,5 @@ export function GrowthStatsChart({ data, height = 300 }: { data: GrowthTalkStats
       ],
     };
   }, [data, p, c, mode]);
-  return <EChart option={option} height={height} ariaLabel="Growth talks per month by outcome" />;
+  return <EChart option={option} height={height} ariaLabel={tr('Growth talks per month by outcome')} />;
 }

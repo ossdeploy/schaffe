@@ -1,6 +1,7 @@
 import { renderMarkdown, type CareerJob } from '@schaffe/shared';
+import { lang } from './i18n.ts';
 
-const countryName = (code: string) => new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code;
+const countryName = (code: string) => new Intl.DisplayNames([lang], { type: 'region' }).of(code) ?? code;
 
 export const isRemote = (job: CareerJob) => job.location.toLowerCase() === 'remote';
 export const jobPlace = (job: CareerJob) => (job.country_code ? `${job.location}, ${countryName(job.country_code)}` : job.location);

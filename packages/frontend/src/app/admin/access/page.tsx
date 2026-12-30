@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { UrlTable } from '@/components/ui/UrlTable';
 import { EmptyState, NotFound, QueryError } from '@/components/ui/states';
 import { roleLabel } from '@/lib/format';
+import { tr } from '@/lib/i18n';
 
 const ROLE_OPTIONS = GRANTABLE_ROLES.map((role) => ({ value: role, label: roleLabel(role) }));
 
@@ -23,7 +24,7 @@ export default function AccessPage() {
       { email, role },
       {
         onSuccess: () => {
-          void message.success(role ? `${email} is now ${roleLabel(role)}` : `Role of ${email} removed`);
+          void message.success(role ? tr('{email} is now {role}', { email, role: roleLabel(role) }) : tr('Role of {email} removed', { email }));
           form.resetFields();
         },
         onError: (e) => void message.error(e.message),
@@ -32,20 +33,20 @@ export default function AccessPage() {
 
   return (
     <div className="k-page">
-      <PageHeader title="Access" subtitle="Roles granted in Schaffe, on top of the groups of your organization" />
+      <PageHeader title={tr('Access')} subtitle={tr('Roles granted in Schaffe, on top of the groups of your organization')} />
       {!hasDataAccess(me) && (
         <Alert
           type="info"
           showIcon
           style={{ marginBottom: 16 }}
-          title="You are an administrator without access to HR data"
-          description="You can manage who has which role. To see people, org units or growth talks, grant yourself a role; the change log records it."
+          title={tr('You are an administrator without access to HR data')}
+          description={tr('You can manage who has which role. To see people, org units or growth talks, grant yourself a role; the change log records it.')}
           action={
             <Space orientation="vertical">
               {GRANTABLE_ROLES.map((role) => (
-                <Popconfirm key={role} title={`Grant yourself the role ${roleLabel(role)}?`} okText="Grant" onConfirm={() => save(me.email, role)}>
+                <Popconfirm key={role} title={tr('Grant yourself the role {role}?', { role: roleLabel(role) })} okText={tr('Grant')} onConfirm={() => save(me.email, role)}>
                   <Button size="small" block disabled={!me.email} loading={setGrant.isPending}>
-                    Become {roleLabel(role)}
+                    {tr('Become {role}', { role: roleLabel(role) })}
                   </Button>
                 </Popconfirm>
               ))}
@@ -53,20 +54,20 @@ export default function AccessPage() {
           }
         />
       )}
-      <Card title="Grant a role" style={{ marginBottom: 16 }}>
+      <Card title={tr('Grant a role')} style={{ marginBottom: 16 }}>
         <Form form={form} layout="inline" initialValues={{ role: 'schaffe_hr' }} onFinish={({ email, role }) => save(email.trim(), role)}>
-          <Form.Item name="email" label="E-mail" rules={[{ required: true, type: 'email', transform: (v: string) => v?.trim() }]}>
-            <Input type="email" placeholder="name@company.com" style={{ width: 260 }} />
+          <Form.Item name="email" label={tr('E-mail')} rules={[{ required: true, type: 'email', transform: (v: string) => v?.trim() }]}>
+            <Input type="email" placeholder={tr('name@company.com')} style={{ width: 260 }} />
           </Form.Item>
-          <Form.Item name="role" label="Role">
+          <Form.Item name="role" label={tr('Role')}>
             <Select options={ROLE_OPTIONS} style={{ width: 140 }} />
           </Form.Item>
           <Button type="primary" htmlType="submit" loading={setGrant.isPending}>
-            Grant
+            {tr('Grant')}
           </Button>
         </Form>
       </Card>
-      <Card title="Granted roles">
+      <Card title={tr('Granted roles')}>
         {grants.isError ? (
           <QueryError error={grants.error} onRetry={() => void grants.refetch()} compact />
         ) : (
@@ -77,19 +78,19 @@ export default function AccessPage() {
             dataSource={grants.data}
             pagination={{ hideOnSinglePage: true }}
             scroll={{ x: 'max-content' }}
-            locale={{ emptyText: <EmptyState title="No roles granted yet" description="Everyone has the role of their group." /> }}
+            locale={{ emptyText: <EmptyState title={tr('No roles granted yet')} description={tr('Everyone has the role of their group.')} /> }}
             columns={[
-              { title: 'E-mail', dataIndex: 'email' },
-              { title: 'Role', dataIndex: 'role', render: (r: string) => <Tag color={r === 'schaffe_hr' ? 'purple' : 'default'} variant="filled">{roleLabel(r)}</Tag> },
-              { title: 'Granted by', dataIndex: 'grantedBy' },
-              { title: 'Since', dataIndex: 'updatedAt', render: (d: string) => d.slice(0, 10) },
+              { title: tr('E-mail'), dataIndex: 'email' },
+              { title: tr('Role'), dataIndex: 'role', render: (r: string) => <Tag color={r === 'schaffe_hr' ? 'purple' : 'default'} variant="filled">{roleLabel(r)}</Tag> },
+              { title: tr('Granted by'), dataIndex: 'grantedBy' },
+              { title: tr('Since'), dataIndex: 'updatedAt', render: (d: string) => d.slice(0, 10) },
               {
                 key: 'actions',
                 align: 'right',
                 render: (_, g) => (
-                  <Popconfirm title={`Remove the role of ${g.email}?`} okText="Remove" okButtonProps={{ danger: true }} onConfirm={() => save(g.email, null)}>
+                  <Popconfirm title={tr('Remove the role of {email}?', { email: g.email })} okText={tr('Remove')} okButtonProps={{ danger: true }} onConfirm={() => save(g.email, null)}>
                     <Button size="small" danger type="text">
-                      Remove
+                      {tr('Remove')}
                     </Button>
                   </Popconfirm>
                 ),

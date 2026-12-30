@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { rest } from '@/api/client';
 import { qk } from '@/api/keys';
 import { tzLabel } from '@/lib/growth';
+import { tr } from '@/lib/i18n';
 
 export interface RescheduleTarget {
   talkId: string;
@@ -49,10 +50,10 @@ export function RescheduleDialog({ target, onClose }: { target: RescheduleTarget
         body: { scheduled_at: at.toISOString(), duration_minutes: v.duration },
       });
       await qc.invalidateQueries({ queryKey: qk.growth.all });
-      message.success(`Talk with ${target.personName} scheduled for ${at.format('YYYY-MM-DD HH:mm')}`);
+      message.success(tr('Talk with {personName} scheduled for {x}', { personName: target.personName, x: at.format('YYYY-MM-DD HH:mm') }));
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not reschedule');
+      setError(e instanceof Error ? e.message : tr('Could not reschedule'));
     } finally {
       setBusy(false);
     }
@@ -61,8 +62,8 @@ export function RescheduleDialog({ target, onClose }: { target: RescheduleTarget
   return (
     <Modal
       open={Boolean(target)}
-      title={overdue ? `Schedule the talk with ${target?.personName}` : `Reschedule the talk with ${target?.personName}`}
-      okText="Schedule"
+      title={overdue ? tr('Schedule the talk with {personName}', { personName: target?.personName }) : tr('Reschedule the talk with {personName}', { personName: target?.personName })}
+      okText={tr('Schedule')}
       onOk={() => form.submit()}
       onCancel={onClose}
       confirmLoading={busy}
@@ -80,18 +81,17 @@ export function RescheduleDialog({ target, onClose }: { target: RescheduleTarget
           {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} />}
           {target.scheduledAt && (
             <p className="k-muted" style={{ marginTop: 0 }}>
-              Currently {dayjs(target.scheduledAt).format('YYYY-MM-DD HH:mm')}
-              {overdue ? ' — overdue.' : '.'} Prep and notes stay with the talk.
+              {tr('Currently {x}{what} Prep and notes stay with the talk.', { x: dayjs(target.scheduledAt).format('YYYY-MM-DD HH:mm'), what: overdue ? tr(' — overdue.') : '.' })}
             </p>
           )}
           <div className="k-form-row">
-            <Form.Item name="date" label="Date" rules={[{ required: true }]} style={{ flex: 1.3 }}>
+            <Form.Item name="date" label={tr('Date')} rules={[{ required: true }]} style={{ flex: 1.3 }}>
               <DatePicker format="YYYY-MM-DD" style={{ width: '100%' }} disabledDate={(d) => d.isBefore(dayjs().startOf('day'))} autoFocus />
             </Form.Item>
-            <Form.Item name="time" label={`Time (${tzLabel()})`} rules={[{ required: true }]} style={{ flex: 1 }}>
+            <Form.Item name="time" label={tr('Time ({tzLabel})', { tzLabel: tzLabel() })} rules={[{ required: true }]} style={{ flex: 1 }}>
               <TimePicker format="HH:mm" minuteStep={5} style={{ width: '100%' }} needConfirm={false} />
             </Form.Item>
-            <Form.Item name="duration" label="Minutes" style={{ width: 96 }}>
+            <Form.Item name="duration" label={tr('Minutes')} style={{ width: 96 }}>
               <InputNumber min={15} max={240} step={15} style={{ width: '100%' }} />
             </Form.Item>
           </div>

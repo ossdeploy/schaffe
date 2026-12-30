@@ -17,3 +17,10 @@ Every page has an address of its own that keeps filters, tabs and sorting, so yo
 `Ctrl+K` finds people, units and pages from anywhere.
 
 ![Search over the people page](../screenshots/search.png)
+
+## Language
+
+Schaffe speaks English and German. It starts in the language of your browser; "DE" or "EN" at the top right switches it, also on the sign-in page and the career page.
+The choice stays in this browser. What people have written themselves, such as job titles, goals and notes, is not translated.
+
+![The people page in German](../screenshots/people-german.png)

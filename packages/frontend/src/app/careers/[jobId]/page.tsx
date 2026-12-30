@@ -8,10 +8,11 @@ import { WORKER_TYPE_META } from '@/lib/colors';
 import { fmtDate } from '@/lib/format';
 import { careerJobRoute } from '@/router';
 import { CareersLayout, CareersState } from '../CareersLayout';
+import { tr } from '@/lib/i18n';
 
 export default function CareerJobPage() {
   const query = useCareerJob(careerJobRoute.useParams().jobId);
-  const title = query.data && `${query.data.job.title} at ${query.data.company}`;
+  const title = query.data && tr('{title} at {company}', { title: query.data.job.title, company: query.data.company });
   useEffect(() => {
     if (title) document.title = title;
     return () => void (document.title = 'Schaffe');
@@ -22,22 +23,22 @@ export default function CareerJobPage() {
   return (
     <CareersLayout company={company}>
       <Link to="/careers" className="k-link-muted">
-        All open positions
+        {tr('All open positions')}
       </Link>
       <h1>{job.title}</h1>
       <p className="k-muted">
-        {[job.department, jobPlace(job), WORKER_TYPE_META[job.worker_type].label, job.start_date && `starting ${fmtDate(job.start_date)}`].filter(Boolean).join(' · ')}
+        {[job.department, jobPlace(job), WORKER_TYPE_META[job.worker_type].label, job.start_date && tr('starting {start_date}', { start_date: fmtDate(job.start_date) })].filter(Boolean).join(' · ')}
       </p>
       <Markdown>{job.description}</Markdown>
       <div className="k-careers-apply">
         {job.job_url && (
           <Button type="primary" size="large" href={job.job_url} rel="noreferrer">
-            Apply
+            {tr('Apply')}
           </Button>
         )}
         {job.contact_email && (
           <span>
-            {job.job_url ? 'Questions? ' : 'Send your application to '}
+            {job.job_url ? tr('Questions? ') : tr('Send your application to ')}
             <a href={`mailto:${job.contact_email}?subject=${encodeURIComponent(job.title)}`}>{job.contact_email}</a>
           </span>
         )}

@@ -11,6 +11,7 @@ import { PersonSelect } from '@/components/growth/PersonSelect';
 import { OrgUnitTreeSelect } from '@/components/org/OrgUnitTreeSelect';
 import { WORKER_TYPE_META } from '@/lib/colors';
 import { ANNOUNCED, JOB_BOARDS, POSITION_STATUS_META } from '@/lib/positions';
+import { tr } from '@/lib/i18n';
 
 interface Values {
   title: string;
@@ -32,7 +33,7 @@ interface Values {
 /** `target`: a position to edit, `'new'`, or null (closed). */
 export function PositionDialog({ target, onClose }: { target: Position | 'new' | null; onClose: () => void }) {
   return (
-    <Modal open={Boolean(target)} onCancel={onClose} footer={null} destroyOnHidden width={620} title={target === 'new' ? 'New position' : 'Edit position'}>
+    <Modal open={Boolean(target)} onCancel={onClose} footer={null} destroyOnHidden width={620} title={target === 'new' ? tr('New position') : tr('Edit position')}>
       {target && <PositionForm position={target === 'new' ? null : target} onClose={onClose} />}
     </Modal>
   );
@@ -50,7 +51,7 @@ function PositionForm({ position: p, onClose }: { position: Position | null; onC
   const [error, setError] = useState<string | null>(null);
   const status = Form.useWatch('status', form) ?? p?.status ?? 'draft';
   const external = Form.useWatch('external', form) ?? p?.external ?? false;
-  const forOutsiders = { required: external, whitespace: true, message: 'The career page needs this' };
+  const forOutsiders = { required: external, whitespace: true, message: tr('The career page needs this') };
   const manager = p?.hiring_manager_id ? { id: p.hiring_manager_id, name: p.hiring_manager_name ?? '' } : !p && !isHr && me?.personId ? { id: me.personId, name: me.name } : null;
 
   const submit = async (v: Values) => {
@@ -79,11 +80,11 @@ function PositionForm({ position: p, onClose }: { position: Position | null; onC
             : {}),
         },
       });
-      message.success(p ? 'Position saved' : 'Position created');
+      message.success(p ? tr('Position saved') : tr('Position created'));
       onClose();
       if (!p) void navigate({ to: '/positions/$positionId', params: { positionId: saved.id } });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save');
+      setError(e instanceof Error ? e.message : tr('Could not save'));
     }
   };
 
@@ -110,68 +111,68 @@ function PositionForm({ position: p, onClose }: { position: Position | null; onC
         contact_email: p?.contact_email ?? undefined,
       }}
     >
-      {!isHr && <Alert type="info" showIcon style={{ marginBottom: 16 }} title="You propose a draft for a unit you lead. HR opens and announces it." />}
-      <Form.Item name="title" label="Job title" rules={[{ required: true, whitespace: true, message: 'Which job?' }]}>
+      {!isHr && <Alert type="info" showIcon style={{ marginBottom: 16 }} title={tr('You propose a draft for a unit you lead. HR opens and announces it.')} />}
+      <Form.Item name="title" label={tr('Job title')} rules={[{ required: true, whitespace: true, message: tr('Which job?') }]}>
         <Input maxLength={200} autoFocus />
       </Form.Item>
-      <Form.Item name="org_unit_id" label="Org unit" rules={[{ required: true, message: 'Pick the unit' }]}>
+      <Form.Item name="org_unit_id" label={tr('Org unit')} rules={[{ required: true, message: tr('Pick the unit') }]}>
         <OrgUnitTreeSelect onChange={(id) => form.setFieldValue('org_unit_id', id)} style={{ width: '100%' }} />
       </Form.Item>
-      <Form.Item name="hiring_manager_id" label="Hiring manager">
+      <Form.Item name="hiring_manager_id" label={tr('Hiring manager')}>
         <PersonSelect initial={manager} />
       </Form.Item>
       <div className="k-form-row">
-        <Form.Item name="worker_type" label="Type">
+        <Form.Item name="worker_type" label={tr('Type')}>
           <Select style={{ width: 160 }} options={WORKER_TYPES.map((t) => ({ value: t, label: WORKER_TYPE_META[t].label }))} />
         </Form.Item>
-        <Form.Item name="location" label="Location" rules={[forOutsiders]}>
-          <Input placeholder="City or Remote" maxLength={100} style={{ width: 150 }} />
+        <Form.Item name="location" label={tr('Location')} rules={[forOutsiders]}>
+          <Input placeholder={tr('City or Remote')} maxLength={100} style={{ width: 150 }} />
         </Form.Item>
-        <Form.Item name="country_code" label="Country" rules={[{ pattern: /^[A-Za-z]{2}$/, message: 'Two letters, e.g. DE' }]}>
-          <Input placeholder="DE" maxLength={2} style={{ width: 80 }} />
+        <Form.Item name="country_code" label={tr('Country')} rules={[{ pattern: /^[A-Za-z]{2}$/, message: tr('Two letters, e.g. DE') }]}>
+          <Input placeholder={tr('DE')} maxLength={2} style={{ width: 80 }} />
         </Form.Item>
-        <Form.Item name="target_start_date" label="Target start">
+        <Form.Item name="target_start_date" label={tr('Target start')}>
           <DatePicker format="YYYY-MM-DD" />
         </Form.Item>
       </div>
       <Form.Item
         name="description"
-        label="Description"
+        label={tr('Description')}
         rules={[forOutsiders]}
       >
-        <Input.TextArea autoSize={{ minRows: 4, maxRows: 12 }} placeholder="Tasks, requirements, what you offer (Markdown)" />
+        <Input.TextArea autoSize={{ minRows: 4, maxRows: 12 }} placeholder={tr('Tasks, requirements, what you offer (Markdown)')} />
       </Form.Item>
 
       {isHr && (
         <>
           <div className="k-form-row">
-            <Form.Item name="status" label="Status">
+            <Form.Item name="status" label={tr('Status')}>
               <Select style={{ width: 160 }} options={POSITION_STATUSES.map((s) => ({ value: s, label: POSITION_STATUS_META[s].label }))} />
             </Form.Item>
             {status === 'filled' && (
-              <Form.Item name="filled_by_person_id" label="Filled by" style={{ flex: 1, minWidth: 220 }}>
+              <Form.Item name="filled_by_person_id" label={tr('Filled by')} style={{ flex: 1, minWidth: 220 }}>
                 <PersonSelect initial={p?.filled_by_person_id ? { id: p.filled_by_person_id, name: p.filled_by_name ?? '' } : null} />
               </Form.Item>
             )}
           </div>
-          <Form.Item name="external" label="Announced" extra={external ? 'Everyone on the internet sees it on the career page while it is open, if the career page is switched on.' : 'Only colleagues see it.'}>
+          <Form.Item name="external" label={tr('Announced')} extra={external ? tr('Everyone on the internet sees it on the career page while it is open, if the career page is switched on.') : tr('Only colleagues see it.')}>
             <Radio.Group options={[{ value: false, label: ANNOUNCED.internal }, { value: true, label: ANNOUNCED.external }]} />
           </Form.Item>
-          <Form.Item name="job_url" label="Link to apply" rules={[{ pattern: /^https:\/\/\S+$/, message: 'Must start with https://' }]}>
-            <Input placeholder="https://…" />
+          <Form.Item name="job_url" label={tr('Link to apply')} rules={[{ pattern: /^https:\/\/\S+$/, message: tr('Must start with https://') }]}>
+            <Input placeholder={tr('https://…')} />
           </Form.Item>
           <Form.Item
             name="contact_email"
-            label="E-mail for applications"
+            label={tr('E-mail for applications')}
             dependencies={['external', 'job_url']}
             rules={[
-              { type: 'email', message: 'Not an e-mail address' },
-              ({ getFieldValue }) => ({ required: external && !text(getFieldValue('job_url') as string | undefined), message: 'The career page needs a link or an e-mail address to apply' }),
+              { type: 'email', message: tr('Not an e-mail address') },
+              ({ getFieldValue }) => ({ required: external && !text(getFieldValue('job_url') as string | undefined), message: tr('The career page needs a link or an e-mail address to apply') }),
             ]}
           >
-            <Input type="email" placeholder="jobs@company.com" />
+            <Input type="email" placeholder={tr('jobs@company.com')} />
           </Form.Item>
-          <Form.Item label="Published on" extra="Job boards where you have placed an ad. You can add the link later.">
+          <Form.Item label={tr('Published on')} extra={tr('Job boards where you have placed an ad. You can add the link later.')}>
             <Form.List name="ads">
               {(fields, { add, remove }) => (
                 <>
@@ -181,25 +182,25 @@ function PositionForm({ position: p, onClose }: { position: Position | null; onC
                         name={[name, 'board']}
                         style={{ width: 160 }}
                         rules={[
-                          { required: true, whitespace: true, message: 'Which board?' },
+                          { required: true, whitespace: true, message: tr('Which board?') },
                           {
                             validator: (_, v?: string) =>
                               (form.getFieldValue('ads') as Partial<Values['ads'][number]>[]).filter((a) => v && a?.board?.trim().toLowerCase() === v.trim().toLowerCase()).length > 1
-                                ? Promise.reject(new Error('Already in the list'))
+                                ? Promise.reject(new Error(tr('Already in the list')))
                                 : Promise.resolve(),
                           },
                         ]}
                       >
-                        <AutoComplete options={JOB_BOARDS.map((value) => ({ value }))} placeholder="Job board" aria-label="Job board" maxLength={60} />
+                        <AutoComplete options={JOB_BOARDS.map((value) => ({ value }))} placeholder={tr('Job board')} aria-label={tr('Job board')} maxLength={60} />
                       </Form.Item>
-                      <Form.Item name={[name, 'url']} style={{ flex: 1 }} rules={[{ pattern: /^https:\/\/\S+$/, message: 'Must start with https://' }]}>
-                        <Input placeholder="Link to the ad, https://…" aria-label="Link to the ad" />
+                      <Form.Item name={[name, 'url']} style={{ flex: 1 }} rules={[{ pattern: /^https:\/\/\S+$/, message: tr('Must start with https://') }]}>
+                        <Input placeholder={tr('Link to the ad, https://…')} aria-label={tr('Link to the ad')} />
                       </Form.Item>
-                      <Button icon={<DeleteOutlined />} aria-label="Remove ad" onClick={() => remove(name)} />
+                      <Button icon={<DeleteOutlined />} aria-label={tr('Remove ad')} onClick={() => remove(name)} />
                     </div>
                   ))}
                   <Button icon={<PlusOutlined />} onClick={() => add({})}>
-                    Add job board
+                    {tr('Add job board')}
                   </Button>
                 </>
               )}
@@ -211,9 +212,9 @@ function PositionForm({ position: p, onClose }: { position: Position | null; onC
       {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
       <div className="k-modal-foot">
         <span style={{ flex: 1 }} />
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose}>{tr('Cancel')}</Button>
         <Button type="primary" htmlType="submit" loading={save.isPending}>
-          {p ? 'Save' : 'Create position'}
+          {p ? tr('Save') : tr('Create position')}
         </Button>
       </div>
     </Form>

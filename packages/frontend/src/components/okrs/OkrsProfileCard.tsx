@@ -5,6 +5,7 @@ import { Card } from 'antd';
 import { usePersonOkrs } from '@/api/okrs';
 import { periodLabel } from '@/lib/okrs';
 import { OkrProgress, VisibilityIcon } from './OkrBits';
+import { tr } from '@/lib/i18n';
 
 export function OkrsProfileCard({ personId }: { personId: string }) {
   const okrs = usePersonOkrs(personId);
@@ -15,7 +16,7 @@ export function OkrsProfileCard({ personId }: { personId: string }) {
       title={
         <span>
           <AimOutlined style={{ marginRight: 8, color: 'var(--k-primary)' }} />
-          OKRs
+          {tr('OKRs')}
         </span>
       }
     >

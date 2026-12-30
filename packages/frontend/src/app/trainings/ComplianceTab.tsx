@@ -14,6 +14,7 @@ import type { TrainingsSearch } from '@/lib/search-params';
 import { ATTEMPT_STATUS_META, TRAINING_STATUS_META } from '@/lib/trainings';
 import { useUrlPage } from '@/lib/url-state';
 import { useDebounced } from '@/lib/useDebounced';
+import { tr } from '@/lib/i18n';
 
 const percent = (part: number, all: number) => (all ? Math.floor((part / all) * 100) : 0);
 
@@ -46,14 +47,14 @@ export function ComplianceTab({ search, update, except }: { search: TrainingsSea
         downloadText(
           `trainings-${isoDate()}.csv`,
           toCsv(rows as unknown as Record<string, unknown>[], [
-            { key: 'person_name', title: 'Person' },
-            { key: 'primary_org_unit_name', title: 'Unit' },
-            { key: 'training_title', title: 'Training' },
-            { key: 'status', title: 'Status' },
-            { key: 'assigned_on', title: 'Assigned' },
-            { key: 'due_on', title: 'Due' },
-            { key: 'completed_on', title: 'Completed' },
-            ...(isHr ? [{ key: 'score', title: 'Score (%)' }] : []),
+            { key: 'person_name', title: tr('Person') },
+            { key: 'primary_org_unit_name', title: tr('Unit') },
+            { key: 'training_title', title: tr('Training') },
+            { key: 'status', title: tr('Status') },
+            { key: 'assigned_on', title: tr('Assigned') },
+            { key: 'due_on', title: tr('Due') },
+            { key: 'completed_on', title: tr('Completed') },
+            ...(isHr ? [{ key: 'score', title: tr('Score (%)') }] : []),
           ]),
         ),
       onError: (e) => void message.error(e.message),
@@ -62,37 +63,37 @@ export function ComplianceTab({ search, update, except }: { search: TrainingsSea
   return (
     <div className="k-stack">
       <div className="k-toolbar-row">
-        <OrgUnitTreeSelect value={unit} onChange={(v) => update({ unit: v })} placeholder={isHr ? 'Whole organisation' : 'All my reports'} style={{ width: 280 }} />
+        <OrgUnitTreeSelect value={unit} onChange={(v) => update({ unit: v })} placeholder={isHr ? tr('Whole organisation') : tr('All my reports')} style={{ width: 280 }} />
         <Select
           allowClear
-          aria-label="Training"
-          placeholder="All trainings"
+          aria-label={tr('Training')}
+          placeholder={tr('All trainings')}
           value={training}
           onChange={(v?: string) => update({ training: v })}
           options={all.map((r) => ({ value: r.training_id, label: r.title }))}
           style={{ width: 260 }}
         />
-        <span className="k-muted">{isHr ? 'Everybody with an assigned training' : 'Your direct reports and everybody below them'}</span>
+        <span className="k-muted">{isHr ? tr('Everybody with an assigned training') : tr('Your direct reports and everybody below them')}</span>
       </div>
       <div className="k-kpis">
-        <KpiTile label="Completed" value={percent(sum('completed'), sum('assigned'))} suffix="%" hint={`${fmtNumber(sum('completed'))} of ${fmtNumber(sum('assigned'))} assigned`} icon={<CheckCircleOutlined />} accent="#10b981" loading={loading} onClick={() => update({ status: 'completed' })} active={status === 'completed'} />
-        <KpiTile label="Pending" value={sum('pending')} hint="not completed, not yet due" icon={<HourglassOutlined />} accent="#6366f1" loading={loading} onClick={() => update({ status: 'pending' })} active={status === 'pending'} />
-        <KpiTile label="Due soon" value={sum('due_soon')} hint="of these, within 14 days" icon={<ClockCircleOutlined />} accent="#f59e0b" loading={loading} />
-        <KpiTile label="Past due" value={sum('past_due')} hint={`${percent(sum('past_due'), sum('assigned'))} % of assigned`} icon={<WarningOutlined />} accent="#f43f5e" loading={loading} onClick={() => update({ status: undefined })} active={status === 'past_due'} />
+        <KpiTile label={tr('Completed')} value={percent(sum('completed'), sum('assigned'))} suffix="%" hint={tr('{x} of {x2} assigned', { x: fmtNumber(sum('completed')), x2: fmtNumber(sum('assigned')) })} icon={<CheckCircleOutlined />} accent="#10b981" loading={loading} onClick={() => update({ status: 'completed' })} active={status === 'completed'} />
+        <KpiTile label={tr('Pending')} value={sum('pending')} hint={tr('not completed, not yet due')} icon={<HourglassOutlined />} accent="#6366f1" loading={loading} onClick={() => update({ status: 'pending' })} active={status === 'pending'} />
+        <KpiTile label={tr('Due soon')} value={sum('due_soon')} hint={tr('of these, within 14 days')} icon={<ClockCircleOutlined />} accent="#f59e0b" loading={loading} />
+        <KpiTile label={tr('Past due')} value={sum('past_due')} hint={tr('{x} % of assigned', { x: percent(sum('past_due'), sum('assigned')) })} icon={<WarningOutlined />} accent="#f43f5e" loading={loading} onClick={() => update({ status: undefined })} active={status === 'past_due'} />
       </div>
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={12}>
           <Card
             className="k-card"
-            title="Open trainings over time"
+            title={tr('Open trainings over time')}
             extra={
               <Segmented
                 size="small"
                 value={weeks}
                 onChange={(v) => update({ weeks: v === 52 ? 52 : undefined })}
                 options={[
-                  { value: 26, label: '6 mo' },
-                  { value: 52, label: '12 mo' },
+                  { value: 26, label: tr('6 mo') },
+                  { value: 52, label: tr('12 mo') },
                 ]}
               />
             }
@@ -101,7 +102,7 @@ export function ComplianceTab({ search, update, except }: { search: TrainingsSea
           </Card>
         </Col>
         <Col xs={24} xl={12}>
-          <Card className="k-card" title="By training" extra={<span className="k-muted">click a row to filter</span>} styles={{ body: { padding: 0 } }}>
+          <Card className="k-card" title={tr('By training')} extra={<span className="k-muted">{tr('click a row to filter')}</span>} styles={{ body: { padding: 0 } }}>
             <UrlTable<TrainingComplianceRow>
               rowKey="training_id"
               size="middle"
@@ -111,13 +112,13 @@ export function ComplianceTab({ search, update, except }: { search: TrainingsSea
               scroll={{ x: 560 }}
               rowClassName={() => 'k-row-click'}
               onRow={(r) => ({ onClick: () => update({ training: training ? undefined : r.training_id }) })}
-              locale={{ emptyText: <EmptyState title="No trainings assigned" /> }}
+              locale={{ emptyText: <EmptyState title={tr('No trainings assigned')} /> }}
               columns={[
-                { title: 'Training', dataIndex: 'title' },
-                { title: 'Done', key: 'done', align: 'right', width: 80, sorter: (a, b) => a.completed / a.assigned - b.completed / b.assigned, render: (_, r) => `${percent(r.completed, r.assigned)} %` },
-                { title: 'Pending', dataIndex: 'pending', align: 'right', width: 90 },
-                { title: 'Past due', dataIndex: 'past_due', align: 'right', width: 100, sorter: (a, b) => a.past_due - b.past_due, render: (n: number) => (n ? <Tag color="red" style={{ marginInlineEnd: 0 }}>{fmtNumber(n)}</Tag> : 0) },
-                { title: 'Next due', dataIndex: 'next_due_on', width: 120, render: (d: string | null) => <span className="k-tabular">{fmtDate(d)}</span> },
+                { title: tr('Training'), dataIndex: 'title' },
+                { title: tr('Done'), key: 'done', align: 'right', width: 80, sorter: (a, b) => a.completed / a.assigned - b.completed / b.assigned, render: (_, r) => `${percent(r.completed, r.assigned)} %` },
+                { title: tr('Pending'), dataIndex: 'pending', align: 'right', width: 90 },
+                { title: tr('Past due'), dataIndex: 'past_due', align: 'right', width: 100, sorter: (a, b) => a.past_due - b.past_due, render: (n: number) => (n ? <Tag color="red" style={{ marginInlineEnd: 0 }}>{fmtNumber(n)}</Tag> : 0) },
+                { title: tr('Next due'), dataIndex: 'next_due_on', width: 120, render: (d: string | null) => <span className="k-tabular">{fmtDate(d)}</span> },
               ]}
             />
           </Card>
@@ -125,15 +126,15 @@ export function ComplianceTab({ search, update, except }: { search: TrainingsSea
       </Row>
       <Card className="k-card" styles={{ body: { padding: 0 } }}>
         <div className="k-filterbar">
-          <Input allowClear prefix={<SearchOutlined className="k-muted" />} placeholder="Person…" aria-label="Filter people" value={search.q ?? ''} onChange={(e) => update({ q: e.target.value || undefined })} style={{ width: 220 }} />
+          <Input allowClear prefix={<SearchOutlined className="k-muted" />} placeholder={tr('Person…')} aria-label={tr('Filter people')} value={search.q ?? ''} onChange={(e) => update({ q: e.target.value || undefined })} style={{ width: 220 }} />
           <Segmented<TrainingStatus | 'all'>
             value={status}
             onChange={(v) => update({ status: v === 'past_due' ? undefined : v })}
-            options={[...TRAINING_STATUSES.map((s) => ({ value: s, label: TRAINING_STATUS_META[s].label })), { value: 'all', label: 'All' }]}
+            options={[...TRAINING_STATUSES.map((s) => ({ value: s, label: TRAINING_STATUS_META[s].label })), { value: 'all', label: tr('All') }]}
           />
           <div className="k-filterbar-right">
             <Button icon={<DownloadOutlined />} loading={exportRecords.isPending} onClick={download}>
-              CSV
+              {tr('CSV')}
             </Button>
           </div>
         </div>
@@ -144,15 +145,15 @@ export function ComplianceTab({ search, update, except }: { search: TrainingsSea
           dataSource={records.data?.data ?? []}
           pagination={{ pageSize: TRAINING_PAGE, total: records.data?.total ?? 0, hideOnSinglePage: true, showTotal: (n) => fmtNumber(n) }}
           scroll={{ x: 900 }}
-          locale={{ emptyText: <EmptyState title={status === 'past_due' ? 'Nothing is past due' : 'No one matches'} /> }}
+          locale={{ emptyText: <EmptyState title={status === 'past_due' ? tr('Nothing is past due') : tr('No one matches')} /> }}
           columns={[
-            { title: 'Person', dataIndex: 'person_name', render: (n: string, r) => <PersonLink id={r.person_id} style={{ fontWeight: 550 }}>{n}</PersonLink> },
-            { title: 'Unit', key: 'unit', ellipsis: true, render: (_, r) => (r.primary_org_unit_id ? <OrgUnitLink id={r.primary_org_unit_id}>{r.primary_org_unit_name}</OrgUnitLink> : '—') },
-            { title: 'Training', dataIndex: 'training_title', ellipsis: true },
-            { title: 'Status', dataIndex: 'status', width: 120, render: (_, r) => <Tag color={TRAINING_STATUS_META[r.status].color}>{TRAINING_STATUS_META[r.status].label}</Tag> },
-            { title: 'Due', dataIndex: 'due_on', width: 210, render: (d: string, r) => <span className="k-tabular">{d} {r.status !== 'completed' && <span className="k-muted">· {relativeDays(d)}</span>}</span> },
-            { title: 'Completed', dataIndex: 'completed_on', width: 120, render: (d: string | null) => <span className="k-tabular">{fmtDate(d)}</span> },
-            ...(isHr ? [{ title: 'Last result', key: 'result', width: 160, render: (_: unknown, r: TrainingRecord) => (r.attempt_status ? `${ATTEMPT_STATUS_META[r.attempt_status].label}${r.score === null ? '' : ` · ${r.score} %`}` : '—') }] : []),
+            { title: tr('Person'), dataIndex: 'person_name', render: (n: string, r) => <PersonLink id={r.person_id} style={{ fontWeight: 550 }}>{n}</PersonLink> },
+            { title: tr('Unit'), key: 'unit', ellipsis: true, render: (_, r) => (r.primary_org_unit_id ? <OrgUnitLink id={r.primary_org_unit_id}>{r.primary_org_unit_name}</OrgUnitLink> : '—') },
+            { title: tr('Training'), dataIndex: 'training_title', ellipsis: true },
+            { title: tr('Status'), dataIndex: 'status', width: 120, render: (_, r) => <Tag color={TRAINING_STATUS_META[r.status].color}>{TRAINING_STATUS_META[r.status].label}</Tag> },
+            { title: tr('Due'), dataIndex: 'due_on', width: 210, render: (d: string, r) => <span className="k-tabular">{d} {r.status !== 'completed' && <span className="k-muted">· {relativeDays(d)}</span>}</span> },
+            { title: tr('Completed'), dataIndex: 'completed_on', width: 120, render: (d: string | null) => <span className="k-tabular">{fmtDate(d)}</span> },
+            ...(isHr ? [{ title: tr('Last result'), key: 'result', width: 160, render: (_: unknown, r: TrainingRecord) => (r.attempt_status ? `${ATTEMPT_STATUS_META[r.attempt_status].label}${r.score === null ? '' : ` · ${r.score} %`}` : '—') }] : []),
           ]}
         />
       </Card>

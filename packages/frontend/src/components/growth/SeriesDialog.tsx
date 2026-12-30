@@ -10,6 +10,7 @@ import { PersonAvatar } from '@/components/ui/PersonAvatar';
 import { CADENCE_OPTIONS, firstName } from '@/lib/growth';
 import { fmtDate } from '@/lib/format';
 import { PersonSelect } from './PersonSelect';
+import { tr } from '@/lib/i18n';
 
 export interface SeriesDialogTarget {
   person?: { id: string; name: string } | null;
@@ -47,7 +48,7 @@ async function rereadSeries(id: string) {
 
 export function SeriesDialog({ target, onClose, onDone }: Props) {
   return (
-    <Modal open={Boolean(target)} onCancel={onClose} footer={null} destroyOnHidden width={520} title={target?.series ? 'Growth talk series' : 'Start a growth talk series'}>
+    <Modal open={Boolean(target)} onCancel={onClose} footer={null} destroyOnHidden width={520} title={target?.series ? tr('Growth talk series') : tr('Start a growth talk series')}>
       {target && <SeriesForm target={target} onClose={onClose} onDone={onDone} />}
     </Modal>
   );
@@ -79,7 +80,7 @@ function SeriesForm({ target, onClose, onDone }: { target: SeriesDialogTarget; o
             ...(v.duration && v.duration !== s.preferred_duration_minutes ? { preferred_duration_minutes: v.duration } : {}),
           },
         });
-        message.success('Series updated');
+        message.success(tr('Series updated'));
       } else {
         const personId = person?.id ?? v.person_id;
         if (!personId) return;
@@ -91,12 +92,12 @@ function SeriesForm({ target, onClose, onDone }: { target: SeriesDialogTarget; o
           host_id: v.host_id ?? null,
         });
         result = await rereadSeries(created.id);
-        message.success('Series started — the first talk is scheduled');
+        message.success(tr('Series started — the first talk is scheduled'));
       }
       onDone?.(result);
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save');
+      setError(e instanceof Error ? e.message : tr('Could not save'));
     }
   };
 
@@ -104,20 +105,20 @@ function SeriesForm({ target, onClose, onDone }: { target: SeriesDialogTarget; o
     if (!s) return;
     const deactivate = s.active;
     modal.confirm({
-      title: deactivate ? 'Deactivate this series?' : 'Reactivate this series?',
+      title: deactivate ? tr('Deactivate this series?') : tr('Reactivate this series?'),
       content: deactivate
-        ? 'Future scheduled talks of this series are cancelled. Past talks, notes and action items stay.'
-        : 'The next talk is scheduled according to the cadence.',
-      okText: deactivate ? 'Deactivate' : 'Reactivate',
+        ? tr('Future scheduled talks of this series are cancelled. Past talks, notes and action items stay.')
+        : tr('The next talk is scheduled according to the cadence.'),
+      okText: deactivate ? tr('Deactivate') : tr('Reactivate'),
       okButtonProps: { danger: deactivate },
       onOk: async () => {
         try {
           const r = await patch.mutateAsync({ id: s.id, patch: { active: !deactivate } });
-          message.success(deactivate ? 'Series deactivated' : 'Series reactivated');
+          message.success(deactivate ? tr('Series deactivated') : tr('Series reactivated'));
           onDone?.(r);
           onClose();
         } catch (e) {
-          setError(e instanceof Error ? e.message : 'Could not save');
+          setError(e instanceof Error ? e.message : tr('Could not save'));
         }
       },
     });
@@ -147,57 +148,57 @@ function SeriesForm({ target, onClose, onDone }: { target: SeriesDialogTarget; o
             <div style={{ fontWeight: 600 }}>{person.name}</div>
             {s && (
               <div className="k-muted">
-                {s.template_name} · since {fmtDate(s.starts_on)}
-                {!s.active && ' · inactive'}
+                {tr('{template_name} · since {starts_on}', { template_name: s.template_name, starts_on: fmtDate(s.starts_on) })}
+                {!s.active && tr(' · inactive')}
               </div>
             )}
           </div>
         </div>
       ) : (
-        <Form.Item name="person_id" label="Person" rules={[{ required: true, message: 'Choose a person' }]}>
+        <Form.Item name="person_id" label={tr('Person')} rules={[{ required: true, message: tr('Choose a person') }]}>
           <PersonSelect />
         </Form.Item>
       )}
-      <Form.Item name="host_id" label="Host" extra={editing ? 'Scheduled talks move to the new host.' : 'Leave empty to use the current solid manager.'}>
-        <PersonSelect initial={host} placeholder="Current solid manager" />
+      <Form.Item name="host_id" label={tr('Host')} extra={editing ? tr('Scheduled talks move to the new host.') : tr('Leave empty to use the current solid manager.')}>
+        <PersonSelect initial={host} placeholder={tr('Current solid manager')} />
       </Form.Item>
       <div className="k-form-row">
-        <Form.Item name="cadence" label="Cadence" rules={[{ required: true }]} style={{ flex: 1 }}>
+        <Form.Item name="cadence" label={tr('Cadence')} rules={[{ required: true }]} style={{ flex: 1 }}>
           <Select options={CADENCE_OPTIONS} />
         </Form.Item>
         {editing ? (
-          <Form.Item name="duration" label="Duration (minutes)" style={{ flex: 1 }}>
+          <Form.Item name="duration" label={tr('Duration (minutes)')} style={{ flex: 1 }}>
             <InputNumber min={15} max={240} step={15} style={{ width: '100%' }} />
           </Form.Item>
         ) : (
-          <Form.Item name="starts_on" label="First talk on" style={{ flex: 1 }} extra="10:00 Berlin time">
+          <Form.Item name="starts_on" label={tr('First talk on')} style={{ flex: 1 }} extra={tr('10:00 Berlin time')}>
             <DatePicker format="YYYY-MM-DD" style={{ width: '100%' }} disabledDate={(d) => d.isBefore(dayjs().startOf('day'))} />
           </Form.Item>
         )}
       </div>
       {!editing && (
-        <Form.Item name="template_id" label="Template">
+        <Form.Item name="template_id" label={tr('Template')}>
           <Select
             loading={templates.isPending}
-            placeholder={templates.data?.find((t) => t.id === defaultTemplate)?.name ?? 'Default template'}
+            placeholder={templates.data?.find((t) => t.id === defaultTemplate)?.name ?? tr('Default template')}
             allowClear
             options={(templates.data ?? [])
               .filter((t) => !t.archived)
-              .map((t) => ({ value: t.id, label: `${t.name}${t.is_default ? ' (default)' : ''}`, title: t.description ?? undefined }))}
+              .map((t) => ({ value: t.id, label: `${t.name}${t.is_default ? tr(' (default)') : ''}`, title: t.description ?? undefined }))}
           />
         </Form.Item>
       )}
       <div className="k-modal-foot">
         {s && (
           <Button icon={<PoweroffOutlined />} danger={s.active} onClick={toggleActive} disabled={busy}>
-            {s.active ? 'Deactivate' : 'Reactivate'}
+            {s.active ? tr('Deactivate') : tr('Reactivate')}
           </Button>
         )}
         <span style={{ flex: 1 }} />
         <Space>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{tr('Cancel')}</Button>
           <Button type="primary" htmlType="submit" loading={busy}>
-            {editing ? 'Save changes' : `Start series${person ? ` for ${firstName(person.name)}` : ''}`}
+            {editing ? tr('Save changes') : tr('Start series{what}', { what: person ? tr(' for {name}', { name: firstName(person.name) }) : '' })}
           </Button>
         </Space>
       </div>

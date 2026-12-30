@@ -1,5 +1,6 @@
 /** What I have to do for growth talks and by when, and what is done. */
 import type { GrowthActionItem, GrowthTalk, GrowthTalkTemplate } from '@schaffe/shared';
+import { tr } from './i18n.ts';
 
 export type DeadlineTalk = Pick<
   GrowthTalk,
@@ -39,12 +40,12 @@ export function growthDeadlines(talks: DeadlineTalk[], items: GrowthActionItem[]
       out.push({ key: `${t.id}:${kind}`, kind, talkId: t.id, day, label, state });
 
     if (t.status === 'completed') {
-      add('talk', localDay(new Date(t.scheduled_at)), `Talk with ${other}`, 'done');
+      add('talk', localDay(new Date(t.scheduled_at)), tr('Talk with {other}', { other }), 'done');
       if (isPerson && t.summary) {
         const day = daysAfter(t.completed_at ?? t.scheduled_at);
-        add('ack', day, `Acknowledge summary · ${other}`, t.person_ack_at ? 'done' : open(day));
+        add('ack', day, tr('Acknowledge summary · {other}', { other }), t.person_ack_at ? 'done' : open(day));
       }
-      if (!isPerson && t.summary) add('summary', daysAfter(t.scheduled_at), `Write summary · ${other}`, 'done');
+      if (!isPerson && t.summary) add('summary', daysAfter(t.scheduled_at), tr('Write summary · {other}', { other }), 'done');
       continue;
     }
     if (t.status !== 'scheduled') continue;
@@ -53,13 +54,13 @@ export function growthDeadlines(talks: DeadlineTalk[], items: GrowthActionItem[]
     if (mine.length > 0 && new Date(t.scheduled_at) > now) {
       const prep = isPerson ? t.person_prep : t.host_prep;
       const day = localDay(new Date(t.prep_shared_at));
-      add('prep', day, `Prepare talk · ${other}`, mine.every((s) => prep?.[s.key]?.trim()) ? 'done' : open(day));
+      add('prep', day, tr('Prepare talk · {other}', { other }), mine.every((s) => prep?.[s.key]?.trim()) ? 'done' : open(day));
     }
     const at = new Date(t.scheduled_at);
-    add('talk', localDay(at), `${at.toTimeString().slice(0, 5)} Talk with ${other}`, 'open');
+    add('talk', localDay(at), tr('{x} Talk with {other}', { x: at.toTimeString().slice(0, 5), other }), 'open');
     if (!isPerson) {
       const day = daysAfter(t.scheduled_at);
-      add('summary', day, `Write summary · ${other}`, open(day));
+      add('summary', day, tr('Write summary · {other}', { other }), open(day));
     }
   }
   for (const i of items)

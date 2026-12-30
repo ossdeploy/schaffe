@@ -1,3 +1,4 @@
+import { LanguageSwitch } from '@/components/layout/LanguageSwitch';
 import type { ReactNode } from 'react';
 import { CardSkeleton, NotFound, QueryError } from '@/components/ui/states';
 
@@ -8,6 +9,7 @@ export function CareersLayout({ company, children }: { company?: string; childre
       {company && (
         <header>
           <span>{company}</span>
+          <LanguageSwitch />
         </header>
       )}
       <main>{children}</main>

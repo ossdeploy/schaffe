@@ -9,6 +9,7 @@ import { PersonSelect } from '@/components/growth/PersonSelect';
 import { OrgUnitTreeSelect } from '@/components/org/OrgUnitTreeSelect';
 import { WORKER_TYPE_META } from '@/lib/colors';
 import { isRemote } from '@/lib/coordinates';
+import { tr } from '@/lib/i18n';
 
 interface Values {
   given_name: string;
@@ -30,8 +31,8 @@ const required = (message: string) => [{ required: true, whitespace: true, messa
 
 /** What the user typed twice, by the name of the violated constraint. */
 function saveError(e: Error): string {
-  if (e.message.includes('people_email_key')) return 'Somebody already has this e-mail address';
-  return e.message.includes('people_employee_number_key') ? 'Somebody already has this employee number' : e.message;
+  if (e.message.includes('people_email_key')) return tr('Somebody already has this e-mail address');
+  return e.message.includes('people_employee_number_key') ? tr('Somebody already has this employee number') : e.message;
 }
 
 export function NewPersonDialog({ onClose }: { onClose: () => void }) {
@@ -58,7 +59,7 @@ export function NewPersonDialog({ onClose }: { onClose: () => void }) {
       },
       {
         onSuccess: (personId) => {
-          void message.success(`${person.given_name} ${person.family_name} added`);
+          void message.success(tr('{given_name} {family_name} added', { given_name: person.given_name, family_name: person.family_name }));
           onClose();
           void navigate({ to: '/people/$personId', params: { personId } });
         },
@@ -67,63 +68,63 @@ export function NewPersonDialog({ onClose }: { onClose: () => void }) {
     );
 
   return (
-    <Modal open title="New person" okText="Add" width={640} onCancel={onClose} onOk={form.submit} okButtonProps={{ loading: add.isPending }}>
+    <Modal open title={tr('New person')} okText={tr('Add')} width={640} onCancel={onClose} onOk={form.submit} okButtonProps={{ loading: add.isPending }}>
       <Form form={form} layout="vertical" requiredMark="optional" onFinish={save} initialValues={{ worker_type: 'employee', start_date: dayjs(), place: 'office' }}>
         <Space align="start" wrap size={16}>
-          <Form.Item name="given_name" label="First name" rules={required('Enter the first name')}>
+          <Form.Item name="given_name" label={tr('First name')} rules={required(tr('Enter the first name'))}>
             <Input autoFocus style={{ width: 280 }} />
           </Form.Item>
-          <Form.Item name="family_name" label="Last name" rules={required('Enter the last name')}>
+          <Form.Item name="family_name" label={tr('Last name')} rules={required(tr('Enter the last name'))}>
             <Input style={{ width: 280 }} />
           </Form.Item>
-          <Form.Item name="email" label="E-mail" rules={[{ required: true, type: 'email', message: 'Enter an e-mail address' }]}>
+          <Form.Item name="email" label={tr('E-mail')} rules={[{ required: true, type: 'email', message: tr('Enter an e-mail address') }]}>
             <Input type="email" style={{ width: 280 }} />
           </Form.Item>
-          <Form.Item name="employee_number" label="Employee number" rules={required('Enter the employee number')}>
+          <Form.Item name="employee_number" label={tr('Employee number')} rules={required(tr('Enter the employee number'))}>
             <Input style={{ width: 280 }} />
           </Form.Item>
-          <Form.Item name="worker_type" label="Employed as" rules={[{ required: true }]}>
+          <Form.Item name="worker_type" label={tr('Employed as')} rules={[{ required: true }]}>
             <Select options={WORKER_TYPES.map((t) => ({ value: t, label: WORKER_TYPE_META[t].label }))} style={{ width: 280 }} />
           </Form.Item>
-          <Form.Item name="start_date" label="First day" rules={[{ required: true, message: 'Pick the first day' }]}>
+          <Form.Item name="start_date" label={tr('First day')} rules={[{ required: true, message: tr('Pick the first day') }]}>
             <DatePicker allowClear={false} style={{ width: 280 }} />
           </Form.Item>
           {workerType === 'contractor' && (
-            <Form.Item name="contractor_company" label="Contractor company">
+            <Form.Item name="contractor_company" label={tr('Contractor company')}>
               <Input style={{ width: 280 }} />
             </Form.Item>
           )}
         </Space>
-        <Form.Item name="job_title" label="Job title">
+        <Form.Item name="job_title" label={tr('Job title')}>
           <AutoComplete options={titles.data?.map((t) => ({ value: t.name }))} showSearch={{ filterOption: (q, o) => String(o?.value).toLowerCase().includes(q.toLowerCase()) }} />
         </Form.Item>
-        <Form.Item name="org_unit_id" label="Org unit">
+        <Form.Item name="org_unit_id" label={tr('Org unit')}>
           <OrgUnitTreeSelect />
         </Form.Item>
-        <Form.Item name="manager_id" label="Reports to">
+        <Form.Item name="manager_id" label={tr('Reports to')}>
           <PersonSelect />
         </Form.Item>
         <Space align="start" wrap size={16}>
-          <Form.Item name="place" label="Works">
+          <Form.Item name="place" label={tr('Works')}>
             <Segmented
               options={[
-                { value: 'office', label: 'At a workplace' },
-                { value: 'remote', label: 'Remote' },
+                { value: 'office', label: tr('At a workplace') },
+                { value: 'remote', label: tr('Remote') },
               ]}
             />
           </Form.Item>
           {!remote && (
-            <Form.Item name="location" label="Workplace" rules={required('Enter the workplace')}>
+            <Form.Item name="location" label={tr('Workplace')} rules={required(tr('Enter the workplace'))}>
               <AutoComplete
                 options={locations.data?.filter((l) => !isRemote(l.location)).map((l) => ({ value: l.location }))}
                 showSearch={{ filterOption: (q, o) => String(o?.value).toLowerCase().includes(q.toLowerCase()) }}
-                placeholder="City or office"
+                placeholder={tr('City or office')}
                 style={{ width: 220 }}
               />
             </Form.Item>
           )}
-          <Form.Item name="country_code" label="Country" rules={[{ required: true, pattern: /^[A-Za-z]{2}$/, message: 'Two letters, e.g. DE' }]}>
-            <Input placeholder="DE" maxLength={2} style={{ width: 80 }} />
+          <Form.Item name="country_code" label={tr('Country')} rules={[{ required: true, pattern: /^[A-Za-z]{2}$/, message: tr('Two letters, e.g. DE') }]}>
+            <Input placeholder={tr('DE')} maxLength={2} style={{ width: 80 }} />
           </Form.Item>
         </Space>
       </Form>

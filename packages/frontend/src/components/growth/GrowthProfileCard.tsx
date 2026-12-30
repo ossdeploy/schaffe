@@ -6,6 +6,7 @@ import { usePersonSeries, usePersonTalks } from '@/api/growth';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { relativeTalk } from '@/lib/growth';
 import { TalkStatusTag } from './GrowthTags';
+import { tr } from '@/lib/i18n';
 
 export function GrowthProfileCard({ personId }: { personId: string }) {
   const series = usePersonSeries(personId);
@@ -24,13 +25,13 @@ export function GrowthProfileCard({ personId }: { personId: string }) {
       title={
         <span>
           <MessageOutlined style={{ marginRight: 8, color: 'var(--k-primary)' }} />
-          Growth talks
+          {tr('Growth talks')}
         </span>
       }
       extra={
         target && (
           <Link to="/growth-talks/$talkId" params={{ talkId: target.id }} className="k-link">
-            {next ? 'Open next talk' : 'Open latest'} <ArrowRightOutlined />
+            {next ? tr('Open next talk') : tr('Open latest')} <ArrowRightOutlined />
           </Link>
         )
       }
@@ -43,7 +44,7 @@ export function GrowthProfileCard({ personId }: { personId: string }) {
         items={[
           {
             key: 'next',
-            label: 'Next talk',
+            label: tr('Next talk'),
             children: next ? (
               <span className="k-inline-gap">
                 <Link to="/growth-talks/$talkId" params={{ talkId: next.id }} className="k-link k-tabular">
@@ -52,12 +53,12 @@ export function GrowthProfileCard({ personId }: { personId: string }) {
                 {next.is_overdue ? <TalkStatusTag status="scheduled" overdue /> : <span className="k-muted">{relativeTalk(next.scheduled_at)}</span>}
               </span>
             ) : (
-              <span className="k-muted">None scheduled</span>
+              <span className="k-muted">{tr('None scheduled')}</span>
             ),
           },
           {
             key: 'last',
-            label: 'Last talk',
+            label: tr('Last talk'),
             children: last ? (
               <span className="k-inline-gap">
                 <Link to="/growth-talks/$talkId" params={{ talkId: last.id }} className="k-link-muted k-tabular">
@@ -65,7 +66,7 @@ export function GrowthProfileCard({ personId }: { personId: string }) {
                 </Link>
               </span>
             ) : (
-              <span className="k-muted">Never</span>
+              <span className="k-muted">{tr('Never')}</span>
             ),
           },
         ]}

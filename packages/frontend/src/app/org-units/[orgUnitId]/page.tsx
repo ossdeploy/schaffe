@@ -28,6 +28,7 @@ import { hasEnded, plannedChange } from '@/lib/org-tree';
 import { validateOrgUnitSearch } from '@/lib/search-params';
 import { useUrlChoice, useUrlParams } from '@/lib/url-state';
 import { orgUnitRoute } from '@/router';
+import { tr } from '@/lib/i18n';
 
 export default function OrgUnitPage() {
   const { orgUnitId } = orgUnitRoute.useParams();
@@ -87,7 +88,7 @@ function UnitDetail({ u }: { u: OrgUnit }) {
     <div className="k-page">
       <div className="k-breadcrumb">
         <Link to="/org-units" className="k-link-muted">
-          Org units
+          {tr('Org units')}
         </Link>
         {path.map((p) => (
           <span key={p.id} className="k-breadcrumb-part">
@@ -113,27 +114,27 @@ function UnitDetail({ u }: { u: OrgUnit }) {
               <Tag variant="filled" className="k-mono" style={{ marginInlineEnd: 0 }}>
                 {u.code}
               </Tag>
-              {hasEnded(u) && <Tag variant="filled">Removed, last day {fmtDate(u.valid_to)}</Tag>}
+              {hasEnded(u) && <Tag variant="filled">{tr('Removed, last day {valid_to}', { valid_to: fmtDate(u.valid_to) })}</Tag>}
               {plannedChange(u) && <Tag color="blue">{plannedChange(u)}</Tag>}
               {isHr && u.valid_to && !hasEnded(u) && (
                 <Button size="small" loading={patch.isPending} onClick={() => patch.mutate({ id: u.id, valid_to: null }, { onError: (e) => void message.error(e.message) })}>
-                  Keep unit
+                  {tr('Keep unit')}
                 </Button>
               )}
               {isHr && isOn('trainings') && (
                 <Button size="small" onClick={() => setAssigning(true)}>
-                  Assign training
+                  {tr('Assign training')}
                 </Button>
               )}
               {isHr && !hasEnded(u) && (
                 <Button size="small" danger onClick={() => setRemoving(true)}>
-                  Remove
+                  {tr('Remove')}
                 </Button>
               )}
             </div>
             {u.description && <div className="k-profile-title">{u.description}</div>}
             <div className="k-unit-facts">
-              <Fact label="Lead">
+              <Fact label={tr('Lead')}>
                 {u.lead_person_id ? (
                   <PersonLink id={u.lead_person_id}>
                     <PersonAvatar name={u.lead_name ?? '?'} seed={u.lead_person_id} size={20} /> {u.lead_name}
@@ -142,11 +143,11 @@ function UnitDetail({ u }: { u: OrgUnit }) {
                   <span className="k-muted">—</span>
                 )}
               </Fact>
-              <Fact label="Cost center">{u.cost_center ? <span className="k-mono">{u.cost_center}</span> : '—'}</Fact>
-              <Fact label="Direct members">{fmtNumber(u.member_count)}</Fact>
-              <Fact label="Total headcount">{fmtNumber(u.total_headcount)}</Fact>
-              <Fact label="Sub-units">{fmtNumber(Math.max(0, (descendants.data?.length ?? 1) - 1))}</Fact>
-              <Fact label="Valid from">
+              <Fact label={tr('Cost center')}>{u.cost_center ? <span className="k-mono">{u.cost_center}</span> : '—'}</Fact>
+              <Fact label={tr('Direct members')}>{fmtNumber(u.member_count)}</Fact>
+              <Fact label={tr('Total headcount')}>{fmtNumber(u.total_headcount)}</Fact>
+              <Fact label={tr('Sub-units')}>{fmtNumber(Math.max(0, (descendants.data?.length ?? 1) - 1))}</Fact>
+              <Fact label={tr('Valid from')}>
                 <span className="k-tabular">{fmtDate(u.valid_from)}</span>
               </Fact>
             </div>
@@ -162,16 +163,16 @@ function UnitDetail({ u }: { u: OrgUnit }) {
         activeKey={tab}
         onChange={(k) => void navigate({ to: '/org-units/$orgUnitId', params: { orgUnitId: u.id }, search: validateOrgUnitSearch({ tab: k }), resetScroll: false })}
         items={[
-          { key: 'overview', label: 'Overview' },
-          { key: 'people', label: 'People' },
-          { key: 'statistics', label: 'Statistics' },
-          { key: 'history', label: 'History' },
+          { key: 'overview', label: tr('Overview') },
+          { key: 'people', label: tr('People') },
+          { key: 'statistics', label: tr('Statistics') },
+          { key: 'history', label: tr('History') },
         ]}
         className="k-growth-tabs"
       />
       {tab === 'overview' && isOn('positions') && <UnitPositionsCard unitIds={subtreeIds} />}
       {tab === 'overview' && subUnits.units.length > 1 && (
-        <Card className="k-card" title="Structure" styles={{ body: { padding: 0 } }}>
+        <Card className="k-card" title={tr('Structure')} styles={{ body: { padding: 0 } }}>
           <div className="k-graph-toolbar">
             <GraphLegend kinds={subKinds} />
           </div>
@@ -182,7 +183,7 @@ function UnitDetail({ u }: { u: OrgUnit }) {
       {tab === 'people' && (
         <Card
           className="k-card"
-          title="Members"
+          title={tr('Members')}
           styles={{ body: { padding: 0 } }}
           extra={
             subtreeIds.length > 1 && (
@@ -191,8 +192,8 @@ function UnitDetail({ u }: { u: OrgUnit }) {
                 value={memberScope}
                 onChange={setMemberScope}
                 options={[
-                  { value: 'direct', label: `Direct (${members.data?.length ?? '…'})` },
-                  { value: 'subtree', label: 'Incl. sub-units' },
+                  { value: 'direct', label: tr('Direct ({count})', { count: members.data?.length ?? '…' }) },
+                  { value: 'subtree', label: tr('Incl. sub-units') },
                 ]}
               />
             )
@@ -219,15 +220,15 @@ function StatisticsTab({ unitId }: { unitId: string }) {
     <>
       <Card
         className="k-card"
-        title="Headcount (incl. sub-units)"
+        title={tr('Headcount (incl. sub-units)')}
         extra={
           <Segmented
             size="small"
             value={months}
             onChange={(v) => setMonths(v)}
             options={[
-              { value: 12, label: '12 mo' },
-              { value: 24, label: '24 mo' },
+              { value: 12, label: tr('12 mo') },
+              { value: 24, label: tr('24 mo') },
             ]}
           />
         }
@@ -240,7 +241,7 @@ function StatisticsTab({ unitId }: { unitId: string }) {
           <HeadcountChart data={timeline.data} height={240} />
         )}
       </Card>
-      <Card className="k-card" title="Where people work (incl. sub-units)">
+      <Card className="k-card" title={tr('Where people work (incl. sub-units)')}>
         <PeopleMap filters={{ orgUnit: unitId }} />
       </Card>
     </>
@@ -250,7 +251,7 @@ function StatisticsTab({ unitId }: { unitId: string }) {
 function HistoryTab({ unitId }: { unitId: string }) {
   const history = useOrgUnitHistory(unitId);
   return (
-    <Card className="k-card" title="Change history">
+    <Card className="k-card" title={tr('Change history')}>
       <ChangeHistory
         subjectId={unitId}
         pages={history.data?.pages}
@@ -285,35 +286,35 @@ function PurposeCard({ unit, canEdit }: { unit: OrgUnit; canEdit: boolean }) {
   return (
     <Card
       className="k-card"
-      title="Purpose"
+      title={tr('Purpose')}
       extra={
         canEdit &&
         draft === null && (
           <Button size="small" onClick={() => setDraft(unit.purpose ?? '')}>
-            {unit.purpose ? 'Edit' : 'Add'}
+            {unit.purpose ? tr('Edit') : tr('Add')}
           </Button>
         )
       }
     >
       {draft === null ? (
         <div className={unit.purpose ? undefined : 'k-muted'} style={{ whiteSpace: 'pre-wrap', fontSize: unit.purpose ? 16 : undefined }}>
-          {unit.purpose ?? 'Why does this unit exist, and what is it responsible for?'}
+          {unit.purpose ?? tr('Why does this unit exist, and what is it responsible for?')}
         </div>
       ) : (
         <Space orientation="vertical" style={{ width: '100%' }}>
           <Input.TextArea
             autoFocus
-            aria-label="Purpose"
+            aria-label={tr('Purpose')}
             autoSize={{ minRows: 3, maxRows: 12 }}
-            placeholder="Why does this unit exist, and what is it responsible for?"
+            placeholder={tr('Why does this unit exist, and what is it responsible for?')}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
           />
           <Space>
             <Button type="primary" loading={patch.isPending} onClick={save}>
-              Save
+              {tr('Save')}
             </Button>
-            <Button onClick={() => setDraft(null)}>Cancel</Button>
+            <Button onClick={() => setDraft(null)}>{tr('Cancel')}</Button>
           </Space>
         </Space>
       )}
@@ -340,8 +341,8 @@ function Members({ rows, loading, error, showUnit }: { rows: UnitMember[] | unde
   return (
     <>
       <div className="k-card-toolbar">
-        <Input allowClear size="small" placeholder="Filter members…" value={q} onChange={(e) => setParams({ q: e.target.value || undefined, page: undefined })} style={{ width: 220 }} />
-        <span className="k-muted">{showUnit ? `${fmtNumber(data.length)} current memberships in the subtree` : 'Direct, current memberships'}</span>
+        <Input allowClear size="small" placeholder={tr('Filter members…')} value={q} onChange={(e) => setParams({ q: e.target.value || undefined, page: undefined })} style={{ width: 220 }} />
+        <span className="k-muted">{showUnit ? tr('{count} current memberships in the subtree', { count: fmtNumber(data.length) }) : tr('Direct, current memberships')}</span>
       </div>
       <UrlTable<UnitMember>
         rowKey="id"
@@ -350,10 +351,10 @@ function Members({ rows, loading, error, showUnit }: { rows: UnitMember[] | unde
         pagination={{ pageSize: 15, hideOnSinglePage: true, size: 'small', style: { padding: '0 16px' } }}
         scroll={{ x: showUnit ? 800 : 640 }}
         onRow={(m) => ({ onClick: () => void navigate({ to: '/people/$personId', params: { personId: m.person_id } }), style: { cursor: 'pointer' } })}
-        locale={{ emptyText: <EmptyState title="No direct members" description="People may be members of sub-units instead." /> }}
+        locale={{ emptyText: <EmptyState title={tr('No direct members')} description={tr('People may be members of sub-units instead.')} /> }}
         columns={[
           {
-            title: 'Name',
+            title: tr('Name'),
             key: 'name',
             render: (_, m) => (
               <div className="k-person-cell">
@@ -370,7 +371,7 @@ function Members({ rows, loading, error, showUnit }: { rows: UnitMember[] | unde
           ...(showUnit
             ? [
                 {
-                  title: 'Unit',
+                  title: tr('Unit'),
                   key: 'unit',
                   width: 170,
                   ellipsis: true,
@@ -379,14 +380,14 @@ function Members({ rows, loading, error, showUnit }: { rows: UnitMember[] | unde
               ]
             : []),
           {
-            title: 'Role',
+            title: tr('Role'),
             key: 'role',
             width: 110,
             render: (_, m) => (
               <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
                 <MembershipRoleTag role={m.role} />
                 {m.is_primary && (
-                  <Tooltip title="Primary membership">
+                  <Tooltip title={tr('Primary membership')}>
                     <StarFilled style={{ color: '#f59e0b', fontSize: 11 }} />
                   </Tooltip>
                 )}
@@ -394,19 +395,19 @@ function Members({ rows, loading, error, showUnit }: { rows: UnitMember[] | unde
             ),
           },
           {
-            title: 'Type',
+            title: tr('Type'),
             key: 'type',
             width: 120,
             render: (_, m) => (m.person ? <WorkerTypeTag type={m.person.worker_type} /> : null),
           },
           {
-            title: 'Status',
+            title: tr('Status'),
             key: 'status',
             width: 110,
             render: (_, m) => (m.person ? <StatusTag status={m.person.status} /> : null),
           },
-          { title: 'Alloc.', key: 'alloc', width: 70, align: 'right', render: (_, m) => <span className="k-tabular">{m.allocation_percent} %</span> },
-          { title: 'Since', key: 'since', width: 105, render: (_, m) => <span className="k-tabular">{fmtDate(m.valid_from)}</span> },
+          { title: tr('Alloc.'), key: 'alloc', width: 70, align: 'right', render: (_, m) => <span className="k-tabular">{m.allocation_percent} %</span> },
+          { title: tr('Since'), key: 'since', width: 105, render: (_, m) => <span className="k-tabular">{fmtDate(m.valid_from)}</span> },
         ]}
       />
     </>

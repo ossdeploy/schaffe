@@ -18,6 +18,7 @@ import { CardSkeleton, EmptyState, QueryError } from '@/components/ui/states';
 import { fmtDate, fmtNumber } from '@/lib/format';
 import { divisionOf } from '@/lib/growth';
 import type { GrowthSearch } from '@/lib/search-params';
+import { tr } from '@/lib/i18n';
 
 interface Props {
   search: GrowthSearch;
@@ -66,7 +67,7 @@ export function OrgTab({ search, update }: Props) {
 
   const columns: TableProps<GrowthCoverageRow>['columns'] = [
     {
-      title: 'Person',
+      title: tr('Person'),
       key: 'person',
       width: 240,
       render: (_, r) => (
@@ -82,16 +83,16 @@ export function OrgTab({ search, update }: Props) {
       ),
     },
     {
-      title: 'Unit',
+      title: tr('Unit'),
       key: 'unit',
       width: 170,
       ellipsis: true,
       render: (_, r) => (r.primary_org_unit_id ? <OrgUnitLink id={r.primary_org_unit_id}>{r.primary_org_unit_name}</OrgUnitLink> : '—'),
     },
-    { title: 'Host', key: 'host', width: 160, ellipsis: true, render: (_, r) => (r.host_id ? <PersonLink id={r.host_id}>{r.host_name}</PersonLink> : '—') },
-    { title: 'Cadence', key: 'cadence', width: 120, render: (_, r) => <CadenceTag cadence={r.cadence} /> },
+    { title: tr('Host'), key: 'host', width: 160, ellipsis: true, render: (_, r) => (r.host_id ? <PersonLink id={r.host_id}>{r.host_name}</PersonLink> : '—') },
+    { title: tr('Cadence'), key: 'cadence', width: 120, render: (_, r) => <CadenceTag cadence={r.cadence} /> },
     {
-      title: 'Was due',
+      title: tr('Was due'),
       key: 'due',
       width: 120,
       sorter: (a, b) => (a.next_scheduled_at ?? '').localeCompare(b.next_scheduled_at ?? ''),
@@ -99,17 +100,17 @@ export function OrgTab({ search, update }: Props) {
       render: (_, r) => <span className="k-tabular">{fmtDate(r.next_scheduled_at)}</span>,
     },
     {
-      title: 'Last completed',
+      title: tr('Last completed'),
       key: 'last',
       width: 150,
       sorter: (a, b) => (a.days_since_last ?? 1e9) - (b.days_since_last ?? 1e9),
       render: (_, r) =>
         r.last_completed_at ? (
           <span className="k-tabular">
-            {fmtDate(r.last_completed_at)} <span className="k-muted">· {r.days_since_last} d</span>
+            {fmtDate(r.last_completed_at)} <span className="k-muted">· {r.days_since_last}{' '}{tr('d')}</span>
           </span>
         ) : (
-          <Tag variant="filled">Never</Tag>
+          <Tag variant="filled">{tr('Never')}</Tag>
         ),
     },
   ];
@@ -119,8 +120,8 @@ export function OrgTab({ search, update }: Props) {
   return (
     <div className="k-stack">
       <div className="k-toolbar-row">
-        <OrgUnitTreeSelect value={search.unit} onChange={(v) => update({ unit: v })} placeholder="Whole organisation" style={{ width: 300 }} />
-        <span className="k-muted">{search.unit ? 'People whose primary unit is in this subtree' : 'All current employees (contractors excluded)'}</span>
+        <OrgUnitTreeSelect value={search.unit} onChange={(v) => update({ unit: v })} placeholder={tr('Whole organisation')} style={{ width: 300 }} />
+        <span className="k-muted">{search.unit ? tr('People whose primary unit is in this subtree') : tr('All current employees (contractors excluded)')}</span>
       </div>
       {error ? (
         <QueryError error={error} onRetry={() => void Promise.all([coverage.refetch(), stats.refetch()])} />
@@ -128,26 +129,26 @@ export function OrgTab({ search, update }: Props) {
         <>
           <div className="k-kpis">
             <KpiTile
-              label="Coverage"
+              label={tr('Coverage')}
               value={kpi.total ? Math.round((kpi.covered / kpi.total) * 100) : 0}
-              hint={`${fmtNumber(kpi.covered)} of ${fmtNumber(kpi.total)} people have a series`}
+              hint={tr('{covered} of {total} people have a series', { covered: fmtNumber(kpi.covered), total: fmtNumber(kpi.total) })}
               icon={<CheckCircleOutlined />}
               accent="#10b981"
               loading={coverage.isPending}
               suffix="%"
             />
             <KpiTile
-              label="Overdue"
+              label={tr('Overdue')}
               value={kpi.overdue}
-              hint={kpi.total ? `${((kpi.overdue / kpi.total) * 100).toFixed(1)} % · scheduled > 14 days ago` : undefined}
+              hint={kpi.total ? tr('{x} % · scheduled > 14 days ago', { x: ((kpi.overdue / kpi.total) * 100).toFixed(1) }) : undefined}
               icon={<WarningOutlined />}
               accent="#f43f5e"
               loading={coverage.isPending}
             />
             <KpiTile
-              label="Talks this quarter"
+              label={tr('Talks this quarter')}
               value={kpi.completedQ}
-              hint={`completed · ${fmtNumber(kpi.scheduledQ)} still scheduled`}
+              hint={tr('completed · {scheduledQ} still scheduled', { scheduledQ: fmtNumber(kpi.scheduledQ) })}
               icon={<MessageOutlined />}
               accent="#6366f1"
               loading={stats.isPending}
@@ -157,15 +158,15 @@ export function OrgTab({ search, update }: Props) {
             <Col xs={24} xl={14}>
               <Card
                 className="k-card"
-                title="Talks per month"
+                title={tr('Talks per month')}
                 extra={
                   <Segmented
                     size="small"
                     value={months}
                     onChange={(v) => update({ months: v === 24 ? 24 : undefined })}
                     options={[
-                      { value: 12, label: '12 mo' },
-                      { value: 24, label: '24 mo' },
+                      { value: 12, label: tr('12 mo') },
+                      { value: 24, label: tr('24 mo') },
                     ]}
                   />
                 }
@@ -174,18 +175,18 @@ export function OrgTab({ search, update }: Props) {
               </Card>
             </Col>
             <Col xs={24} xl={10}>
-              <Card className="k-card" title="Coverage by division" extra={<span className="k-muted">click a bar to filter</span>}>
+              <Card className="k-card" title={tr('Coverage by division')} extra={<span className="k-muted">{tr('click a bar to filter')}</span>}>
                 {coverage.isPending || units.isPending ? (
                   <CardSkeleton rows={8} />
                 ) : divisions.length === 0 ? (
-                  <EmptyState title="No people in scope" />
+                  <EmptyState title={tr('No people in scope')} />
                 ) : (
                   <CoverageByDivisionChart data={divisions} onSelect={(id) => id && update({ unit: id })} />
                 )}
               </Card>
             </Col>
           </Row>
-          <Card className="k-card" title="Overdue talks" extra={<span className="k-muted">{overdue.length} people</span>} styles={{ body: { padding: 0 } }}>
+          <Card className="k-card" title={tr('Overdue talks')} extra={<span className="k-muted">{tr('{count} people', { count: overdue.length })}</span>} styles={{ body: { padding: 0 } }}>
             {coverage.isPending ? (
               <div style={{ padding: 16 }}>
                 <CardSkeleton rows={6} />
@@ -200,7 +201,7 @@ export function OrgTab({ search, update }: Props) {
                 rowClassName={() => 'k-row-click'}
                 onRow={(r) => ({ onClick: () => r.next_talk_id && void navigate({ to: '/growth-talks/$talkId', params: { talkId: r.next_talk_id } }) })}
                 scroll={{ x: 900 }}
-                locale={{ emptyText: <EmptyState title="Nothing overdue" description="Every scheduled talk in scope is on track." /> }}
+                locale={{ emptyText: <EmptyState title={tr('Nothing overdue')} description={tr('Every scheduled talk in scope is on track.')} /> }}
               />
             )}
           </Card>

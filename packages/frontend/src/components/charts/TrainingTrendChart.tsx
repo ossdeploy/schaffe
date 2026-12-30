@@ -4,6 +4,7 @@ import { usePalette, useThemeMode } from '@/components/providers/theme-context';
 import { fmtNumber } from '@/lib/format';
 import { TRAINING_CHART, TRAINING_STATUS_META } from '@/lib/trainings';
 import { EChart, type EChartsCoreOption } from './EChart';
+import { tr } from '@/lib/i18n';
 
 const SERIES = ['past_due', 'pending'] as const;
 
@@ -47,5 +48,5 @@ export function TrainingTrendChart({ data, height = 300 }: { data: TrainingTrend
     };
   }, [data, p, mode]);
   const last = data.at(-1);
-  return <EChart option={option} height={height} ariaLabel={`Pending and past due trainings per week. Now: ${last?.pending ?? 0} pending, ${last?.past_due ?? 0} past due.`} />;
+  return <EChart option={option} height={height} ariaLabel={tr('Pending and past due trainings per week. Now: {pending} pending, {past_due} past due.', { pending: last?.pending ?? 0, past_due: last?.past_due ?? 0 })} />;
 }

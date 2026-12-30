@@ -4,9 +4,10 @@ import { TimeAxis } from '@/components/ui/TimeAxis';
 import { fmtDate } from '@/lib/format';
 import type { CompanyDate } from '@/lib/my-deadlines';
 import { daysBetween } from '@/lib/timeline';
+import { tr } from '@/lib/i18n';
 
 const COLORS: Record<DeadlineProcess, string> = { performance: '#6366f1', growth: '#0891b2', goals: '#10b981', bonus: '#f59e0b' };
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS = [tr('Jan'), tr('Feb'), tr('Mar'), tr('Apr'), tr('May'), tr('Jun'), tr('Jul'), tr('Aug'), tr('Sep'), tr('Oct'), tr('Nov'), tr('Dec')];
 
 interface Props {
   title: string;
@@ -47,19 +48,19 @@ export function DeadlineChart({ title, company, year, today }: Props) {
             <>
               <div className="k-muted k-tabular">{fmtDate(d.date)}</div>
               {d.entries.map((e) => (
-                <div key={e.key} className="k-ptl-detail" title={e.from ? `${fmtDate(e.from)} to ${fmtDate(e.day)}` : undefined}>
+                <div key={e.key} className="k-ptl-detail" title={e.from ? tr('{from} to {day}', { from: fmtDate(e.from), day: fmtDate(e.day) }) : undefined}>
                   <b style={{ color: COLORS[e.process] }}>
-                    {DEADLINE_PROCESSES[e.process].label} {e.period}
+                    {tr(DEADLINE_PROCESSES[e.process].label)} {e.period}
                   </b>{' '}
                   {e.label}
-                  {e.from && <span className="k-muted">, from {fmtDate(e.from)}</span>}
+                  {e.from && <span className="k-muted">{tr(', from {from}', { from: fmtDate(e.from) })}</span>}
                 </div>
               ))}
             </>
           ),
         }))}
       />
-      {days.length === 0 && <div className="k-muted">No deadlines in {year}.</div>}
+      {days.length === 0 && <div className="k-muted">{tr('No deadlines in {year}.', { year })}</div>}
     </Card>
   );
 }

@@ -52,7 +52,7 @@ export interface SchaffeMcpContext {
 }
 
 export const SERVER_NAME = 'schaffe';
-export const SERVER_VERSION = '0.11.0';
+export const SERVER_VERSION = '0.12.0';
 
 const INSTRUCTIONS = `Schaffe is the HR directory of the company (people, org units, reporting lines, change history, growth talks, OKRs, open positions). All tools are read-only.
 Data model: people (employees, contractors, interns, working students) with status preboarding|active|leaving|left; org units (company > division > department > team, plus chapters/guilds/projects) form a DAG: each unit has at most one primary parent and may have secondary parents; memberships link people to units (role member|lead|deputy, one primary membership per person); reporting lines are solid (disciplinary manager, a tree up to the CEO) or dotted (matrix/project lead). Everything is time-bounded (valid_from/valid_to, both inclusive); "current" means valid today. For the state at an exact past instant use directory_as_of.

@@ -8,15 +8,16 @@ import { NotFound } from '@/components/ui/states';
 import { validateSettingsSearch } from '@/lib/search-params';
 import { settingsRoute } from '@/router';
 import { RetentionTab } from './RetentionTab';
+import { tr } from '@/lib/i18n';
 
 const LABELS: Record<FeatureKey, { label: string; description: string }> = {
-  growth_talks: { label: 'Growth talks', description: 'Regular talks between employees and their managers' },
-  okrs: { label: 'OKRs', description: 'Objectives and key results of the company, units and people' },
-  goals: { label: 'Goals', description: 'Goals tied to the bonus' },
-  trainings: { label: 'Trainings', description: 'Courses, assignments and compliance' },
-  positions: { label: 'Open positions', description: 'Jobs to fill. Switched off, the career page is off too.' },
-  careers: { label: 'Career page', description: 'Public, without signing in, at /careers: the open positions that are announced externally' },
-  job_titles: { label: 'Job titles', description: 'What each job title entails' },
+  growth_talks: { label: tr('Growth talks'), description: tr('Regular talks between employees and their managers') },
+  okrs: { label: tr('OKRs'), description: tr('Objectives and key results of the company, units and people') },
+  goals: { label: tr('Goals'), description: tr('Goals tied to the bonus') },
+  trainings: { label: tr('Trainings'), description: tr('Courses, assignments and compliance') },
+  positions: { label: tr('Open positions'), description: tr('Jobs to fill. Switched off, the career page is off too.') },
+  careers: { label: tr('Career page'), description: tr('Public, without signing in, at /careers: the open positions that are announced externally') },
+  job_titles: { label: tr('Job titles'), description: tr('What each job title entails') },
 };
 
 /** Settings of the whole company (HR). */
@@ -28,13 +29,13 @@ export default function SettingsPage() {
 
   return (
     <div className="k-page">
-      <PageHeader title="Settings" />
+      <PageHeader title={tr('Settings')} />
       <Tabs
         activeKey={tab}
         onChange={(k) => void navigate({ to: '/admin/settings', search: validateSettingsSearch({ tab: k }) })}
         items={[
-          { key: 'features', label: 'Features' },
-          { key: 'retention', label: 'Retention' },
+          { key: 'features', label: tr('Features') },
+          { key: 'retention', label: tr('Retention') },
         ]}
         className="k-growth-tabs"
       />
@@ -52,7 +53,7 @@ function FeaturesTab() {
 
   return (
     <Card>
-      <p className="k-muted">Switching a feature off hides it for everyone. Its data is kept and is back when you switch it on again. People and org units are always on.</p>
+      <p className="k-muted">{tr('Switching a feature off hides it for everyone. Its data is kept and is back when you switch it on again. People and org units are always on.')}</p>
       {FEATURES.map((key) => {
         const { label, description } = LABELS[key];
         return (
@@ -64,7 +65,7 @@ function FeaturesTab() {
               onChange={(enabled) =>
                 setFeature.mutate(
                   { key, enabled },
-                  { onSuccess: () => void message.success(`${label} switched ${enabled ? 'on' : 'off'}`), onError: (e) => void message.error(e.message) },
+                  { onSuccess: () => void message.success(enabled ? tr('{label} switched on', { label }) : tr('{label} switched off', { label })), onError: (e) => void message.error(e.message) },
                 )
               }
             />

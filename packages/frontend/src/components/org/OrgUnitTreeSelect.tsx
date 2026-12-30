@@ -4,6 +4,7 @@ import { useOrgUnits } from '@/api/orgUnits';
 import { KindIcon } from '@/components/ui/KindIcon';
 import { KIND_META } from '@/lib/colors';
 import { buildPrimaryTree, hasEnded, type OrgTreeNode } from '@/lib/org-tree';
+import { tr } from '@/lib/i18n';
 
 interface TreeOption {
   value: string;
@@ -17,7 +18,7 @@ interface TreeOption {
 export function OrgUnitTreeSelect({
   value,
   onChange,
-  placeholder = 'Org unit',
+  placeholder = tr('Org unit'),
   className,
   style,
 }: {
@@ -58,7 +59,7 @@ export function OrgUnitTreeSelect({
       className={className}
       style={style}
       popupMatchSelectWidth={360}
-      aria-label="Org unit"
+      aria-label={tr('Org unit')}
     />
   );
 }

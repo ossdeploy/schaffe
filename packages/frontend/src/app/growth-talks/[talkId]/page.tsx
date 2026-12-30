@@ -37,6 +37,7 @@ import { CardSkeleton, EmptyState, NotFound, QueryError } from '@/components/ui/
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { canManageMeta, canWriteField, dayDiff, firstName, fmtTime, isContentOpen, possessive, relativeTalk, SECTION_OWNER_FIELD, tzLabel } from '@/lib/growth';
 import { growthTalkRoute } from '@/router';
+import { lang, tr } from '@/lib/i18n';
 
 export default function GrowthTalkPage() {
   const { talkId } = growthTalkRoute.useParams();
@@ -71,7 +72,7 @@ export default function GrowthTalkPage() {
   return <Workspace key={talkId} talk={talk.data} />;
 }
 
-const weekday = (ts: string) => new Intl.DateTimeFormat('en-GB', { weekday: 'long' }).format(new Date(ts));
+const weekday = (ts: string) => new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(new Date(ts));
 
 function Workspace({ talk }: { talk: GrowthTalk }) {
   const navigate = useNavigate();
@@ -122,27 +123,27 @@ function Workspace({ talk }: { talk: GrowthTalk }) {
 
   const setStatus = (status: 'cancelled' | 'missed') =>
     modal.confirm({
-      title: status === 'cancelled' ? 'Cancel this talk?' : 'Mark this talk as missed?',
-      content: talk.series_id ? 'The next talk of the series is scheduled automatically; open action items carry over.' : undefined,
-      okText: status === 'cancelled' ? 'Cancel talk' : 'Mark as missed',
-      cancelText: 'Keep',
+      title: status === 'cancelled' ? tr('Cancel this talk?') : tr('Mark this talk as missed?'),
+      content: talk.series_id ? tr('The next talk of the series is scheduled automatically; open action items carry over.') : undefined,
+      okText: status === 'cancelled' ? tr('Cancel talk') : tr('Mark as missed'),
+      cancelText: tr('Keep'),
       okButtonProps: { danger: true },
       onOk: () =>
         patch
           .mutateAsync({ status })
-          .then(() => message.success(status === 'cancelled' ? 'Talk cancelled' : 'Talk marked as missed'))
+          .then(() => message.success(status === 'cancelled' ? tr('Talk cancelled') : tr('Talk marked as missed')))
           .catch((e: Error) => message.error(e.message)),
     });
 
   const moreItems: MenuProps['items'] = [
     ...(talk.status === 'scheduled' && canManageMeta(rel)
       ? [
-          { key: 'reschedule', icon: <CalendarOutlined />, label: 'Reschedule…' },
-          { key: 'cancel', icon: <StopOutlined />, label: 'Cancel talk' },
-          ...(new Date(talk.scheduled_at) < new Date() ? [{ key: 'missed', icon: <CloseCircleOutlined />, label: 'Mark as missed' }] : []),
+          { key: 'reschedule', icon: <CalendarOutlined />, label: tr('Reschedule…') },
+          { key: 'cancel', icon: <StopOutlined />, label: tr('Cancel talk') },
+          ...(new Date(talk.scheduled_at) < new Date() ? [{ key: 'missed', icon: <CloseCircleOutlined />, label: tr('Mark as missed') }] : []),
         ]
       : []),
-    ...(talk.series_id && canManageMeta(rel) ? [{ type: 'divider' as const }, { key: 'series', icon: <SettingOutlined />, label: 'Series settings…' }] : []),
+    ...(talk.series_id && canManageMeta(rel) ? [{ type: 'divider' as const }, { key: 'series', icon: <SettingOutlined />, label: tr('Series settings…') }] : []),
   ];
   const onMore: MenuProps['onClick'] = ({ key }) => {
     if (key === 'reschedule')
@@ -158,7 +159,7 @@ function Workspace({ talk }: { talk: GrowthTalk }) {
       ? [
           {
             key: 'series',
-            label: 'All talks in this series',
+            label: tr('All talks in this series'),
             children: <SeriesPanel talk={talk} seriesActive={series.data?.active} rows={seriesTalks.data} currentIdx={idx} />,
           },
         ]
@@ -168,15 +169,15 @@ function Workspace({ talk }: { talk: GrowthTalk }) {
   const saveIndicator =
     save.errors > 0 ? (
       <span className="k-save is-error">
-        <WarningOutlined /> Some changes are not saved
+        <WarningOutlined />{' '}{tr('Some changes are not saved')}
       </span>
     ) : save.pending > 0 ? (
       <span className="k-save is-saving">
-        <LoadingOutlined /> Saving…
+        <LoadingOutlined />{' '}{tr('Saving…')}
       </span>
     ) : open && (rel === 'person' || rel === 'host') ? (
       <span className="k-save is-saved">
-        <CheckOutlined /> All changes saved
+        <CheckOutlined />{' '}{tr('All changes saved')}
       </span>
     ) : null;
 
@@ -184,7 +185,7 @@ function Workspace({ talk }: { talk: GrowthTalk }) {
     <div className="k-page">
       <div className="k-breadcrumb">
         <Link to="/growth-talks" className="k-link-muted">
-          Growth talks
+          {tr('Growth talks')}
         </Link>
         <RightOutlined className="k-breadcrumb-sep" />
         <span>{talk.person_name}</span>
@@ -202,7 +203,7 @@ function Workspace({ talk }: { talk: GrowthTalk }) {
             </div>
             <div className="k-talk-people">
               <PersonLink id={talk.person_id}>{talk.person_name}</PersonLink>
-              <span className="k-dot-sep">with</span>
+              <span className="k-dot-sep">{tr('with')}</span>
               <PersonLink id={talk.host_id}>{talk.host_name}</PersonLink>
             </div>
             <div className="k-talk-meta">
@@ -212,7 +213,7 @@ function Workspace({ talk }: { talk: GrowthTalk }) {
                 {talk.status === 'scheduled' && <span className="k-muted"> · {relativeTalk(talk.scheduled_at)}</span>}
               </span>
               <span>
-                <ClockCircleOutlined /> {talk.duration_minutes} min
+                <ClockCircleOutlined />{' '}{tr('{duration_minutes} min', { duration_minutes: talk.duration_minutes })}
               </span>
             </div>
           </div>
@@ -220,19 +221,19 @@ function Workspace({ talk }: { talk: GrowthTalk }) {
             {saveIndicator}
             {talk.series_id && (
               <Space.Compact>
-                <Tooltip title={prev ? `Previous talk · ${fmtDate(prev.scheduled_at)}  [` : 'No earlier talk in this series'}>
+                <Tooltip title={prev ? tr('Previous talk · {scheduled_at}  [', { scheduled_at: fmtDate(prev.scheduled_at) }) : tr('No earlier talk in this series')}>
                   <Button
                     icon={<ArrowLeftOutlined />}
                     disabled={!prev}
-                    aria-label="Previous talk in the series"
+                    aria-label={tr('Previous talk in the series')}
                     onClick={() => prev && void navigate({ to: '/growth-talks/$talkId', params: { talkId: prev.id } })}
                   />
                 </Tooltip>
-                <Tooltip title={next ? `Next talk · ${fmtDate(next.scheduled_at)}  ]` : 'No later talk in this series'}>
+                <Tooltip title={next ? tr('Next talk · {scheduled_at}  ]', { scheduled_at: fmtDate(next.scheduled_at) }) : tr('No later talk in this series')}>
                   <Button
                     icon={<ArrowRightOutlined />}
                     disabled={!next}
-                    aria-label="Next talk in the series"
+                    aria-label={tr('Next talk in the series')}
                     onClick={() => next && void navigate({ to: '/growth-talks/$talkId', params: { talkId: next.id } })}
                   />
                 </Tooltip>
@@ -240,12 +241,12 @@ function Workspace({ talk }: { talk: GrowthTalk }) {
             )}
             {isHost && talk.status === 'scheduled' && (
               <Button type="primary" icon={<CheckCircleOutlined />} onClick={() => setCompleting(true)}>
-                Complete talk
+                {tr('Complete talk')}
               </Button>
             )}
             {moreItems.length > 0 && (
               <Dropdown menu={{ items: moreItems, onClick: onMore }} trigger={['click']}>
-                <Button icon={<MoreOutlined />} aria-label="More actions" />
+                <Button icon={<MoreOutlined />} aria-label={tr('More actions')} />
               </Dropdown>
             )}
           </div>
@@ -259,7 +260,7 @@ function Workspace({ talk }: { talk: GrowthTalk }) {
           icon={<LockOutlined />}
           title={
             <>
-              Read-only: {firstName(talk.person_name)} and {firstName(talk.host_name)} write this talk. You can change its scheduling.
+              {tr('Read-only: {person_name} and {host_name} write this talk. You can change its scheduling.', { person_name: firstName(talk.person_name), host_name: firstName(talk.host_name) })}
             </>
           }
         />
@@ -269,13 +270,13 @@ function Workspace({ talk }: { talk: GrowthTalk }) {
 
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={17}>
-          <Card className="k-card" title="Agenda" styles={{ body: { padding: 0 } }}>
+          <Card className="k-card" title={tr('Agenda')} styles={{ body: { padding: 0 } }}>
             {templates.isPending ? (
               <div style={{ padding: 16 }}>
                 <CardSkeleton rows={10} />
               </div>
             ) : !template ? (
-              <Alert type="warning" showIcon title="Template not found" style={{ margin: 16 }} />
+              <Alert type="warning" showIcon title={tr('Template not found')} style={{ margin: 16 }} />
             ) : (
               <Agenda talk={talk} template={template} />
             )}
@@ -283,7 +284,7 @@ function Workspace({ talk }: { talk: GrowthTalk }) {
         </Col>
         <Col xs={24} xl={7}>
           <div className="k-stack k-talk-side">
-            <Card className="k-card" title="Action items" extra={openItems > 0 && <span className="k-muted">{openItems} open</span>}>
+            <Card className="k-card" title={tr('Action items')} extra={openItems > 0 && <span className="k-muted">{tr('{openItems} open', { openItems })}</span>}>
               <ActionItems talk={talk} me={myId} />
             </Card>
             {sidePanels.length > 0 && <Collapse items={sidePanels} />}
@@ -298,9 +299,9 @@ function Workspace({ talk }: { talk: GrowthTalk }) {
         onCompleted={(nextId) => {
           setCompleting(false);
           if (nextId) {
-            message.success('Talk completed — this is the next one in the series');
+            message.success(tr('Talk completed — this is the next one in the series'));
             void navigate({ to: '/growth-talks/$talkId', params: { talkId: nextId } });
-          } else message.success('Talk completed');
+          } else message.success(tr('Talk completed'));
         }}
       />
       <SeriesDialog target={seriesTarget} onClose={() => setSeriesTarget(null)} />
@@ -315,8 +316,8 @@ function SummaryCard({ talk, onAck, acking }: { talk: GrowthTalk; onAck: () => v
       <Alert
         type={talk.status === 'missed' ? 'warning' : 'info'}
         showIcon
-        title={talk.status === 'missed' ? 'This talk was missed' : 'This talk was cancelled'}
-        description="Prep and notes are kept for reference. Open action items carried over to the next talk."
+        title={talk.status === 'missed' ? tr('This talk was missed') : tr('This talk was cancelled')}
+        description={tr('Prep and notes are kept for reference. Open action items carried over to the next talk.')}
       />
     );
   return (
@@ -325,22 +326,22 @@ function SummaryCard({ talk, onAck, acking }: { talk: GrowthTalk; onAck: () => v
         <CheckCircleFilled className="k-summary-icon" />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="k-summary-title">
-            Summary <span className="k-muted">· completed {fmtDateTime(talk.completed_at)}</span>
+            {tr('Summary')}{' '}<span className="k-muted">{tr('· completed {completed_at}', { completed_at: fmtDateTime(talk.completed_at) })}</span>
           </div>
-          <div className="k-summary-body">{talk.summary || <span className="k-muted">No summary was written.</span>}</div>
+          <div className="k-summary-body">{talk.summary || <span className="k-muted">{tr('No summary was written.')}</span>}</div>
         </div>
         <div className="k-summary-ack">
           {talk.person_ack_at ? (
             <Tag color="green" variant="filled" icon={<CheckOutlined />} style={{ marginInlineEnd: 0 }}>
-              Acknowledged {fmtDate(talk.person_ack_at)}
+              {tr('Acknowledged {person_ack_at}', { person_ack_at: fmtDate(talk.person_ack_at) })}
             </Tag>
           ) : talk.my_relation === 'person' && talk.summary ? (
             <Button type="primary" ghost icon={<CheckOutlined />} onClick={onAck} loading={acking}>
-              Acknowledge summary
+              {tr('Acknowledge summary')}
             </Button>
           ) : (
             <Tag variant="filled" style={{ marginInlineEnd: 0 }}>
-              Not acknowledged yet
+              {tr('Not acknowledged yet')}
             </Tag>
           )}
         </div>
@@ -353,7 +354,7 @@ function PrivateNotesLabel({ talkId }: { talkId: string }) {
   const count = usePrivateNotes(talkId).data?.length ?? 0;
   return (
     <>
-      <LockOutlined /> My private notes{count > 0 && ` · ${count}`}
+      <LockOutlined />{' '}{tr('My private notes')}{count > 0 && ` · ${count}`}
     </>
   );
 }
@@ -376,20 +377,20 @@ function Agenda({ talk, template }: { talk: GrowthTalk; template: GrowthTalkTemp
     <div className="k-agenda">
       {writing && prepPrivate ? (
         <div className="k-agenda-legend">
-          <LockOutlined /> Only you see your prep until {fmtDate(talk.prep_shared_at)}. Then you and {other} see each other’s.
+          <LockOutlined />{' '}{tr('Only you see your prep until {prep_shared_at}. Then you and {other} see each other’s.', { prep_shared_at: fmtDate(talk.prep_shared_at), other })}
         </div>
       ) : (
         prepHidden && (
           <div className="k-agenda-legend">
-            <LockOutlined /> Prep is visible to you from {fmtDate(talk.prep_shared_at)}.
+            <LockOutlined />{' '}{tr('Prep is visible to you from {prep_shared_at}.', { prep_shared_at: fmtDate(talk.prep_shared_at) })}
           </div>
         )
       )}
-      {shown.length === 0 && <EmptyState title="Nothing written yet" />}
+      {shown.length === 0 && <EmptyState title={tr('Nothing written yet')} />}
       {shown.map((s) => (
         <AgendaSection key={s.key} talk={talk} section={s} writing={writing} />
       ))}
-      {shown.length > 0 && empty.length > 0 && <div className="k-sec-rest">Nothing written for: {empty.map((s) => s.title).join(', ')}</div>}
+      {shown.length > 0 && empty.length > 0 && <div className="k-sec-rest">{tr('Nothing written for: {x}', { x: empty.map((s) => s.title).join(', ') })}</div>}
     </div>
   );
 }
@@ -417,7 +418,7 @@ function AgendaSection({ talk, section: s, writing }: { talk: GrowthTalk; sectio
         <div className="k-sec-head-text">
           <div className="k-sec-title" id={`sec-${s.key}`}>
             {s.title}
-            {preparedByOther && <span className="k-sec-owner">{firstName(names[ownerField] ?? '')} prepares this</span>}
+            {preparedByOther && <span className="k-sec-owner">{tr('{x} prepares this', { x: firstName(names[ownerField] ?? '') })}</span>}
           </div>
           {writing && s.prompt && <div className="k-sec-prompt">{s.prompt}</div>}
         </div>
@@ -439,10 +440,10 @@ function AgendaSection({ talk, section: s, writing }: { talk: GrowthTalk; sectio
                 talkId={talk.id}
                 field={f}
                 sectionKey={s.key}
-                label={name ? `${possessive(firstName(name))} prep` : 'Shared notes'}
+                label={name ? tr('{name} prep', { name: possessive(firstName(name)) }) : tr('Shared notes')}
                 value={talk[f]?.[s.key]}
                 editable={canWrite(f)}
-                placeholder={name ? 'Prepare your thoughts…' : 'Notes you take together…'}
+                placeholder={name ? tr('Prepare your thoughts…') : tr('Notes you take together…')}
                 autoFocus={added === f}
               />
             </div>
@@ -461,7 +462,7 @@ function AgendaSection({ talk, section: s, writing }: { talk: GrowthTalk; sectio
                   open(f);
                 }}
               >
-                {names[f] ? 'My prep' : 'Shared notes'}
+                {names[f] ? tr('My prep') : tr('Shared notes')}
               </Button>
             ))}
           </div>
@@ -492,10 +493,10 @@ function SeriesPanel({
     <div className="k-series-panel">
       <div className="k-series-facts">
         <CadenceTag cadence={talk.cadence} />
-        <span className="k-muted">{rows.length} talks</span>
+        <span className="k-muted">{tr('{count} talks', { count: rows.length })}</span>
         {seriesActive === false && (
           <Tag variant="filled" style={{ marginInlineEnd: 0 }}>
-            Inactive
+            {tr('Inactive')}
           </Tag>
         )}
       </div>

@@ -2,7 +2,9 @@ import { MenuOutlined, MoonOutlined, SearchOutlined, SunOutlined } from '@ant-de
 import { Tooltip } from 'antd';
 import { useThemeMode } from '@/components/providers/theme-context';
 import { isMac, usePalette } from '@/components/search/palette-context';
+import { LanguageSwitch } from './LanguageSwitch';
 import { UserMenu } from './UserMenu';
+import { tr } from '@/lib/i18n';
 
 export function Header({ isMobile, searchable, onMenu }: { isMobile: boolean; searchable: boolean; onMenu: () => void }) {
   const { mode, toggle } = useThemeMode();
@@ -10,20 +12,21 @@ export function Header({ isMobile, searchable, onMenu }: { isMobile: boolean; se
   return (
     <header className="k-header">
       {isMobile && (
-        <button type="button" className="k-icon-btn" onClick={onMenu} aria-label="Open navigation">
+        <button type="button" className="k-icon-btn" onClick={onMenu} aria-label={tr('Open navigation')}>
           <MenuOutlined />
         </button>
       )}
       {searchable && (
         <button type="button" className="k-search-trigger" onClick={palette.open}>
           <SearchOutlined />
-          <span className="k-search-trigger-text">Search people, teams…</span>
+          <span className="k-search-trigger-text">{tr('Search people, teams…')}</span>
           {!isMobile && <kbd className="k-kbd">{isMac() ? '⌘' : 'Ctrl'} K</kbd>}
         </button>
       )}
       <div style={{ flex: 1 }} />
-      <Tooltip title={mode === 'dark' ? 'Light mode' : 'Dark mode'}>
-        <button type="button" className="k-icon-btn" onClick={toggle} aria-label="Toggle theme">
+      <LanguageSwitch />
+      <Tooltip title={mode === 'dark' ? tr('Light mode') : tr('Dark mode')}>
+        <button type="button" className="k-icon-btn" onClick={toggle} aria-label={tr('Toggle theme')}>
           {mode === 'dark' ? <SunOutlined /> : <MoonOutlined />}
         </button>
       </Tooltip>

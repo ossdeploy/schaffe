@@ -1,6 +1,7 @@
 /** One horizontal line of time with dates annotated above and below it. */
 import type { CSSProperties, ReactNode } from 'react';
 import { placeAnnotations } from '@/lib/timeline';
+import { tr } from '@/lib/i18n';
 
 export interface AxisDay {
   date: string;
@@ -65,7 +66,7 @@ export function TimeAxis({ ariaLabel, days, ticks, today, todayX, children }: Pr
           ))}
           {todayX !== null && (
             <span className="is-today" style={{ left: `${todayX}%` }}>
-              Today
+              {tr('Today')}
             </span>
           )}
         </div>

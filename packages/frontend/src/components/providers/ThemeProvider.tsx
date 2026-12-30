@@ -1,9 +1,15 @@
 import { App as AntApp, ConfigProvider, theme } from 'antd';
+import deDE from 'antd/locale/de_DE';
+import 'dayjs/locale/de';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { initialThemeMode, PALETTE, ThemeContext, THEME_STORAGE_KEY, type ThemeMode } from './theme-context';
+import { lang } from '@/lib/i18n';
 
 const FONT = "'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 const PRIMARY = '#4f46e5';
+const picker = deDE.DatePicker!;
+/** Dates stay YYYY-MM-DD, as in the rest of the app. */
+const GERMAN = { ...deDE, DatePicker: { ...picker, lang: { ...picker.lang, fieldDateFormat: 'YYYY-MM-DD', fieldDateTimeFormat: 'YYYY-MM-DD HH:mm' } } };
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>(initialThemeMode);
@@ -89,7 +95,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   return (
     <ThemeContext.Provider value={ctx}>
-      <ConfigProvider theme={antTheme} componentSize="middle">
+      <ConfigProvider locale={lang === 'de' ? GERMAN : undefined} theme={antTheme} componentSize="middle">
         <AntApp>{children}</AntApp>
       </ConfigProvider>
     </ThemeContext.Provider>
