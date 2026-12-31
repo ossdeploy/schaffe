@@ -14,7 +14,7 @@ export const openApiPlugin = fp<{ env: Env }>(async (app: FastifyInstance, { env
       openapi: '3.0.3',
       info: {
         title: 'Schaffe API',
-        version: '0.15.0',
+        version: '0.16.0',
         description:
           'Backend-for-frontend of Schaffe (API-first HR tool). Auth endpoints, the current user, and a PostgREST proxy at ' +
           '`/api/rest/*` (all directory data: people, org_units, memberships, reporting_lines, change_log, rpc/search, …). ' +

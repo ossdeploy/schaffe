@@ -52,10 +52,8 @@ export const envSchema = z
     OIDC_DISPLAY_NAME: withDefault('OSS Deploy'),
     OIDC_GROUPS_CLAIM: withDefault('groups'),
     OIDC_GROUP_HR: withDefault('schaffe-hr'),
-    /** Admins: manage role grants, no data access by default. Comma separated. */
+    /** Admins: manage role grants, and are HR until they take that role from themselves. Comma separated. */
     OIDC_GROUPS_ADMIN: withDefault('tenant_owner,tenant_contributor'),
-    /** An admin who is also in this group is a normal user (schaffe_employee) as well. */
-    OIDC_GROUP_MEMBER: withDefault('tenant_member'),
     /** Who may sign in besides admins and HR. Comma separated, empty = everyone the IdP lets in. */
     OIDC_GROUPS_ALLOWED: optionalString,
     OIDC_CALLBACK_PATH: withDefault('/api/auth/callback').pipe(z.string().regex(/^\/[^/\\]/, 'must be an absolute path like /api/auth/callback')),

@@ -40,7 +40,7 @@ session cookie is first-party, `SameSite=Lax` works and no CORS is needed. Postg
 | Keycloak group (claim `OIDC_GROUPS_CLAIM`, default `groups`) | Schaffe role (PostgREST JWT `role`) |
 |---|---|
 | `OIDC_GROUP_HR` (default `schaffe-hr`), with or without leading `/` | `schaffe_hr` — read + write |
-| `OIDC_GROUPS_ADMIN` (default `tenant_owner,tenant_contributor`) | `schaffe_admin` — manages role grants, sees no data until granted a role |
+| `OIDC_GROUPS_ADMIN` (default `tenant_owner,tenant_contributor`) | `schaffe_hr` — read + write, and manages role grants; can take HR from themselves on the page Access |
 | anything else / no groups (e.g. `tenant_member`) | `schaffe_employee` — read all directory data |
 
 Groups are read at every login and stored in the session; group changes take effect at the next login. Admins grant

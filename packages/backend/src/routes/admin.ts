@@ -38,7 +38,7 @@ export const adminRoutes: FastifyPluginAsyncZod<{ ctx: AppContext }> = async (ap
       schema: {
         ...common,
         summary: 'Grant a role',
-        description: 'Creates or replaces the grant of this e-mail address; effective with the next request. A grant to oneself ends with the admin right.',
+        description: 'Creates or replaces the grant of this e-mail address; effective with the next request. A grant to oneself ends with the admin right. Admins are HR without a grant; `schaffe_employee` takes that from them.',
         params: roleGrantParamsSchema,
         body: roleGrantBodySchema,
         response: { 204: z.null().describe('Granted'), ...failures },

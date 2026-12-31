@@ -1,6 +1,6 @@
 import { GRANTABLE_ROLES, type GrantableRole, type RoleGrant } from '@schaffe/shared';
-import { Alert, App, Button, Card, Form, Input, Popconfirm, Select, Space, Tag } from 'antd';
-import { hasDataAccess, useMe } from '@/api/auth';
+import { Alert, App, Button, Card, Form, Input, Popconfirm, Select, Tag } from 'antd';
+import { useMe } from '@/api/auth';
 import { useRoleGrants, useSetRoleGrant } from '@/api/roleGrants';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { UrlTable } from '@/components/ui/UrlTable';
@@ -19,6 +19,7 @@ export default function AccessPage() {
   const [form] = Form.useForm<{ email: string; role: GrantableRole }>();
   if (!me?.isAdmin) return <NotFound what="Page" />;
 
+  const otherRole: GrantableRole = me.role === 'schaffe_hr' ? 'schaffe_employee' : 'schaffe_hr';
   const save = (email: string, role: GrantableRole | null) =>
     setGrant.mutate(
       { email, role },
@@ -34,26 +35,20 @@ export default function AccessPage() {
   return (
     <div className="k-page">
       <PageHeader title={tr('Access')} subtitle={tr('Roles granted in Schaffe, on top of the groups of your organization')} />
-      {!hasDataAccess(me) && (
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          title={tr('You are an administrator without access to HR data')}
-          description={tr('You can manage who has which role. To see people, org units or growth talks, grant yourself a role; the change log records it.')}
-          action={
-            <Space orientation="vertical">
-              {GRANTABLE_ROLES.map((role) => (
-                <Popconfirm key={role} title={tr('Grant yourself the role {role}?', { role: roleLabel(role) })} okText={tr('Grant')} onConfirm={() => save(me.email, role)}>
-                  <Button size="small" block disabled={!me.email} loading={setGrant.isPending}>
-                    {tr('Become {role}', { role: roleLabel(role) })}
-                  </Button>
-                </Popconfirm>
-              ))}
-            </Space>
-          }
-        />
-      )}
+      <Alert
+        type="info"
+        showIcon
+        style={{ marginBottom: 16 }}
+        title={tr('Your role: {role}', { role: roleLabel(me.role) })}
+        description={tr('Owners and contributors of the organization start as HR admin and see all HR data. You can take that role from yourself and get it back here at any time; the change log records it.')}
+        action={
+          <Popconfirm title={tr('Grant yourself the role {role}?', { role: roleLabel(otherRole) })} okText={tr('Grant')} onConfirm={() => save(me.email, otherRole)}>
+            <Button size="small" disabled={!me.email} loading={setGrant.isPending}>
+              {tr('Become {role}', { role: roleLabel(otherRole) })}
+            </Button>
+          </Popconfirm>
+        }
+      />
       <Card title={tr('Grant a role')} style={{ marginBottom: 16 }}>
         <Form form={form} layout="inline" initialValues={{ role: 'schaffe_hr' }} onFinish={({ email, role }) => save(email.trim(), role)}>
           <Form.Item name="email" label={tr('E-mail')} rules={[{ required: true, type: 'email', transform: (v: string) => v?.trim() }]}>

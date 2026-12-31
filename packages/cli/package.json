@@ -1,6 +1,6 @@
 {
   "name": "@ossdeploy/schaffe",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "license": "AGPL-3.0-only",
   "type": "module",
   "description": "The command line of Schaffe: everything its API can do",

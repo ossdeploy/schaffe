@@ -103,7 +103,7 @@ Schemas:
 
 Roles: `schaffe_authenticator` (LOGIN, NOINHERIT, used by PostgREST), `schaffe_anon` (nothing),
 `schaffe_employee` (read all directory data), `schaffe_hr` (read + write), `schaffe_service`
-(read all, used by MCP/backend service calls), `schaffe_admin` (nothing: manages role grants, sees no data).
+(read all, used by MCP/backend service calls), `schaffe_admin` (nothing; not given to anybody since 0.16).
 Role comes from JWT claim `role`.
 
 JWT for PostgREST: HS256 with secret `PGRST_JWT_SECRET` (≥ 32 chars), claims:
@@ -228,7 +228,7 @@ Fastify on 6743. Env (`../credentials/packages/backend/.env.local`):
 `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` (unset: public client, PKCE only), `OIDC_SCOPES` (default `openid profile email`),
 `OIDC_DISPLAY_NAME` (default `OSS Deploy`), `OIDC_GROUPS_CLAIM` (default `groups`),
 `OIDC_GROUP_HR` (default `schaffe-hr`), `OIDC_GROUPS_ADMIN` (default `tenant_owner,tenant_contributor`),
-`OIDC_GROUP_MEMBER` (default `tenant_member`), `OIDC_GROUPS_ALLOWED` (default empty = everyone), `OIDC_CALLBACK_PATH` (default `/api/auth/callback`), `SCORM_BASE_URL` (§18).
+`OIDC_GROUPS_ALLOWED` (default empty = everyone), `OIDC_CALLBACK_PATH` (default `/api/auth/callback`), `SCORM_BASE_URL` (§18).
 
 OSS Deploy compatibility (matches other OSS Deploy deployables, e.g. Haben): Keycloak confidential
 client, authorization code flow **with PKCE S256**, discovery via `${OIDC_ISSUER}/.well-known/openid-configuration`,
@@ -258,8 +258,7 @@ Roles and grants (`src/lib/roles.ts`):
 | Groups | Role | Manages grants |
 |---|---|---|
 | `OIDC_GROUP_HR` | `schaffe_hr` | no |
-| `OIDC_GROUPS_ADMIN` | `schaffe_admin`: no data at all, PostgREST answers 403 | yes |
-| `OIDC_GROUPS_ADMIN` and `OIDC_GROUP_MEMBER` | `schaffe_employee` | yes |
+| `OIDC_GROUPS_ADMIN` | `schaffe_hr`, until a grant of `schaffe_employee` takes it from them | yes |
 | anything else (e.g. `tenant_member`) | `schaffe_employee` | no |
 
 Admins grant `schaffe_employee` or `schaffe_hr` to an e-mail address, their own included (`/admin/access` in the SPA). Grants

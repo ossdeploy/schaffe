@@ -2,6 +2,10 @@
 
 Written by `pnpm commit`. A version here is published as an image only once it is tagged.
 
+## 0.16.0 (2026-12-31)
+
+- New, access: owners and contributors of the organization start as HR admin and can take that role from themselves
+
 ## 0.15.0 (2026-12-31)
 
 - New, deadlines: table of all deadlines, and their time frame on the line when you point at or click one

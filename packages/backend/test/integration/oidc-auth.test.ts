@@ -125,7 +125,7 @@ describe.skipIf(!hasLiveEnv)('OIDC login (fake IdP + live stack)', () => {
     expect(me.json()).toMatchObject({ sub: 'kc-fake', personId: null, email: null, role: 'schaffe_employee' });
   });
 
-  it('admin: no data by default, grants themselves and others a role, loses the own grant with the admin right', async () => {
+  it('admin: HR by default, takes the role from themselves and back, grants others a role, loses it all with the admin right', async () => {
     const db = createKnex(process.env.DATABASE_URL!);
     const people = async (cookie: string) => (await app.inject({ method: 'GET', url: '/api/rest/people?limit=1&select=id', headers: { cookie } })).statusCode;
     const role = async (cookie: string) => (await app.inject({ method: 'GET', url: '/api/me', headers: { cookie } })).json().role;
@@ -134,8 +134,8 @@ describe.skipIf(!hasLiveEnv)('OIDC login (fake IdP + live stack)', () => {
     try {
       const { cookie: owner } = await loginAs(OWNER);
       const { cookie: member } = await loginAs({ ...STRANGER, groups: ['tenant_member'] });
-      expect((await app.inject({ method: 'GET', url: '/api/me', headers: { cookie: owner } })).json()).toMatchObject({ role: 'schaffe_admin', isAdmin: true });
-      expect(await people(owner)).toBe(403);
+      expect((await app.inject({ method: 'GET', url: '/api/me', headers: { cookie: owner } })).json()).toMatchObject({ role: 'schaffe_hr', isAdmin: true });
+      expect(await people(owner)).toBe(200);
       expect(await people(member)).toBe(200);
 
       // only admins, only grantable roles, only with the CSRF header
@@ -145,6 +145,8 @@ describe.skipIf(!hasLiveEnv)('OIDC login (fake IdP + live stack)', () => {
       expect((await grant(owner, OWNER.email, { role: 'schaffe_admin' })).statusCode).toBe(400);
       expect((await app.inject({ method: 'PUT', url: `${GRANTS}/${OWNER.email}`, headers: { cookie: owner }, payload: { role: 'schaffe_hr' } })).statusCode).toBe(403);
 
+      expect((await grant(owner, OWNER.email, { role: 'schaffe_employee' })).statusCode).toBe(204);
+      expect(await role(owner)).toBe('schaffe_employee');
       expect((await grant(owner, OWNER.email.toUpperCase())).statusCode).toBe(204);
       expect(await role(owner)).toBe('schaffe_hr');
       expect(await people(owner)).toBe(200);

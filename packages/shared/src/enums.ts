@@ -58,7 +58,7 @@ export type GrantableRole = z.infer<typeof grantableRoleSchema>;
 
 /**
  * Roles a human user can have (OIDC groups claim or mock user list, plus role grants).
- * `schaffe_admin` has no data access: an admin without a grant.
+ * `schaffe_admin` has no data access. Nobody gets it any more; sessions and tokens from before 0.16 can still have it.
  */
 export const USER_ROLES = [...GRANTABLE_ROLES, 'schaffe_admin'] as const;
 export const userRoleSchema = z.enum(USER_ROLES);

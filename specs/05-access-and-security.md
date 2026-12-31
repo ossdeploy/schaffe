@@ -7,7 +7,7 @@
 | Employee | directory, open positions, own talks, OKRs, goals and trainings, what is shared with them | own talks and OKRs; acknowledges own goals |
 | Manager or unit lead | also talks, OKRs and goals of their reports (goals: direct reports only, line manager only), coverage of the levels below, trainings of everybody below them without scores, drafts of positions in their units | OKRs, goals of direct reports, talk series, drafts of positions |
 | HR | everything except private notes and private OKRs | directory, positions, trainings and their assignment (not the results), schedules of talks, achievement range of goals; not the contents of talks |
-| Admin | no HR data | who has which role |
+| Admin | as HR, until they take the role HR from themselves | as HR, and who has which role |
 | Service (local MCP server) | directory, metadata of talks, public OKRs, open positions, point-in-time state | nothing |
 
 ## 2. Requirements
@@ -15,7 +15,7 @@
 | Id | Requirement | Status and evidence |
 |---|---|---|
 | ACC-1 | Rights are enforced in the database, not only in the user interface | Done: row level security on every table in `schaffe`; the API runs under the role of the user |
-| ACC-2 | Administrators of the platform have no access to HR data by default | Done: role `schaffe_admin`; granting oneself a role is logged. Operators of the database can still read it |
+| ACC-2 | Owners and contributors of the organization start as HR and can take that role from themselves; the platform's own administrators get no access (changed on 2026-12-31, before: no HR data by default) | Done: `roles.ts`; giving up the role and taking it back is logged, the start as HR is not. Operators of the database can still read the data |
 | ACC-3 | Employees see only the data of colleagues they need for their work | **Open.** Every employee can read through the API: leaving dates and reasons, all attributes (seniority, employment level, security clearance), people who left, and the change log of the directory. Exceptions since 2026-12-29, also in the change log (`20261002000001_planned_changes.ts`): planned changes (future records, end of a running record, last day), absences and their reason, retirement date and leaving reason are visible only to the person, the line managers above them, direct and transitive, and HR. Colleagues only see "Out of office" while somebody is absent, whatever the reason |
 | ACC-4 | Preparation for a talk is visible to its author only until 3 days before the talk | **Partial**: the talk itself hides it, but HR can read it in the change log. Checked on 2026-12-28 with the demo data: 10 upcoming talks |
 | ACC-5 | Rights end with the employment | Partial: sign-in ends when the account is removed at the identity provider; a running session lasts up to 7 days. Role grants must be removed by hand |

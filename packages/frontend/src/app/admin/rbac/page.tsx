@@ -9,9 +9,9 @@ import { tr } from '@/lib/i18n';
  * shortcut: written by hand, change it together with the policies (and specs/05-access-and-security.md).
  */
 const ROLES = [
-  { key: 'employee', name: tr('Employee'), who: tr('Everyone who signs in, unless they are HR or only an administrator.'), how: tr('Automatic, or granted on the page Access') },
-  { key: 'hr', name: tr('HR admin'), who: tr('Personnel administration. Can also do everything an employee can.'), how: tr('Group of the identity provider, or granted on the page Access') },
-  { key: 'admin', name: tr('Admin'), who: tr('Manages who has which role. Sees no HR data without one of the two roles above.'), how: tr('Group of the identity provider') },
+  { key: 'employee', name: tr('Employee'), who: tr('Everyone who signs in, unless they are HR admin.'), how: tr('Automatic, or granted on the page Access') },
+  { key: 'hr', name: tr('HR admin'), who: tr('Personnel administration. Can also do everything an employee can.'), how: tr('Automatic for administrators, group of the identity provider, or granted on the page Access') },
+  { key: 'admin', name: tr('Admin'), who: tr('Manages who has which role. Is HR admin too, until they take that role from themselves on the page Access.'), how: tr('Group of the identity provider') },
   { key: 'service', name: tr('Service'), who: tr('Local MCP server for AI assistants. Read-only, not for people.'), how: tr('Configuration of the installation') },
 ];
 

@@ -26,8 +26,8 @@ cannot be undone. Requests to erase one person are approved here too, by someone
 
 ## Access
 
-`/admin/access` (admins) grants the roles employee and HR admin, in addition to the groups of your identity provider. An admin alone sees no data about people; admins can grant
-themselves a role, and the change log records it.
+`/admin/access` (admins) grants the roles employee and HR admin, in addition to the groups of your identity provider. Admins (on OSS Deploy: owners and
+contributors of the organization) start as HR admin and see all HR data. They can take that role from themselves here, and get it back; the change log records both.
 
 `/admin/rbac` (admins) describes what each role may do and how far that reaches.
 

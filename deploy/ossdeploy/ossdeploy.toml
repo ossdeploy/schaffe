@@ -30,7 +30,7 @@ SESSION_SECRET = "hex32"
 [oidc]
 redirect_paths = ["/api/auth/callback"]
 
-# Owners and contributors can always sign in: they are Schaffe's admins (no HR data until they grant themselves a role).
+# Owners and contributors can always sign in: they are Schaffe's admins and start as HR admin (they can take that role from themselves).
 [[option_definitions]]
 key = "sign_in"
 label = "Who may sign in"
