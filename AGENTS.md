@@ -3,7 +3,8 @@
 - [README.md](README.md): setup, scripts, credentials. [docs/00_implementation_plan.md](docs/00_implementation_plan.md): data model and decisions.
   [packages/frontend/README.md](packages/frontend/README.md): routes and UI. Update them together with the code.
 - [docs/features/](docs/features/README.md): one page per feature for its users, in plain words: what it is for, who may do what, the usual steps. When a feature changes,
-  change its page and renew its pictures in the same commit: `ONLY=goals,goals-team pnpm screenshots`. New pictures are listed in `packages/frontend/scripts/screenshots.mjs`.
+  change its page and renew its pictures in the same commit: `ONLY=goals,goals-team pnpm screenshots`. New pictures are listed in `packages/frontend/scripts/screenshots.mjs`. The script also copies all of them to
+  `deploy/ossdeploy/screenshots/`; commit both folders.
   A page in the navigation without a feature page fails `pnpm test:scripts`.
 
 ## Every page is deep-linkable

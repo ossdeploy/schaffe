@@ -32,6 +32,24 @@ test('every feature page has a picture, is in the index, and its links lead some
 });
 
 test('the script takes every picture there is', () => {
-  const shots = [...read('packages/frontend/scripts/screenshots.mjs').matchAll(/^ {2}\['([a-z0-9-]+)', /gm)].map((m) => `${m[1]}.png`);
+  const lines = read('packages/frontend/scripts/screenshots.mjs').split('\n').filter((l) => /^ {2}\['[a-z0-9-]+', /.test(l));
+  const shots = lines.flatMap((l) => {
+    const name = l.split("'")[1];
+    return l.includes('dark: true') ? [`${name}.png`, `${name}-dark.png`] : [`${name}.png`];
+  });
   assert.deepEqual(fs.readdirSync(path.join(root, 'docs/screenshots')).sort(), shots.sort());
+});
+
+test('the package for OSS Deploy has the same pictures', () => {
+  const [docs, pkg] = ['docs/screenshots', 'deploy/ossdeploy/screenshots'].map((dir) => path.join(root, dir));
+  assert.deepEqual(fs.readdirSync(pkg).sort(), fs.readdirSync(docs).sort());
+  for (const f of fs.readdirSync(docs)) assert.ok(fs.readFileSync(path.join(docs, f)).equals(fs.readFileSync(path.join(pkg, f))), `${f} differs, run \`pnpm screenshots\``);
+});
+
+test('every picture on the project page follows the theme of the visitor', () => {
+  for (const [picture] of read('site/index.html').matchAll(/<picture>.*?<\/picture>/gs)) {
+    const [, name] = picture.match(/<img src="assets\/([a-z0-9-]+)\.png"/);
+    assert.match(picture, new RegExp(`<source srcset="assets/${name}-dark\\.png" media="\\(prefers-color-scheme: dark\\)">`), name);
+    assert.ok(fs.existsSync(path.join(root, `site/assets/${name}-dark.png`)), `${name}-dark.png does not exist`);
+  }
 });

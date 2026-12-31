@@ -52,9 +52,7 @@
     },
     {
       "title": "Admins without access to HR data",
-      "description": "Owners and contributors manage who has which role. They see HR data only after granting themselves a role, and that is logged.",
-      "screenshotUrl": "/screenshots/schaffe/1/access.png",
-      "screenshotAlt": "Access page with granted roles"
+      "description": "Owners and contributors manage who has which role. They see HR data only after granting themselves a role, and that is logged."
     }
   ],
   "includedTitle": "What's Included",
