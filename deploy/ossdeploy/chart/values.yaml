@@ -3,7 +3,7 @@ host: "{{HOST}}"
 courseHost: ""
 
 app:
-  image: ghcr.io/ossdeploy/schaffe:0.15.0
+  image: ghcr.io/ossdeploy/schaffe:0.16.0
   # Besides admins and HR
   groupsAllowed: "{{OPTION_SIGN_IN}}"
   resources:
