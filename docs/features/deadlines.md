@@ -6,7 +6,8 @@
 
 - **As an employee:** what you have to do yourself.
 - **As a manager:** what you have to do for the people who report to you. Without reports there is only the first chart.
-- **More deadlines:** what HR added with a title and a short description, for everybody in the company. They are on the chart as an employee too.
+- **From when to when:** point at a deadline to see its time frame on the line, click it to keep it there. A second click takes it away.
+- **All deadlines:** the table below has the same deadlines with start and due date, also those HR added with a title of its own for everyone in the company.
 - Your own appointments and to-dos are not here: talks are under [Growth talks](growth-talks.md), trainings under [Trainings](trainings.md).
 
 The company's deadlines follow four processes: performance evaluation, growth talk, goal setting and goal evaluation. "2025" next to a process is the year it is about: the
@@ -16,7 +17,7 @@ The evaluation itself does not take place in Schaffe yet, only its dates are her
 
 ## Who may do what
 
-You see the deadlines of your level and, if people report to you, those of the level below. Everybody sees "More deadlines". HR sees and sets all.
+You see the deadlines of your level and, if people report to you, those of the level below. Everyone sees the deadlines HR added with a title of its own. HR sees and sets all.
 
 ## Setting the deadlines (HR)
 
@@ -32,5 +33,5 @@ You see the deadlines of your level and, if people report to you, those of the l
 
 ![Dialog for a new deadline](../screenshots/deadlines-new.png)
 
-"New deadline" under "More deadlines" is for everything outside the four processes. It has a title, a date and, if you want, a short description and a start. Everybody in the
-company sees it. "Edit" and the bin next to it change and delete it.
+"New deadline" at the top right is for everything outside the four processes. It has a title, a date and, if you want, a short description and a start. Everyone in the
+company sees it. "Edit" and the bin in the table change and delete it.

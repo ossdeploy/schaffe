@@ -49,7 +49,7 @@ const SHOTS = [
   ['position-closed', HR, async (p) => `/positions/${await idOf(p, 'positions?status=eq.filled&ads=neq.[]&order=title')}`],
   ['careers', null, '/careers'],
   ['career-job', HR, async (p) => `/careers/${await idOf(p, 'positions?status=eq.open&external=is.true&order=title')}`],
-  ['deadlines', MANAGER, '/deadlines', { full: true }],
+  ['deadlines', MANAGER, '/deadlines', { full: true, before: async (p) => p.getByRole('button', { name: /^Growth talk 2026 Talk/ }).first().click() }],
   ['deadlines-new', HR, '/deadlines', { before: async (p) => p.getByRole('button', { name: 'New deadline' }).click() }],
   ['deadlines-edit', HR, '/deadlines', { before: async (p) => p.getByRole('button', { name: 'Edit deadlines' }).click() }],
   ['access-tokens', EMPLOYEE, '/access-tokens'],

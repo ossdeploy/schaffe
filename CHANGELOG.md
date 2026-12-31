@@ -2,6 +2,10 @@
 
 Written by `pnpm commit`. A version here is published as an image only once it is tagged.
 
+## 0.15.0 (2026-12-31)
+
+- New, deadlines: table of all deadlines, and their time frame on the line when you point at or click one
+
 ## 0.14.0 (2026-12-31)
 
 - New, deadlines: HR adds deadlines with a title and a short description

@@ -11,6 +11,9 @@ export interface AxisDay {
   /** entries of that day, to reserve the height */
   entries: number;
   text: ReactNode;
+  /** pointing at the dot, and clicking it; the text handles its own */
+  onHover?: (on: boolean) => void;
+  onClick?: () => void;
 }
 
 interface Props {
@@ -51,6 +54,7 @@ export function TimeAxis({ ariaLabel, days, ticks, today, todayX, children }: Pr
             const { side, level } = places[i]!;
             return (
               <div key={d.date} className={`k-ptl-event is-${side}${d.date > today ? ' is-future' : ''}`} style={{ left: `${d.x}%`, height: reach(side, level), '--c': d.color } as CSSProperties}>
+                {d.onClick && <span className="k-ptl-dot" onMouseEnter={() => d.onHover?.(true)} onMouseLeave={() => d.onHover?.(false)} onClick={d.onClick} />}
                 <div className="k-ptl-text">{d.text}</div>
               </div>
             );

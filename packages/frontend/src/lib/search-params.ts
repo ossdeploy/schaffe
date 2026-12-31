@@ -250,12 +250,18 @@ export function validateConnectSearch(raw: Record<string, unknown>): { code?: st
 export interface DeadlinesSearch {
   /** default: the current year */
   year?: number;
+  sort?: string;
+  page?: number;
 }
 
 export function validateDeadlinesSearch(raw: Record<string, unknown>): DeadlinesSearch {
   const out: DeadlinesSearch = {};
   const year = posInt(raw.year);
   if (year && year > 999 && year < 10_000) out.year = year;
+  const sort = str(raw.sort);
+  if (sort) out.sort = sort;
+  const page = posInt(raw.page);
+  if (page) out.page = page;
   return out;
 }
 

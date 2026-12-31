@@ -2196,25 +2196,6 @@ a.k-series-row:hover {
     grid-template-columns: 1fr;
   }
 }
-.k-custom-deadlines {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.k-custom-deadlines li {
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr) auto;
-  gap: 4px 16px;
-  padding: 10px 0;
-}
-.k-custom-deadlines li + li {
-  border-top: 1px solid var(--k-border);
-}
-@media (max-width: 600px) {
-  .k-custom-deadlines li {
-    grid-template-columns: 1fr;
-  }
-}
 .k-deadline-warning {
   margin-top: 2px;
   font-size: 12px;
@@ -2242,6 +2223,49 @@ a.k-series-row:hover {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
+}
+.k-ptl-range-button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.k-ptl-range-button:hover,
+.k-ptl-range-button[aria-pressed='true'] {
+  background: var(--k-border-subtle);
+  box-shadow: 0 0 0 3px var(--k-border-subtle);
+  border-radius: 2px;
+}
+/* from when to when a deadline runs */
+.k-ptl-range {
+  position: absolute;
+  top: -5px;
+  z-index: 1;
+  min-width: 4px;
+  height: 14px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--c) 45%, transparent);
+  pointer-events: none;
+}
+/* catches the pointer over the dot, which is only painted */
+.k-ptl-dot {
+  position: absolute;
+  z-index: 1;
+  left: -11px;
+  width: 20px;
+  height: 20px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.is-top > .k-ptl-dot {
+  bottom: -10px;
+}
+.is-bottom > .k-ptl-dot {
+  top: -10px;
 }
 .k-ptl-today {
   position: absolute;
