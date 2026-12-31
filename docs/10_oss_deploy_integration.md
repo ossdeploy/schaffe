@@ -16,7 +16,7 @@ The package is in `deploy/ossdeploy/` (`ossdeploy.toml`, Helm chart, product pag
   environment), see `00_implementation_plan.md` §18. OSS Deploy assigns one host per installation, so on OSS Deploy
   trainings can be created, uploaded and assigned, but not started. HR cannot record a result by hand.
 - **Release**: raise `version` in `package.json`; `scripts/check-version.sh` (also run by CI) names every other file that must
-  follow. Also raise the revision, `version` in `ossdeploy.toml`, if the last one is on OSS Deploy already.
+  follow. Also raise `revision` in `ossdeploy.toml` if the last one is on OSS Deploy already.
 
 ## 1. Topology
 
