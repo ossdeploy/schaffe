@@ -58,6 +58,26 @@ describe.skipIf(!hasLiveEnv)('deadlines (live stack)', () => {
     expect(levels[0]!.people).toBeGreaterThan(0);
   });
 
+  it('a deadline with a title of its own: HR writes it, everyone reads it', async () => {
+    const row = { title: 'Test inventory', description: 'Count everything', starts_on: null, due_on: `${PERIOD}-06-30` };
+    const path = `custom_deadlines?due_on=gte.${PERIOD}-01-01`;
+    const seen = async (user: string) => (await rest(user, 'GET', `${path}&select=title,description,starts_on,due_on`)).json();
+    try {
+      expect((await rest('employee', 'POST', 'custom_deadlines', row)).statusCode).toBe(403);
+      expect((await rest('hr.admin', 'POST', 'custom_deadlines', { ...row, title: ' ' })).statusCode).toBe(400);
+      expect((await rest('hr.admin', 'POST', 'custom_deadlines', { ...row, starts_on: `${PERIOD}-07-01` })).statusCode).toBe(400);
+      expect((await rest('hr.admin', 'POST', 'custom_deadlines', row)).statusCode).toBe(201);
+      for (const user of ['employee', 'manager', 'ceo', 'hr.admin']) expect(await seen(user)).toEqual([row]);
+      expect((await rest('manager', 'PATCH', path, { title: 'x' })).statusCode).toBe(403);
+      expect((await rest('employee', 'DELETE', path)).statusCode).toBe(403);
+      expect((await rest('hr.admin', 'PATCH', path, { description: null })).statusCode).toBeLessThan(300);
+      expect(await seen('employee')).toEqual([{ ...row, description: null }]);
+    } finally {
+      await rest('hr.admin', 'DELETE', path);
+    }
+    expect(await seen('hr.admin')).toEqual([]);
+  });
+
   it('refuses an end before the start, and nothing else about the order', async () => {
     const row = { period: PERIOD, level: 1, step: 'performance_manager' };
     expect((await set([{ ...row, starts_on: `${PERIOD}-03-02`, due_on: `${PERIOD}-03-01` }])).statusCode).toBe(400);

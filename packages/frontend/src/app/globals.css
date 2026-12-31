@@ -2196,6 +2196,25 @@ a.k-series-row:hover {
     grid-template-columns: 1fr;
   }
 }
+.k-custom-deadlines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.k-custom-deadlines li {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  padding: 10px 0;
+}
+.k-custom-deadlines li + li {
+  border-top: 1px solid var(--k-border);
+}
+@media (max-width: 600px) {
+  .k-custom-deadlines li {
+    grid-template-columns: 1fr;
+  }
+}
 .k-deadline-warning {
   margin-top: 2px;
   font-size: 12px;

@@ -42,6 +42,16 @@ export const deadlineSchema = z.object({
 export type CompanyDeadline = z.infer<typeof deadlineSchema>;
 export type CompanyDeadlineWrite = Omit<CompanyDeadline, 'id'>;
 
+/** Row of `api.custom_deadlines`: for the whole company, beside the four processes. */
+export const customDeadlineSchema = z.object({
+  id: uuidSchema,
+  title: z.string(),
+  description: z.string().nullable(),
+  starts_on: isoDateSchema.nullable(),
+  due_on: isoDateSchema,
+});
+export type CustomDeadline = z.infer<typeof customDeadlineSchema>;
+
 /** Row of `api.my_deadlines()`. */
 export type MyDeadline = Omit<CompanyDeadline, 'id' | 'level'> & {
   /** about myself, or about my direct reports */

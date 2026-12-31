@@ -909,6 +909,8 @@ Migration `20261230000001_deadlines.ts`; steps and processes in `packages/shared
 - **Order:** a step before the previous one is due, a level before the one above is done, or too little time between two levels (`deadline_settings.buffer_days`, preset 14) gives HR
   a warning in the dialog (`lib/deadlines.ts`) and is saved all the same. The database refuses only an end before its own start.
 - **Growth talks** have no order between levels.
+- **`schaffe.custom_deadlines`** (`20261231000002_custom_deadlines.ts`): deadlines outside the four processes, with title, optional description, optional start and due date, for the whole
+  company: no level, no period. Everybody reads, HR writes.
 - Changes of deadlines are not in the change log.
 - The forms (evaluation, self-evaluation, proposals) do not exist yet: only their deadlines do.
 

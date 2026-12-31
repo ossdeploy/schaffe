@@ -93,6 +93,7 @@ export const qk = {
   deadlines: {
     all: ['deadlines'] as const,
     mine: ['deadlines', 'mine'] as const,
+    custom: ['deadlines', 'custom'] as const,
     plan: (period: number) => ['deadlines', 'plan', period] as const,
   },
   positions: {

@@ -2,13 +2,14 @@ import { EditOutlined } from '@ant-design/icons';
 import { Button, Segmented } from 'antd';
 import { useMemo, useState } from 'react';
 import { useMe } from '@/api/auth';
-import { useMyDeadlines } from '@/api/deadlines';
+import { useCustomDeadlines, useMyDeadlines } from '@/api/deadlines';
 import { useFeatures } from '@/api/features';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { CardSkeleton, EmptyState, QueryError } from '@/components/ui/states';
-import { chartOf } from '@/lib/my-deadlines';
+import { chartOf, customDates } from '@/lib/my-deadlines';
 import { isoDate } from '@/lib/format';
 import { useUrlParams } from '@/lib/url-state';
+import { CustomDeadlines } from './CustomDeadlines';
 import { DeadlineChart } from './DeadlineChart';
 import { EditDeadlinesDialog } from './EditDeadlinesDialog';
 import { tr } from '@/lib/i18n';
@@ -20,15 +21,17 @@ export default function DeadlinesPage() {
   const isHr = me?.role === 'schaffe_hr';
   const isOn = useFeatures();
   const company = useMyDeadlines(Boolean(personId));
+  const custom = useCustomDeadlines();
   const [params, setParams] = useUrlParams();
   const [editing, setEditing] = useState(false);
 
   const [growthOn, goalsOn] = [isOn('growth_talks') ?? false, isOn('goals') ?? false];
   const charts = useMemo(() => {
     const on = { performance: true, growth: growthOn, goals: goalsOn, bonus: goalsOn };
-    return { employee: chartOf('employee', company.data ?? [], on), manager: chartOf('manager', company.data ?? [], on) };
-  }, [company.data, growthOn, goalsOn]);
+    return { employee: [...chartOf('employee', company.data ?? [], on), ...customDates(custom.data ?? [])], manager: chartOf('manager', company.data ?? [], on) };
+  }, [company.data, custom.data, growthOn, goalsOn]);
 
+  const failed = [company, custom].find((q) => q.isError);
   const today = isoDate();
   const thisYear = today.slice(0, 4);
   const years = [...new Set([thisYear, ...[...charts.employee, ...charts.manager].map((d) => d.day.slice(0, 4))])].sort();
@@ -47,11 +50,9 @@ export default function DeadlinesPage() {
           )
         }
       />
-      {!personId ? (
-        <EmptyState title={tr('No person record')} description={tr('Your account is not linked to a person, so you have no deadlines.')} />
-      ) : company.error ? (
-        <QueryError error={company.error} onRetry={() => void company.refetch()} />
-      ) : company.isPending ? (
+      {failed ? (
+        <QueryError error={failed.error} onRetry={() => void failed.refetch()} />
+      ) : custom.isPending || (personId && company.isPending) ? (
         <CardSkeleton rows={10} />
       ) : (
         <div className="k-stack">
@@ -60,8 +61,13 @@ export default function DeadlinesPage() {
               <Segmented aria-label={tr('Year')} value={year} options={years} onChange={(y) => setParams({ year: y === thisYear ? undefined : Number(y) })} />
             </div>
           )}
-          <DeadlineChart title={tr('As an employee')} company={charts.employee} year={year} today={today} />
+          {personId ? (
+            <DeadlineChart title={tr('As an employee')} company={charts.employee} year={year} today={today} />
+          ) : (
+            <EmptyState title={tr('No person record')} description={tr('Your account is not linked to a person, so you only see the deadlines for everybody.')} />
+          )}
           {charts.manager.length > 0 && <DeadlineChart title={tr('As a manager')} company={charts.manager} year={year} today={today} />}
+          <CustomDeadlines rows={(custom.data ?? []).filter((d) => d.due_on.startsWith(year))} year={year} isHr={isHr} />
         </div>
       )}
       {editing && <EditDeadlinesDialog year={Number(year)} onClose={() => setEditing(false)} />}

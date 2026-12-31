@@ -1,5 +1,5 @@
 /** Sorts the company deadlines that apply to a person into the two charts of /deadlines. */
-import type { DeadlineProcess, MyDeadline } from '@schaffe/shared';
+import type { CustomDeadline, DeadlineProcess, MyDeadline } from '@schaffe/shared';
 import { DEADLINE_STEPS } from '@schaffe/shared';
 import { tr } from './i18n.ts';
 
@@ -8,10 +8,13 @@ export interface CompanyDate {
   key: string;
   day: string;
   from: string | null;
-  process: DeadlineProcess;
+  /** null: HR gave it a title of its own, which is the label */
+  process: DeadlineProcess | null;
   label: string;
-  period: number;
+  period: number | null;
 }
+
+export const customDates = (rows: CustomDeadline[]): CompanyDate[] => rows.map((d) => ({ key: d.id, day: d.due_on, from: d.starts_on, process: null, label: d.title, period: null }));
 
 /** What I do about myself is in one chart, what I do for my reports in the other. */
 export function chartOf(chart: 'employee' | 'manager', company: MyDeadline[], on: Record<DeadlineProcess, boolean>): CompanyDate[] {

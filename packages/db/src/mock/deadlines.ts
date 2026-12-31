@@ -33,5 +33,13 @@ export async function seedDeadlines(trx: Knex.Transaction, { today }: { today: s
       );
     }
   await trx('schaffe.deadlines').insert(rows);
+  await trx('schaffe.custom_deadlines').insert(
+    [thisYear - 1, thisYear, thisYear + 1].map((y) => ({
+      title: 'Carry-over of holidays',
+      description: 'Tell HR which holidays you want to take next year.',
+      starts_on: null,
+      due_on: iso(y, 9, 30),
+    })),
+  );
   return rows.length;
 }

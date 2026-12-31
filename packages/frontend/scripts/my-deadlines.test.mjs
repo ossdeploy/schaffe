@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chartOf } from '../src/lib/my-deadlines.ts';
+import { chartOf, customDates } from '../src/lib/my-deadlines.ts';
 
 const all = { performance: true, growth: true, goals: true, bonus: true };
 const row = (about, step) => ({ about, step, period: 2026, starts_on: null, due_on: '2026-12-07' });
@@ -16,4 +16,10 @@ test('each deadline is in the chart of whoever has to do it', () => {
 test('a feature that is switched off leaves nothing behind', () => {
   assert.deepEqual(steps('employee', { ...all, growth: false, goals: false, bonus: false }), ['performance_self']);
   assert.deepEqual(steps('manager', { ...all, goals: false }), ['performance_manager', 'growth_talk']);
+});
+
+test('a deadline of its own is written with its title', () => {
+  assert.deepEqual(customDates([{ id: 'a', title: 'Inventory', description: null, starts_on: null, due_on: '2026-06-30' }]), [
+    { key: 'a', day: '2026-06-30', from: null, process: null, label: 'Inventory', period: null },
+  ]);
 });

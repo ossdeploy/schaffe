@@ -2,6 +2,10 @@
 
 Written by `pnpm commit`. A version here is published as an image only once it is tagged.
 
+## 0.14.0 (2026-12-31)
+
+- New, deadlines: HR adds deadlines with a title and a short description
+
 ## 0.13.0 (2026-12-31)
 
 - New, locations: HR adds and deletes locations and gives them tags
