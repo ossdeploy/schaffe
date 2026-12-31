@@ -21,6 +21,12 @@
       "screenshotAlt": "Org units shown as a graph"
     },
     {
+      "title": "Locations on a map",
+      "description": "Where people work, on a map and in a list, with address, legal entity and tags of your own such as production plant or business line.",
+      "screenshotUrl": "/screenshots/schaffe/1/locations.png",
+      "screenshotAlt": "Map and list of the locations"
+    },
+    {
       "title": "Growth talks",
       "description": "Recurring one-on-one development talks with agendas, shared notes and action items. Only the people involved, their manager and HR see the content.",
       "screenshotUrl": "/screenshots/schaffe/1/growth-talk.png",
@@ -29,8 +35,14 @@
     {
       "title": "OKRs and goals",
       "description": "Goals per year, quarter or month with key results, aligned from company to person.",
-      "screenshotUrl": "/screenshots/schaffe/1/goals.png",
+      "screenshotUrl": "/screenshots/schaffe/1/okrs.png",
       "screenshotAlt": "Goals of the current period"
+    },
+    {
+      "title": "Company deadlines",
+      "description": "Evaluations, growth talks, goals and deadlines of your own on one line for the year, with a table of when each one starts and is due.",
+      "screenshotUrl": "/screenshots/schaffe/1/deadlines.png",
+      "screenshotAlt": "Deadlines of the year and a table with start and due date"
     },
     {
       "title": "Complete change log",
