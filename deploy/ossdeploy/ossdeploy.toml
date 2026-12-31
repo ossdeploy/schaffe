@@ -1,7 +1,7 @@
 product = "schaffe"
 product_name = "Schaffe"
 revision = 2
-app_version = "v0.2.0"
+app_version = "v0.15.0"
 description = "Schaffe is an open-source people directory for growing companies: people, org units and reporting lines with a complete change history, growth talks and goals. Built API-first, with an MCP server for AI assistants."
 
 capabilities = ["secrets", "oidc", "backup"]
