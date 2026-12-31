@@ -42,6 +42,7 @@ const SHOTS = [
   ['org-units-list', HR, '/org-units?tab=list'],
   ['org-unit', HR, async (p) => `/org-units/${await idOf(p, 'org_units?code=eq.ENG')}`, { full: true }],
   ['locations', HR, '/locations'],
+  ['locations-edit', HR, '/locations', { before: async (p) => p.getByRole('button', { name: 'Edit Freiburg' }).click() }],
   ['job-titles', HR, '/job-titles'],
   ['positions', HR, '/positions'],
   ['position', HR, async (p) => `/positions/${await idOf(p, 'positions?status=eq.open&external=is.true&order=title')}`, { full: true }],

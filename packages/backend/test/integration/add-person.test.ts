@@ -79,8 +79,26 @@ describe.skipIf(!hasLiveEnv)('people, workplaces, job titles (live stack)', () =
     expect(await levels()).toEqual(before);
   });
 
+  it('a deleted workplace leaves its people alone, and a second one of the same name is refused', async () => {
+    const name = 'Freiburg';
+    const path = `workplaces?name=eq.${name}`;
+    const [workplace] = await rows(path);
+    const there = async () => (await rows(`people?location=eq.${name}&select=id&order=id`)).map((p) => p.id);
+    const before = await there();
+    expect(before.length).toBeGreaterThan(0);
+    expect((await rest('hr.admin', 'POST', 'workplaces', { name })).statusCode).toBe(409);
+    try {
+      expect((await rest('employee', 'DELETE', path)).statusCode).toBe(403);
+      expect((await rest('hr.admin', 'DELETE', path)).statusCode).toBeLessThan(300);
+      expect(await rows(path)).toEqual([]);
+      expect(await there()).toEqual(before);
+    } finally {
+      await rest('hr.admin', 'POST', 'workplaces', workplace!);
+    }
+  });
+
   it.each([
-    ['workplaces', { name: 'Test office', latitude: 52.52, longitude: 13.405, legal_entity: null, address: null }, { latitude: null, longitude: null, legal_entity: 'Test GmbH', address: 'Teststr. 1' }],
+    ['workplaces', { name: 'Test office', latitude: 52.52, longitude: 13.405, legal_entity: null, address: null, tags: [] }, { latitude: null, longitude: null, legal_entity: 'Test GmbH', address: 'Teststr. 1', tags: ['Production plant'] }],
     ['job_titles', { name: 'Test title', description: 'Tests things' }, { description: 'Tests more' }],
   ])('HR writes %s, everyone reads', async (table, row, change) => {
     const save = (user: string, body: object) => rest(user, 'POST', `${table}?on_conflict=name`, body);

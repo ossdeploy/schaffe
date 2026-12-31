@@ -205,7 +205,7 @@ export const featureSchema = z.object({ key: featureKeySchema, enabled: z.boolea
 export type Feature = z.infer<typeof featureSchema>;
 
 /** Row of `api.workplaces`: where a `people.location` is, and the company that runs it. */
-export const workplaceSchema = z.object({ name: z.string(), latitude: z.number().nullable(), longitude: z.number().nullable(), legal_entity: z.string().nullable(), address: z.string().nullable() });
+export const workplaceSchema = z.object({ name: z.string(), latitude: z.number().nullable(), longitude: z.number().nullable(), legal_entity: z.string().nullable(), address: z.string().nullable(), tags: z.array(z.string()) });
 export type Workplace = z.infer<typeof workplaceSchema>;
 
 /** Row of `api.job_titles`: what a `people.job_title` entails. */

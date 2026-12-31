@@ -5,6 +5,7 @@ import dayjs from 'dayjs';
 import { useNavigate } from '@tanstack/react-router';
 import { useJobTitles } from '@/api/jobTitles';
 import { useAddPerson, useLocations } from '@/api/people';
+import { useWorkplaces } from '@/api/workplaces';
 import { PersonSelect } from '@/components/growth/PersonSelect';
 import { OrgUnitTreeSelect } from '@/components/org/OrgUnitTreeSelect';
 import { WORKER_TYPE_META } from '@/lib/colors';
@@ -42,6 +43,9 @@ export function NewPersonDialog({ onClose }: { onClose: () => void }) {
   const { message } = App.useApp();
   const titles = useJobTitles();
   const locations = useLocations();
+  const workplaces = useWorkplaces();
+  // the ones with the most people first, then those where nobody is yet
+  const offices = [...new Set([...(locations.data ?? []).map((l) => l.location), ...(workplaces.data ?? []).map((w) => w.name)])].filter((l) => !isRemote(l));
   const workerType = Form.useWatch('worker_type', form);
   const remote = Form.useWatch('place', form) === 'remote';
 
@@ -116,7 +120,7 @@ export function NewPersonDialog({ onClose }: { onClose: () => void }) {
           {!remote && (
             <Form.Item name="location" label={tr('Workplace')} rules={required(tr('Enter the workplace'))}>
               <AutoComplete
-                options={locations.data?.filter((l) => !isRemote(l.location)).map((l) => ({ value: l.location }))}
+                options={offices.map((value) => ({ value }))}
                 showSearch={{ filterOption: (q, o) => String(o?.value).toLowerCase().includes(q.toLowerCase()) }}
                 placeholder={tr('City or office')}
                 style={{ width: 220 }}

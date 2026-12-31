@@ -884,7 +884,7 @@ people and org units are always on. All but the career page are on at first.
 - **Org units** (`20261229000002_org_unit_changes.ts`): HR adds and removes units with an effective date (`add_org_unit`, `remove_org_unit`). A unit with
   sub-units, members or positions to fill cannot be removed. Only HR sees planned changes. `org_units_as_of(on_date)` answers for today and the past.
   `purpose` says why a unit exists.
-- **Locations** (`/locations`; table `workplaces`, `20261229000003_workplaces_and_job_titles.ts`, `20261229000007_legal_entities.ts`, `20261229000008_workplace_address.ts`): address, coordinates for the map and the legal entity, by the name in `people.location`. HR edits. `Remote` has none.
+- **Locations** (`/locations`; table `workplaces`, `20261229000003_workplaces_and_job_titles.ts`, `20261229000007_legal_entities.ts`, `20261229000008_workplace_address.ts`, `20261231000001_workplace_tags.ts`): address, coordinates for the map, the legal entity and free tags, by the name in `people.location`. HR adds, edits and deletes; there is no foreign key, so people keep the name of a deleted one. `Remote` has none.
 - **Job titles**: what a title entails, by the name in `people.job_title`.
 - **Career levels** (`20261229000006_career_levels.ts`): the words in front of a job (`Senior Backend Engineer`), lowest first; HR replaces the list with
   `set_career_levels`. `lib/career-ladder.ts` splits titles by it, nothing is stored per person. A level's text adds to the text of the job.

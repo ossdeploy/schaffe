@@ -70,10 +70,10 @@ export const DISCIPLINES: Record<Discipline, { titles: string[]; ladder: 'tech' 
 };
 
 /** Where the offices are, and which company runs them. */
-export const WORKPLACES: Record<Exclude<LocationName, 'Remote'>, [latitude: number, longitude: number, legalEntity: string, address: string]> = {
-  Freiburg: [47.9959, 7.85222, 'Black Forest Sensors GmbH', 'Sensorweg 1\n79098 Freiburg'],
-  Munich: [48.13743, 11.57549, 'Black Forest Sensors GmbH', 'Lidarstraße 12\n80331 München'],
-  Zurich: [47.37689, 8.54169, 'Black Forest Sensors Schweiz AG', 'Robotergasse 5\n8001 Zürich'],
+export const WORKPLACES: Record<Exclude<LocationName, 'Remote'>, [latitude: number, longitude: number, legalEntity: string, address: string, tags: string[]]> = {
+  Freiburg: [47.9959, 7.85222, 'Black Forest Sensors GmbH', 'Sensorweg 1\n79098 Freiburg', ['Head office', 'Production plant']],
+  Munich: [48.13743, 11.57549, 'Black Forest Sensors GmbH', 'Lidarstraße 12\n80331 München', ['Business line LiDAR']],
+  Zurich: [47.37689, 8.54169, 'Black Forest Sensors Schweiz AG', 'Robotergasse 5\n8001 Zürich', ['Business line Robotics']],
 };
 
 export const UNIT_PURPOSES: Record<string, string> = {

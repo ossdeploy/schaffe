@@ -144,7 +144,7 @@ export async function seedMock(knex: Knex): Promise<void> {
     }
 
     await setContext(trx, hrAdminId, hrAdmin.email, `${today}T00:00:00Z`);
-    await trx('schaffe.workplaces').insert(Object.entries(WORKPLACES).map(([name, [latitude, longitude, legal_entity, address]]) => ({ name, latitude, longitude, legal_entity, address })));
+    await trx('schaffe.workplaces').insert(Object.entries(WORKPLACES).map(([name, [latitude, longitude, legal_entity, address, tags]]) => ({ name, latitude, longitude, legal_entity, address, tags })));
     await trx('schaffe.job_titles').insert(Object.entries({ ...JOB_TITLES, ...LEVEL_DESCRIPTIONS }).map(([name, description]) => ({ name, description })));
     for (const [email, text] of Object.entries(JOB_DESCRIPTIONS))
       await trx('schaffe.person_attributes').insert({ person_id: data.demo[email], attribute_key: 'job_description', value: JSON.stringify(text), valid_from: today });
